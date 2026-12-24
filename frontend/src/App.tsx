@@ -134,7 +134,7 @@ function App() {
     try {
       const meta = await api.startBrowserRecording();
       try {
-        const capture = await startBrowserCapture(captureMode, meta.id);
+        const capture = await startBrowserCapture(meta.id);
         browserCaptureRef.current = capture;
         if (!capture.hasSpeaker) {
           setSpeakerCaptureNote(

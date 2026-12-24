@@ -34,9 +34,10 @@ Whisper model and speaker diarization — nothing leaves your machine. See
   setup required — Scribe uses native OS capture (see
   [ADR 0007](docs/adr/0007-native-audio-capture.md)):
   - **macOS app**: the first time you record, macOS will prompt for a
-    permission grant (Screen Recording, or a narrower system-audio prompt on
-    macOS 14.2+) — accept it once and system audio capture works from then
-    on.
+    microphone and system-audio permission — accept both once. System audio
+    is also used to remove the call's echo from your mic when you're on
+    speakers (macOS 14.2+, see
+    [ADR 0008](docs/adr/0008-system-wide-echo-cancellation.md)).
   - **Browser**: on Chrome or Edge, clicking Record will ask you to share
     your screen — audio is captured, no video is recorded or stored. Safari,
     Firefox, and older macOS/Chrome combinations don't support this, so

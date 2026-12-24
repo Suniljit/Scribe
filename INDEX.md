@@ -53,6 +53,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 | [ADR-0005](docs/adr/0005-bleed-transcript-dedup.md) | accepted | Post-hoc transcript-level dedup for mic/speaker bleed |
 | [ADR-0006](docs/adr/0006-mps-alignment-diarization.md) | accepted | Use MPS for word alignment and speaker diarization |
 | [ADR-0007](docs/adr/0007-native-audio-capture.md) | accepted | Native OS audio capture, replacing BlackHole (supersedes ADR-0001) |
+| [ADR-0008](docs/adr/0008-system-wide-echo-cancellation.md) | proposed | Live system-wide echo cancellation on Electron 39 (amends ADR-0005, ADR-0007) |
 
 ## Research
 
@@ -60,3 +61,4 @@ High-level map of this repo — what each top-level folder and root file covers.
 |---|---|
 | [System audio capture options](docs/research/system-audio-capture-options.md) | Alternatives to BlackHole for macOS system audio capture, feeding ADR-0007 |
 | [Mic/speaker bleed dedup](docs/research/mic-speaker-bleed-dedup.md) | Deduplicating acoustic mic/speaker bleed in the merged transcript, feeding ADR-0005 |
+| [Call audio capture and echo](docs/research/call-audio-capture-and-echo.md) | How VoiceBox, FluidVoice, Granola and others capture call audio and handle speaker echo, with ranked fixes for Scribe |

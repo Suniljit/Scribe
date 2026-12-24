@@ -1,7 +1,8 @@
 # ADR 0007: Native OS audio capture, replacing BlackHole
 
 ## Status
-Accepted — supersedes [ADR 0001](0001-system-audio-capture.md)
+Accepted — supersedes [ADR 0001](0001-system-audio-capture.md); Electron capture
+amended by [ADR 0008](0008-system-wide-echo-cancellation.md)
 
 ## Context
 [ADR 0001](0001-system-audio-capture.md) required installing
