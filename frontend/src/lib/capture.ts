@@ -1,21 +1,26 @@
 import { API_BASE } from "./api";
 
 // Native, driver-free system-audio capture replacing BlackHole (ADR 0007):
-// - Electron: electron-audio-loopback (wired in electron/src/{main,preload}.js)
-// - Plain browser: getDisplayMedia's audio option (Chrome/Edge only - other
+// both modes call getDisplayMedia with audio.
+// - Electron: electron/src/main.js answers with system audio, no picker
+// - Plain browser: the user picks what to share (Chrome/Edge only - other
 //   browsers return a stream with no audio track, handled as a fallback to
 //   mic-only recording by the caller).
 export type CaptureMode = "electron-loopback" | "browser-displaymedia" | "coreaudio-manual";
 
 const BROWSER_SAMPLE_RATE = 48000;
+// How much later the mic arrives under echoCancellation "all". Chromium holds it
+// back 170 ms so the system-audio reference arrives before its echo
+// (added_delay_ms in media/base/media_switches.cc); the rest is processing.
+// Not exposed to the page: measured once, against an unprocessed mic, on
+// Electron 39 with MacBook Pro built-in audio.
+const SYSTEM_AEC_MIC_DELAY_MS = 275;
 const WORKLET_URL = "/worklet-processor.js";
 
 declare global {
   interface Window {
     scribeNative?: {
       isElectron: boolean;
-      enableLoopbackAudio: () => Promise<void>;
-      disableLoopbackAudio: () => Promise<void>;
     };
   }
 }
@@ -35,20 +40,7 @@ function stripVideoTracks(stream: MediaStream): void {
   });
 }
 
-async function getElectronLoopbackStream(): Promise<MediaStream> {
-  const native = window.scribeNative;
-  if (!native) throw new Error("electron-audio-loopback bridge not available");
-  await native.enableLoopbackAudio();
-  try {
-    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-    stripVideoTracks(stream);
-    return stream;
-  } finally {
-    await native.disableLoopbackAudio();
-  }
-}
-
-async function getBrowserDisplayMediaStream(): Promise<MediaStream> {
+async function getSystemAudioStream(): Promise<MediaStream> {
   const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
   stripVideoTracks(stream);
   return stream;
@@ -60,6 +52,9 @@ class TrackStreamer {
   private audioCtx: AudioContext | null = null;
   private ws: WebSocket | null = null;
   private mediaStream: MediaStream | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
+  private worklet: AudioWorkletNode | null = null;
+  private stopped = false;
 
   async start(recordingId: string, track: "mic" | "speaker", mediaStream: MediaStream): Promise<void> {
     this.mediaStream = mediaStream;
@@ -74,20 +69,37 @@ class TrackStreamer {
 
     this.audioCtx = new AudioContext({ sampleRate: BROWSER_SAMPLE_RATE });
     await this.audioCtx.audioWorklet.addModule(WORKLET_URL);
-    const source = this.audioCtx.createMediaStreamSource(mediaStream);
-    const worklet = new AudioWorkletNode(this.audioCtx, "chunker-processor");
-    worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
+    this.worklet = new AudioWorkletNode(this.audioCtx, "chunker-processor");
+    this.worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
       if (this.ws?.readyState === WebSocket.OPEN) {
         this.ws.send(event.data.buffer as ArrayBuffer);
       }
     };
-    source.connect(worklet);
+    this.connectSource();
+  }
+
+  /** Swaps the input mid-recording, keeping the same socket and track file. */
+  replaceStream(mediaStream: MediaStream): void {
+    if (this.stopped) {
+      mediaStream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    this.mediaStream = mediaStream;
+    // Before start() has built the worklet, it connects this stream itself.
+    if (this.worklet) this.connectSource();
+  }
+
+  private connectSource(): void {
+    this.source?.disconnect();
+    this.source = this.audioCtx!.createMediaStreamSource(this.mediaStream!);
+    this.source.connect(this.worklet!);
   }
 
   /** Stops capture and waits for the socket to close, so the backend has
    * finished writing all previously-sent chunks before the caller issues
    * the recording's HTTP stop request. */
   stop(): Promise<void> {
+    this.stopped = true;
     this.mediaStream?.getTracks().forEach((t) => t.stop());
     this.audioCtx?.close();
 
@@ -103,11 +115,42 @@ class TrackStreamer {
   }
 }
 
+/** Starts mic capture with system-wide echo cancellation, so a call playing
+ * through the speakers from another app (Zoom, Teams) is removed from the mic.
+ * Plain `true` only cancels audio Chromium itself plays. Needs Chromium 141+
+ * on macOS 14.2+; as a non-exact constraint, it is ignored elsewhere.
+ *
+ * Chromium ends the mic track outright, without rejecting getUserMedia, if it
+ * can't read system audio (e.g. the macOS permission is missing). That would
+ * silently lose the user's side of the meeting, so reopen the mic without it. */
+async function startMic(recordingId: string): Promise<{ streamer: TrackStreamer; systemAec: () => boolean }> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: "all" } });
+  const streamer = new TrackStreamer();
+  const track = stream.getAudioTracks()[0];
+  let systemAec = track.getSettings().echoCancellation === "all";
+
+  if (systemAec) {
+    track.addEventListener("ended", async () => {
+      systemAec = false;
+      console.warn("[capture] system-wide echo cancellation failed; continuing without it");
+      try {
+        streamer.replaceStream(await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } }));
+      } catch (err) {
+        console.error("[capture] could not reopen the mic", err);
+      }
+    });
+  }
+
+  await streamer.start(recordingId, "mic", stream);
+  return { streamer, systemAec: () => systemAec };
+}
+
 export interface BrowserCapture {
   hasSpeaker: boolean;
   /** How much later (ms) the speaker track's capture pipeline became ready
    * relative to the mic track's — e.g. a screen-share permission prompt can
-   * delay speaker capture by seconds. `0` when there's no speaker track.
+   * delay speaker capture by seconds — plus the mic delay added by system-wide
+   * echo cancellation. `0` when there's no speaker track.
    * The caller should report this to the backend (see api.setTrackStartOffset)
    * so the two tracks' timelines can be aligned before transcription. */
   speakerStartOffsetMs: number;
@@ -119,28 +162,23 @@ export interface BrowserCapture {
  * capture is mandatory; if speaker capture fails or comes back with no
  * audio track (e.g. Safari/Firefox under browser-displaymedia), recording
  * proceeds mic-only. */
-export async function startBrowserCapture(
-  mode: Exclude<CaptureMode, "coreaudio-manual">,
-  recordingId: string,
-): Promise<BrowserCapture> {
+export async function startBrowserCapture(recordingId: string): Promise<BrowserCapture> {
   const t0 = performance.now();
 
-  const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const micStreamer = new TrackStreamer();
-  await micStreamer.start(recordingId, "mic", micStream);
+  const { streamer: micStreamer, systemAec } = await startMic(recordingId);
   const micReadyAt = performance.now() - t0;
 
   let speakerStreamer: TrackStreamer | null = null;
   let hasSpeaker = false;
   let speakerStartOffsetMs = 0;
   try {
-    const speakerStream =
-      mode === "electron-loopback" ? await getElectronLoopbackStream() : await getBrowserDisplayMediaStream();
+    const speakerStream = await getSystemAudioStream();
     if (speakerStream.getAudioTracks().length > 0) {
       speakerStreamer = new TrackStreamer();
       await speakerStreamer.start(recordingId, "speaker", speakerStream);
       const speakerReadyAt = performance.now() - t0;
-      speakerStartOffsetMs = speakerReadyAt - micReadyAt;
+      // A delayed mic lags the speaker track, so shift the speaker track by the same amount.
+      speakerStartOffsetMs = speakerReadyAt - micReadyAt + (systemAec() ? SYSTEM_AEC_MIC_DELAY_MS : 0);
       hasSpeaker = true;
     } else {
       speakerStream.getTracks().forEach((t) => t.stop());

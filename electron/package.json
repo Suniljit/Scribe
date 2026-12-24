@@ -5,18 +5,15 @@
   "main": "src/main.js",
   "private": true,
   "scripts": {
-    "start": "electron .",
-    "dev": "ELECTRON_START_URL=http://localhost:5174 electron .",
+    "start": "sh scripts/launch.sh",
+    "dev": "ELECTRON_START_URL=http://localhost:5174 sh scripts/launch.sh",
     "dist": "electron-builder",
     "lint": "oxlint"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
+    "electron": "^39.8.10",
     "electron-builder": "^25.1.8",
     "oxlint": "^1.76.0"
-  },
-  "dependencies": {
-    "electron-audio-loopback": "^1.0.6"
   },
   "build": {
     "appId": "com.sunil.transcribe",
@@ -39,7 +36,11 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "target": "dmg"
+      "target": "dmg",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Scribe records your microphone to transcribe your side of a meeting.",
+        "NSAudioCaptureUsageDescription": "Scribe records system audio to transcribe other participants and to remove their voices from your microphone."
+      }
     }
   }
 }

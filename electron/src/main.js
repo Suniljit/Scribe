@@ -1,16 +1,20 @@
-const { app, BrowserWindow, dialog } = require("electron");
+const { app, BrowserWindow, dialog, session } = require("electron");
 const path = require("node:path");
-const { initMain } = require("electron-audio-loopback");
 const { startBackend, waitForBackend } = require("./backend");
-
-// Enables driver-free system audio capture (desktopCapturer + loopback)
-// on macOS 12.3+/Windows 10+/Linux, replacing the BlackHole requirement
-// (see docs/adr/0001-system-audio-capture.md). Must be called before the
-// app is ready.
-initMain();
 
 let backendProcess = null;
 let mainWindow = null;
+
+// Answers the renderer's getDisplayMedia() with system audio, replacing the
+// BlackHole requirement (docs/adr/0007-native-audio-capture.md). The video
+// source has to be something, so hand back the app's own frame: listing screens
+// with desktopCapturer would need the macOS Screen Recording permission, and
+// the renderer drops the video track anyway.
+function enableSystemAudioCapture() {
+  session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
+    callback({ video: request.frame, audio: "loopback" });
+  });
+}
 
 async function createWindow() {
   mainWindow = new BrowserWindow({
@@ -38,6 +42,7 @@ app.whenReady().then(async () => {
     );
   }
 
+  enableSystemAudioCapture();
   await createWindow();
 
   app.on("activate", () => {
