@@ -48,7 +48,7 @@ accepted there but never fire. Listeners on `kAudioProcessPropertyDevices` do,
 so those trigger a read of the running state.
 
 ## Consequences
-- Not yet tested with a real Teams, Slack or Zoom call.
+- Tested with real Teams calls. Not yet tested with Slack or Zoom.
 - Scribe must be running. Its window can be closed.
 - Calls in a browser tab aren't detected: the browser owns the microphone, so
   telling a call apart would mean reading the tab's address.
