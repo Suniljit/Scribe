@@ -16,7 +16,7 @@ High-level map of this repo — what each top-level folder and root file covers.
   - `tests/` — pytest suite covering drift correction, bleed dedup, downloads, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
 - `docs/` — project documentation: PRD, ADRs, and research notes (see sections below).
-- `electron/` — Electron shell (`src/main.js`, `preload.js`, `backend.js`, `setup.js` for the packaged app's first launch, `page.js` which serves the frontend build) that spawns the Python backend and loads the frontend build as a macOS app. `call-prompt*` is the floating "record this call?" window.
+- `electron/` — Electron shell (`src/main.js`, `preload.js`, `backend.js`, `setup.js` for the packaged app's first launch, `page.js` which serves the frontend build) that spawns the Python backend and loads the frontend build as a macOS app. `call-prompt*` is the floating "record this call?" window, and `recording-tray.js` the menu bar item shown while recording.
 - `frontend/` — Vite + React + TypeScript UI (shadcn/ui + Tailwind). App shell: sidebar (projects/unassigned/settings nav) + topbar + screen router in `App.tsx`, glassmorphic theme tokens in `index.css`.
   - `src/components/` — `AudioPlayer`, `DeviceSelector`, `NewRecordingModal`, `ProjectDialog`, `ChatPanel`, `DownloadMenu` (format choice for transcripts and summaries), `SpeakerSettingsCard`, `SummarySettingsCard`, `SecretField` (write-only key input), `ManualNotesPanel` (notes typed by the user, docked beside a meeting), `common.tsx` (Spinner/StatusChip/EmptyState), plus `ui/` (shadcn primitives) and:
     - `layout/` — `AppSidebar`, `AppTopbar`, `RecordingBanner`.
