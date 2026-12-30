@@ -168,3 +168,30 @@ class SummaryResult(BaseModel):
 
 class SummarizeRequest(BaseModel):
     template_id: str
+
+
+class TodoStatus(str, Enum):
+    OPEN = "open"
+    DONE = "done"
+    DELETED = "deleted"
+    # Was open, but a newer summary of the meeting no longer lists it.
+    REPLACED = "replaced"
+
+
+class Todo(BaseModel):
+    id: str
+    recording_id: str
+    task: str
+    owner: str | None = None
+    due: str | None = None
+    status: TodoStatus = TodoStatus.OPEN
+    # When the status last changed. None for one that has always been open.
+    changed_at: str | None = None
+    # Its place among the to-dos of the meeting's current summary, or None when
+    # that summary doesn't list it.
+    position: int | None = None
+
+
+class UpdateTodosRequest(BaseModel):
+    ids: list[str] = Field(min_length=1)
+    status: Literal[TodoStatus.OPEN, TodoStatus.DONE, TodoStatus.DELETED]

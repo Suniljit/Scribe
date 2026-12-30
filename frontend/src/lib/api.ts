@@ -75,6 +75,19 @@ export interface SummarySection {
   todos: { task: string; owner: string | null; due: string | null }[];
 }
 
+export interface Todo {
+  id: string;
+  recording_id: string;
+  task: string;
+  owner: string | null;
+  due: string | null;
+  /** "replaced" was open, but a newer summary of the meeting leaves it out. */
+  status: "open" | "done" | "deleted" | "replaced";
+  changed_at: string | null;
+  /** Its place among the to-dos of the meeting's current summary, if it's there. */
+  position: number | null;
+}
+
 /** Where a key comes from: Settings, or an environment variable. */
 export type KeySource = "saved" | "environment";
 
@@ -236,6 +249,12 @@ export const api = {
     }),
 
   getSummary: (id: string) => request<SummaryResult>(`/api/recordings/${id}/summary`),
+
+  listTodos: () => request<Todo[]>("/api/todos"),
+
+  /** Returns the to-dos that changed. */
+  updateTodos: (ids: string[], status: "open" | "done" | "deleted") =>
+    request<Todo[]>("/api/todos", { method: "PATCH", body: JSON.stringify({ ids, status }) }),
 
   renameSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<TranscriptResult>(`/api/recordings/${id}/transcript/speakers`, {

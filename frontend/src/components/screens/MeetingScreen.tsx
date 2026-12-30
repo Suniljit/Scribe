@@ -16,7 +16,7 @@ import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { api } from "@/lib/api";
-import type { LiveTranscript, RecordingMeta, SummaryJob, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult } from "@/lib/api";
 import type { Project } from "@/lib/projects";
 
 interface Props {
@@ -25,6 +25,9 @@ interface Props {
   transcript: TranscriptResult | null;
   liveTranscript: LiveTranscript | null;
   summaryJob: SummaryJob | undefined;
+  todos: Todo[];
+  /** The to-do the user came here from. */
+  highlightedTodoId: string | null;
   tab: "summary" | "transcript";
   onTabChange: (tab: "summary" | "transcript") => void;
   onTranscribe: () => void;
@@ -47,6 +50,8 @@ export function MeetingScreen({
   transcript,
   liveTranscript,
   summaryJob,
+  todos,
+  highlightedTodoId,
   tab,
   onTabChange,
   onTranscribe,
@@ -201,6 +206,8 @@ export function MeetingScreen({
               recordingId={recording.id}
               title={recording.name}
               job={summaryJob}
+              todos={todos}
+              highlightedTodoId={highlightedTodoId}
               transcribing={jobState === "transcribing"}
               onGenerate={onGenerate}
             />

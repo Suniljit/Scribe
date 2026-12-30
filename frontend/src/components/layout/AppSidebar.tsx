@@ -1,4 +1,4 @@
-import { Home, Inbox, Plus, Search, Settings } from "lucide-react";
+import { Home, Inbox, ListTodo, Plus, Search, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -7,11 +7,13 @@ import type { Project } from "@/lib/projects";
 interface Props {
   projects: Project[];
   unassignedCount: number;
-  screen: "home" | "project" | "meeting" | "settings";
+  openTodoCount: number;
+  screen: "home" | "todos" | "project" | "meeting" | "settings";
   activeProjectId: string | null | undefined;
   query: string;
   onQueryChange: (q: string) => void;
   onHome: () => void;
+  onTodos: () => void;
   onUnassigned: () => void;
   onProject: (id: string) => void;
   onSettings: () => void;
@@ -55,11 +57,13 @@ function NavItem({
 export function AppSidebar({
   projects,
   unassignedCount,
+  openTodoCount,
   screen,
   activeProjectId,
   query,
   onQueryChange,
   onHome,
+  onTodos,
   onUnassigned,
   onProject,
   onSettings,
@@ -90,6 +94,14 @@ export function AppSidebar({
 
       <NavItem active={screen === "home"} onClick={onHome} icon={<Home className="size-4" />}>
         Home
+      </NavItem>
+      <NavItem
+        active={screen === "todos"}
+        onClick={onTodos}
+        icon={<ListTodo className="size-4" />}
+        badge={openTodoCount}
+      >
+        To-dos
       </NavItem>
       <NavItem
         active={screen === "project" && activeProjectId === null}
