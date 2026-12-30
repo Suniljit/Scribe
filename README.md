@@ -134,12 +134,13 @@ every lint, type check and test yourself, use `make check`.
   to change the default. See
   [ADR 0009](docs/adr/0009-parakeet-default-model.md).
 - With Real-time transcription on in Settings (the default), text appears while
-  you record and speakers are identified when you stop. See
+  you record with a first guess at who is speaking, which is checked again when
+  you stop. See [ADR 0013](docs/adr/0013-live-speaker-labels.md) and
   [ADR 0010](docs/adr/0010-live-transcription.md).
 - Whisper models are CPU-only (no MPS support in the underlying CTranslate2
   runtime), and large-v3 runs slower than real time. Their word alignment and
   speaker diarization run on plain PyTorch and default to MPS when
   available; set `TRANSCRIBE_AUX_DEVICE=cpu` to force them back to CPU. See
   [ADR 0006](docs/adr/0006-mps-alignment-diarization.md).
-- Recordings, transcripts and summaries are stored under `backend/data/` and are never
+- Recordings, transcripts, summaries and to-dos are stored under `backend/data/` and are never
   committed to git.

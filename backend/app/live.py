@@ -1,5 +1,6 @@
 """Transcribes a recording while it is still being captured (ADR 0010)."""
 
+import logging
 import queue
 import threading
 from collections.abc import Callable, Iterator
@@ -8,6 +9,9 @@ import numpy as np
 
 from app.config import SAMPLE_RATE
 from app.models import LiveTranscript, TranscriptSegment
+from app.voices import Embed, Voice, VoiceTracker, cut_speech
+
+_log = logging.getLogger(__name__)
 
 _FRAME_SECONDS = 0.05
 # Quieter than this (about -60 dBFS) is never speech.
@@ -99,17 +103,27 @@ class LiveTranscriber:
     Audio waits in a queue, so a slow model delays the text but never the
     recording. Any failure stops live transcription for good; the caller then
     transcribes the finished recording instead of keeping one with gaps.
+    Speaker labels are extra: if they fail, the text carries on without them.
     """
 
     def __init__(
         self,
         transcribe: Callable[[np.ndarray], list[dict]],
         load_model: Callable[[], None],
+        load_embedder: Callable[[], Embed],
     ):
         self._transcribe = transcribe
         self._load_model = load_model
+        self._load_embedder = load_embedder
+        self._embed: Embed | None = None
+        # Shared by both tracks: a call played out loud reaches the mic too, and
+        # should not turn each remote person into two speakers.
+        self._voices = VoiceTracker()
         self._queue: queue.Queue[tuple[str, np.ndarray, int] | None] = queue.Queue()
-        self._segments: dict[str, list[TranscriptSegment]] = {"mic": [], "speaker": []}
+        self._segments: dict[str, list[tuple[TranscriptSegment, Voice | None]]] = {
+            "mic": [],
+            "speaker": [],
+        }
         self._splitters: dict[str, TrackSplitter] = {}
         self._ready = False
         self.error: str | None = None
@@ -130,21 +144,38 @@ class LiveTranscriber:
         segments, timed from the start of that track."""
         self._queue.put(None)
         self._thread.join()
-        return self._segments
+        return {track: self.segments(track) for track in self._segments}
 
     def segments(self, track: str) -> list[TranscriptSegment]:
-        return list(self._segments[track])
+        return [
+            seg.model_copy(update={"speaker": voice.label if voice else None})
+            for seg, voice in list(self._segments[track])
+        ]
+
+    def rename_speaker(self, old_label: str, new_name: str) -> bool:
+        return self._voices.rename(old_label, new_name)
+
+    @property
+    def speaker_names(self) -> set[str]:
+        """The names the user gave speakers during the recording."""
+        return self._voices.names
 
     def snapshot(self, segments: list[TranscriptSegment]) -> LiveTranscript:
         if self.error is not None:
             status = "failed"
         else:
             status = "listening" if self._ready else "loading"
-        return LiveTranscript(status=status, error=self.error, segments=segments)
+        return LiveTranscript(
+            status=status,
+            error=self.error,
+            labels_speakers=self._embed is not None,
+            segments=segments,
+        )
 
     def _run(self) -> None:
         try:
             self._load_model()
+            self._start_labelling()
             self._ready = True
             while (item := self._queue.get()) is not None:
                 track, samples, rate = item
@@ -159,6 +190,23 @@ class LiveTranscriber:
             self.error = str(exc) or type(exc).__name__
             self._queue = queue.Queue()  # free the audio nobody will read
 
+    def _start_labelling(self) -> None:
+        try:
+            self._embed = self._load_embedder()
+        except Exception:  # noqa: BLE001
+            _log.exception("Live speaker labels are off for this recording")
+
+    def _find_voice(self, audio: np.ndarray, start: float, end: float) -> Voice | None:
+        if self._embed is None:
+            return None
+        try:
+            embedding = self._embed(cut_speech(audio, start, end))
+            return self._voices.assign(embedding, end - start)
+        except Exception:  # noqa: BLE001
+            _log.exception("Live speaker labels stopped")
+            self._embed = None
+            return None
+
     def _add_clip(self, track: str, start: float, clip: np.ndarray, rate: int) -> None:
         # Imported here because recorder.py feeds this class.
         from app.recorder import _resample_to
@@ -171,11 +219,11 @@ class LiveTranscriber:
         for seg in self._transcribe(audio):
             text = seg["text"].strip()
             if text:
-                self._segments[track].append(
-                    TranscriptSegment(
-                        start=min(start + seg["start"], clip_end),
-                        end=min(start + seg["end"], clip_end),
-                        text=text,
-                        avg_logprob=seg.get("avg_logprob"),
-                    )
+                segment = TranscriptSegment(
+                    start=min(start + seg["start"], clip_end),
+                    end=min(start + seg["end"], clip_end),
+                    text=text,
+                    avg_logprob=seg.get("avg_logprob"),
                 )
+                voice = self._find_voice(audio, seg["start"], seg["end"])
+                self._segments[track].append((segment, voice))

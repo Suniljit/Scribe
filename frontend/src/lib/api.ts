@@ -26,6 +26,11 @@ export interface RecordingMeta {
   live_transcription: boolean;
 }
 
+export interface RecordingListItem extends RecordingMeta {
+  /** The opening text of the meeting's summary. */
+  overview: string | null;
+}
+
 export type TranscriptionStatus = "not_started" | "queued" | "running" | "done" | "failed";
 
 export type TranscriptionModel = "parakeet" | "large-v3-turbo" | "large-v3";
@@ -50,11 +55,12 @@ export interface TranscriptResult {
   segments: TranscriptSegment[];
 }
 
-/** The transcript so far of a recording in progress. Speakers are only
- * identified once it stops. */
+/** The transcript so far of a recording in progress. */
 export interface LiveTranscript {
   status: "loading" | "listening" | "failed";
   error: string | null;
+  /** False when segments have no speakers until the recording stops. */
+  labels_speakers: boolean;
   segments: TranscriptSegment[];
 }
 
@@ -73,6 +79,19 @@ export interface SummarySection {
   text: string;
   items: string[];
   todos: { task: string; owner: string | null; due: string | null }[];
+}
+
+export interface Todo {
+  id: string;
+  recording_id: string;
+  task: string;
+  owner: string | null;
+  due: string | null;
+  /** "replaced" was open, but a newer summary of the meeting leaves it out. */
+  status: "open" | "done" | "deleted" | "replaced";
+  changed_at: string | null;
+  /** Its place among the to-dos of the meeting's current summary, if it's there. */
+  position: number | null;
 }
 
 export interface SearchTextPart {
@@ -166,7 +185,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   listDevices: () => request<AudioDevice[]>("/api/devices"),
 
-  listRecordings: () => request<RecordingMeta[]>("/api/recordings"),
+  listRecordings: () => request<RecordingListItem[]>("/api/recordings"),
 
   search: (query: string, signal: AbortSignal) =>
     request<MeetingMatches[]>(`/api/search?q=${encodeURIComponent(query)}`, { signal }),
@@ -231,6 +250,12 @@ export const api = {
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
 
+  renameLiveSpeaker: (id: string, oldLabel: string, newName: string) =>
+    request<LiveTranscript>(`/api/recordings/${id}/live-transcript/speakers`, {
+      method: "PATCH",
+      body: JSON.stringify({ old_label: oldLabel, new_name: newName }),
+    }),
+
   getLiveTranscript: (id: string) => request<LiveTranscript>(`/api/recordings/${id}/live-transcript`),
 
   getTranscript: (id: string) => request<TranscriptResult>(`/api/recordings/${id}/transcript`),
@@ -263,6 +288,12 @@ export const api = {
     }),
 
   getSummary: (id: string) => request<SummaryResult>(`/api/recordings/${id}/summary`),
+
+  listTodos: () => request<Todo[]>("/api/todos"),
+
+  /** Returns the to-dos that changed. */
+  updateTodos: (ids: string[], status: "open" | "done" | "deleted") =>
+    request<Todo[]>("/api/todos", { method: "PATCH", body: JSON.stringify({ ids, status }) }),
 
   renameSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<TranscriptResult>(`/api/recordings/${id}/transcript/speakers`, {

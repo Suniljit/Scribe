@@ -46,6 +46,10 @@ a 32K context.
   schema are built.
 - **Grounding:** the user's typed notes are included and win on spelling. A
   to-do owner who appears in neither the transcript nor the notes is removed.
+- **Meeting names:** the same request also asks for a short title, so naming costs
+  no extra model run. It replaces the default name or an earlier generated one,
+  never a name the user typed. Titles with a speaker label are dropped, because
+  renaming the speaker later would leave the title wrong.
 - **Renamed speakers:** the saved summary keeps the names the model wrote, plus
   who spoke each transcript line at the time. Reading a summary compares that
   with the transcript now and puts the current names in the text. So a rename
@@ -56,6 +60,9 @@ a 32K context.
   model is missing, another recording is running, or free memory is below the
   model's size plus 512 MB. The transcription models are released first.
   Clicking Generate skips these checks.
+- **Speaker names:** automatic summaries use whatever labels the transcript has.
+  Clicking Generate first asks for the names of speakers still called
+  "Speaker N", with a line of each to play. It can be skipped.
 - **Long meetings:** above a 32K context (roughly two hours), a local summary is
   made in parts and then merged.
 
