@@ -32,6 +32,7 @@ ANSWER = {
     "key_points": [],
     "open_questions": [],
     "risks": [],
+    "title": "Launch date and\npartner emails.",
 }
 
 
@@ -132,6 +133,63 @@ def test_summary_is_stored_by_section(client):
         None,
         None,
     ]
+
+
+def name_of_meeting(client) -> str:
+    return client.get("/api/recordings").json()[0]["name"]
+
+
+def make_default_named() -> None:
+    storage.save_meta(
+        RecordingMeta(
+            id=ID,
+            name="Recording 2026-01-01 09:30:00",
+            created_at="2026-01-01T09:30:00+00:00",
+            status=RecordingStatus.STOPPED,
+        )
+    )
+
+
+def test_a_summary_names_the_meeting_and_gives_its_overview(client):
+    make_default_named()
+    summarize(client)
+
+    listed = client.get("/api/recordings").json()[0]
+    assert listed["name"] == "Launch date and partner emails"
+    assert listed["overview"] == "They agreed a date."
+
+
+def test_a_summary_never_replaces_a_typed_name(client):
+    assert name_of_meeting(client) == "Sync"
+    summarize(client)
+    assert name_of_meeting(client) == "Sync"
+
+    make_default_named()
+    summarize(client)
+    client.patch(f"/api/recordings/{ID}", json={"name": "Typed"})
+    summarize(client)
+    assert name_of_meeting(client) == "Typed"
+
+
+@pytest.mark.parametrize("title", ["", None, "N/A", "Catch-up with Speaker 2"])
+def test_an_unusable_title_leaves_the_name_alone(client, monkeypatch, title):
+    make_default_named()
+    before = name_of_meeting(client)
+    monkeypatch.setitem(ANSWER, "title", title)
+    summarize(client)
+
+    assert name_of_meeting(client) == before
+
+
+def test_a_very_long_title_is_cut_between_words():
+    title = summarization._title({"title": "budget " * 40})
+    assert len(title) <= 81
+    assert title.endswith("budget…")
+
+
+def test_an_unreadable_summary_does_not_hide_the_meetings(client):
+    (summarization.SUMMARIES_DIR / f"{ID}.json").write_text("{")
+    assert client.get("/api/recordings").json()[0]["overview"] is None
 
 
 def test_typed_notes_are_sent_with_the_transcript(client, prompts):

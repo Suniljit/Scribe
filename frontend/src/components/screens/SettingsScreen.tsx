@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DeviceSelector } from "@/components/DeviceSelector";
 import { SpeakerSettingsCard } from "@/components/SpeakerSettingsCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
+import { CHAT_ENABLED } from "@/lib/chat";
 import { TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
@@ -39,11 +40,17 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-bold">Settings</h1>
 
+      {CHAT_ENABLED && (
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Models</p>
+          <ModelRow label="Chat" value={settings.chatModel} onChange={(v) => onUpdate({ chatModel: v })} />
+        </div>
+      )}
+
       <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Models</p>
-        <ModelRow label="Chat" value={settings.chatModel} onChange={(v) => onUpdate({ chatModel: v })} />
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Transcription</p>
         <div className="flex items-center justify-between py-2">
-          <span className="text-sm">Default transcription model</span>
+          <span className="text-sm">Default model</span>
           <Select
             value={settings.transcriptionQuality}
             onValueChange={(v) => onUpdate({ transcriptionQuality: v as TranscriptionQuality })}
@@ -60,10 +67,6 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
             </SelectContent>
           </Select>
         </div>
-      </div>
-
-      <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Transcription</p>
         <label className="flex items-center justify-between gap-4 py-2">
           <span>
             <span className="block text-sm">Real-time transcription</span>

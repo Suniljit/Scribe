@@ -26,6 +26,11 @@ export interface RecordingMeta {
   live_transcription: boolean;
 }
 
+export interface RecordingListItem extends RecordingMeta {
+  /** The opening text of the meeting's summary. */
+  overview: string | null;
+}
+
 export type TranscriptionStatus = "not_started" | "queued" | "running" | "done" | "failed";
 
 export type TranscriptionModel = "parakeet" | "large-v3-turbo" | "large-v3";
@@ -142,7 +147,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   listDevices: () => request<AudioDevice[]>("/api/devices"),
 
-  listRecordings: () => request<RecordingMeta[]>("/api/recordings"),
+  listRecordings: () => request<RecordingListItem[]>("/api/recordings"),
 
   startRecording: (micDeviceIndex: number, speakerDeviceIndex: number | null, liveTranscription: boolean, name?: string) =>
     request<RecordingMeta>("/api/recordings/start", {

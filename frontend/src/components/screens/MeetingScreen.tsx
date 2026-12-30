@@ -16,8 +16,10 @@ import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { api } from "@/lib/api";
+import { CHAT_ENABLED } from "@/lib/chat";
 import type { LiveTranscript, RecordingMeta, SummaryJob, TranscriptJob, TranscriptResult } from "@/lib/api";
 import type { Project } from "@/lib/projects";
+import { cn } from "@/lib/utils";
 
 interface Props {
   recording: RecordingMeta;
@@ -62,8 +64,8 @@ export function MeetingScreen({
   notesOpen,
   onToggleNotes,
 }: Props) {
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [draftName, setDraftName] = useState(recording.name);
+  // `from` is the name when editing began: a summary can rename the meeting meanwhile.
+  const [titleEdit, setTitleEdit] = useState<{ from: string; draft: string } | null>(null);
   const playerRef = useRef<AudioPlayerHandle>(null);
   const [playingClip, setPlayingClip] = useState<Clip | null>(null);
   const [currentLine, setCurrentLine] = useState<CurrentLine | null>(null);
@@ -87,22 +89,22 @@ export function MeetingScreen({
   const chatDisabled = !showTabs;
 
   return (
-    <div className="relative flex flex-col gap-3 pb-16">
+    <div className={cn("relative flex flex-col gap-3", CHAT_ENABLED && "pb-16")}>
       <button onClick={onBreadcrumbClick} className="w-fit text-xs text-muted-foreground hover:text-foreground">
         {breadcrumb} /
       </button>
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          {editingTitle ? (
+          {titleEdit ? (
             <input
               autoFocus
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
+              value={titleEdit.draft}
+              onChange={(e) => setTitleEdit({ ...titleEdit, draft: e.target.value })}
               onBlur={() => {
-                const trimmed = draftName.trim();
-                if (trimmed && trimmed !== recording.name) onRename(trimmed);
-                setEditingTitle(false);
+                const trimmed = titleEdit.draft.trim();
+                if (trimmed && trimmed !== titleEdit.from) onRename(trimmed);
+                setTitleEdit(null);
               }}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               className="w-full rounded border border-input bg-background px-1.5 py-0.5 text-lg font-bold outline-none"
@@ -110,10 +112,7 @@ export function MeetingScreen({
           ) : (
             <h1
               className="cursor-text truncate text-lg font-bold"
-              onClick={() => {
-                setDraftName(recording.name);
-                setEditingTitle(true);
-              }}
+              onClick={() => setTitleEdit({ from: recording.name, draft: recording.name })}
             >
               {recording.name}
             </h1>
@@ -224,14 +223,16 @@ export function MeetingScreen({
         </Tabs>
       )}
 
-      <button
-        title={chatDisabled ? "Needs a transcript first" : "Chat about this meeting"}
-        disabled={chatDisabled}
-        onClick={onOpenChat}
-        className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30 disabled:cursor-default disabled:bg-hairline disabled:text-muted-foreground disabled:shadow-none"
-      >
-        <MessageCircle className="size-5" />
-      </button>
+      {CHAT_ENABLED && (
+        <button
+          title={chatDisabled ? "Needs a transcript first" : "Chat about this meeting"}
+          disabled={chatDisabled}
+          onClick={onOpenChat}
+          className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30 disabled:cursor-default disabled:bg-hairline disabled:text-muted-foreground disabled:shadow-none"
+        >
+          <MessageCircle className="size-5" />
+        </button>
+      )}
     </div>
   );
 }

@@ -27,7 +27,13 @@ from app.models import (
     TranscriptResult,
 )
 from app.summary_settings import SummarySettings, load_settings
-from app.summary_templates import SummaryTemplate, get_template, output_schema
+from app.summary_templates import (
+    TITLE_GUIDANCE,
+    TITLE_KEY,
+    SummaryTemplate,
+    get_template,
+    output_schema,
+)
 from app.transcript_cleaning import clean_transcript, raw_transcript
 from app.transcription import get_result, release_models
 
@@ -77,6 +83,19 @@ def get_summary(recording_id: str) -> SummaryResult | None:
         != summary.source_fingerprint
     )
     return summary
+
+
+def get_overview(recording_id: str) -> str | None:
+    """The opening text of the summary, for lists of meetings."""
+    try:
+        summary = get_summary(recording_id)
+    except (OSError, ValueError):
+        # One unreadable summary must not hide every meeting.
+        _log.exception("Could not read the summary of %s", recording_id)
+        return None
+    if summary is None:
+        return None
+    return next((s.text for s in summary.sections if s.text), None)
 
 
 def list_jobs() -> dict[str, SummaryJob]:
@@ -204,6 +223,11 @@ def _run(
         tmp = path.with_suffix(".tmp")
         tmp.write_text(summary.model_dump_json(indent=2), encoding="utf-8")
         tmp.replace(path)
+        if summary.title:
+            try:
+                storage.name_from_summary(recording_id, summary.title)
+            except Exception:  # noqa: BLE001 - logged, since the summary is fine
+                _log.exception("Could not name a meeting from its summary")
         _jobs[recording_id] = SummaryJob(
             status=SummaryStatus.DONE, started_at=job.started_at
         )
@@ -242,6 +266,7 @@ def summarize(
         created_at=_now(),
         source_fingerprint=_fingerprint(transcript, note),
         trimmed=max(0.0, 1 - len(text) / len(raw_transcript(transcript.segments))),
+        title=_title(answer),
         sections=_sections(template, answer, source),
     )
 
@@ -285,7 +310,24 @@ def _instructions(template: SummaryTemplate) -> str:
     sections = "\n".join(
         f'- "{s.key}" ({s.title}): {s.guidance}' for s in template.sections
     )
-    return f"Return JSON with these fields:\n{sections}"
+    return (
+        f"Return JSON with these fields:\n{sections}\n"
+        f'- "{TITLE_KEY}": {TITLE_GUIDANCE}'
+    )
+
+
+_MAX_TITLE_CHARS = 80
+
+
+def _title(answer: dict[str, Any]) -> str:
+    title = " ".join(str(answer.get(TITLE_KEY) or "").split())
+    title = title.strip("\"'“”*#. ")
+    # Speakers can be renamed later, which would leave a wrong name behind.
+    if title.lower() in _PLACEHOLDERS or re.search(r"\bspeaker \d", title, re.IGNORECASE):
+        return ""
+    if len(title) > _MAX_TITLE_CHARS:
+        title = title[:_MAX_TITLE_CHARS].rsplit(" ", 1)[0] + "…"
+    return title
 
 
 def _notes_block(note: str) -> str:

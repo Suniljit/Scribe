@@ -46,6 +46,10 @@ a 32K context.
   schema are built.
 - **Grounding:** the user's typed notes are included and win on spelling. A
   to-do owner who appears in neither the transcript nor the notes is removed.
+- **Meeting names:** the same request also asks for a short title, so naming costs
+  no extra model run. It replaces the default name or an earlier generated one,
+  never a name the user typed. Titles with a speaker label are dropped, because
+  renaming the speaker later would leave the title wrong.
 - **Automatic runs:** a summary starts when a transcript is ready. With a local
   model it is skipped, with the reason shown in the app, when Ollama or the
   model is missing, another recording is running, or free memory is below the
