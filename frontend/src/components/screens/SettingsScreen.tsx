@@ -7,7 +7,7 @@ import { SavedVoicesCard } from "@/components/SavedVoicesCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { VocabularyCard } from "@/components/VocabularyCard";
 import { CHAT_ENABLED } from "@/lib/chat";
-import { MARK_SHORTCUTS, TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
+import { AUDIO_RETENTION_OPTIONS, MARK_SHORTCUTS, TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
 
@@ -40,6 +40,15 @@ function ModelRow({
 }
 
 export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpenSetupGuide }: Props) {
+  const setAudioRetention = (days: number) => {
+    const current = settings.audioRetentionDays;
+    // Asks only when the change deletes more than before.
+    const deletesMore = days > 0 && (current === 0 || days < current);
+    const warning = `Delete audio older than ${days} days? It is deleted now, and each recording's audio once it reaches that age. Deleted audio can't be recovered.`;
+    if (deletesMore && !window.confirm(warning)) return;
+    onUpdate({ audioRetentionDays: days });
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-bold">Settings</h1>
@@ -84,6 +93,33 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
             onCheckedChange={(checked) => onUpdate({ liveTranscription: checked })}
           />
         </label>
+      </div>
+
+      <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Audio</p>
+        <div className="flex items-center justify-between gap-4 py-2">
+          <div>
+            <p id="audio-retention-label" className="text-sm">
+              Delete old audio automatically
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Transcripts, summaries and notes are kept, and so is the audio of recordings you haven't transcribed. Runs
+              while Scribe is open.
+            </p>
+          </div>
+          <Select value={String(settings.audioRetentionDays)} onValueChange={(v) => setAudioRetention(Number(v))}>
+            <SelectTrigger aria-labelledby="audio-retention-label" className="w-56 shrink-0">
+              <SelectValue>{AUDIO_RETENTION_OPTIONS[settings.audioRetentionDays]}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(AUDIO_RETENTION_OPTIONS).map(([days, label]) => (
+                <SelectItem key={days} value={days}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <VocabularyCard />

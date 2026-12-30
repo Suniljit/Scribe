@@ -147,8 +147,20 @@ def _from_meeting(recording_id: str, name: str):
 
 def _rename(recording_id: str, old_label: str, new_name: str) -> None:
     if is_name(old_label):
+        meta = storage.load_meta(recording_id)
+        if meta is not None and meta.audio_path is None and is_name(new_name):
+            # With the audio deleted, the voice can't be learned again.
+            _relabel(recording_id, old_label, new_name)
+            return
         _replace(_from_meeting(recording_id, old_label))
     _learn(recording_id, new_name)
+
+
+def _relabel(recording_id: str, old_name: str, new_name: str) -> None:
+    matches = _from_meeting(recording_id, old_name)
+    for sample in _load().samples:
+        if matches(sample):
+            _replace(matches, sample.model_copy(update={"name": new_name}))
 
 
 def _refresh(recording_id: str) -> None:

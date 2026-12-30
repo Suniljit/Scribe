@@ -35,6 +35,8 @@ export interface RecordingMeta {
   paused_seconds: number;
   /** Moments the user flagged, in seconds from the start of the audio. */
   marks: number[];
+  /** When the audio was deleted to save space. The rest of the meeting is kept. */
+  audio_deleted_at: string | null;
 }
 
 export interface RecordingListItem extends RecordingMeta {
@@ -301,6 +303,8 @@ export const api = {
 
   deleteRecording: (id: string) =>
     request<{ deleted: string }>(`/api/recordings/${id}`, { method: "DELETE" }),
+
+  deleteAudio: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/audio`, { method: "DELETE" }),
 
   renameRecording: (id: string, name: string) =>
     request<RecordingMeta>(`/api/recordings/${id}`, {

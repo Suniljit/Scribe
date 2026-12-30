@@ -16,6 +16,8 @@ export interface Settings {
   markShortcut: string;
   /** Set once the first launch guide is finished or closed. */
   setupGuideDone: boolean;
+  /** Audio older than this many days is deleted (backend/app/audio_files.py). 0 keeps it. */
+  audioRetentionDays: number;
 }
 
 export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
@@ -31,6 +33,14 @@ export const MARK_SHORTCUTS: Record<string, string> = {
   "": "No shortcut",
 };
 
+export const AUDIO_RETENTION_OPTIONS: Record<number, string> = {
+  0: "Never",
+  7: "After 7 days (suggested)",
+  14: "After 14 days",
+  30: "After 30 days",
+  90: "After 90 days",
+};
+
 const DEFAULTS: Settings = {
   chatModel: "cloud",
   transcriptionQuality: "fast",
@@ -40,6 +50,7 @@ const DEFAULTS: Settings = {
   callPrompt: true,
   markShortcut: "Control+Alt+M",
   setupGuideDone: false,
+  audioRetentionDays: 0,
 };
 
 export function useSettings() {
