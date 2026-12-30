@@ -1,6 +1,7 @@
 import math
 import platform
 import sys
+from itertools import pairwise
 from types import SimpleNamespace
 
 import numpy as np
@@ -96,7 +97,7 @@ def test_chunk_that_never_gets_punctuation_still_keeps_its_text():
     )
     assert segments[0]["start"] == 0.0
     assert segments[-1]["end"] == pytest.approx(100.0)
-    for before, after in zip(segments, segments[1:], strict=False):
+    for before, after in pairwise(segments):
         assert before["end"] == pytest.approx(after["start"])
 
 
