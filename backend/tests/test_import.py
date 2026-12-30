@@ -27,7 +27,9 @@ def data(tmp_path, monkeypatch):
 @pytest.fixture
 def transcribed(monkeypatch) -> list[tuple]:
     calls: list[tuple] = []
-    monkeypatch.setattr(imports, "start_transcription", lambda *args: calls.append(args))
+    monkeypatch.setattr(
+        imports, "start_transcription", lambda *args: calls.append(args)
+    )
     return calls
 
 

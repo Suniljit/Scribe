@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import av
+import numpy as np
 import soundfile as sf
 
 from app.config import RECORDINGS_DIR, SAMPLE_RATE
@@ -60,7 +61,9 @@ def _write_audio(media, stream, path: Path) -> int:
         def write(frame) -> None:
             nonlocal written
             for resampled in resampler.resample(frame):
-                samples = resampled.to_ndarray().reshape(-1)
+                samples = (
+                    resampled.to_ndarray().reshape(-1).astype(np.int16, copy=False)
+                )
                 out.write(samples)
                 written += len(samples)
 
