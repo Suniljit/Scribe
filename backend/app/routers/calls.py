@@ -42,4 +42,5 @@ async def call_events(websocket: WebSocket) -> None:
     finally:
         for task in tasks:
             task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        # Not gather(): it would replace a cancellation of this handler with its own.
+        await asyncio.wait(tasks)

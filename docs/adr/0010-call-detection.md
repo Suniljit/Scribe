@@ -32,12 +32,12 @@ Slack out of detection.
 Measured on an Apple Silicon Mac with macOS 27.3, one 60 s idle run per setup,
 backend process only, on a minimal server without the rest of Scribe:
 
-| Setup | CPU time | Average CPU | Memory |
+| Setup | CPU time | Average CPU | Memory footprint |
 |---|---|---|---|
-| No client connected | 165 ms | 0.27% | 27.9 MB |
-| Detection on, a stand-in call app open | 98 ms | 0.16% | 22.9 MB |
+| No client connected | 99 ms | 0.16% | 41.2 MB |
+| Detection on, a stand-in call app open | 95 ms | 0.16% | 42.3 MB |
 
-The difference is noise, so detection has no measurable idle cost.
+Detection has no measurable idle CPU cost and uses about 1 MB of memory.
 
 Listeners on `kAudioProcessPropertyIsRunningInput` and `IsRunningOutput` are
 accepted there but never fire. Listeners on `kAudioProcessPropertyDevices` do,
