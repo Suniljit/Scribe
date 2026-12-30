@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from app import storage
 from app.models import (
     LiveTranscript,
+    ManualNote,
     RecordingMeta,
     RecordingStatus,
     RenameRecordingRequest,
@@ -179,6 +180,23 @@ def rename_recording(recording_id: str, req: RenameRecordingRequest) -> Recordin
     meta.name = req.name
     storage.save_meta(meta)
     return meta
+
+
+@router.get("/{recording_id}/notes", response_model=ManualNote)
+def get_note(recording_id: str) -> ManualNote:
+    if storage.load_meta(recording_id) is None:
+        raise HTTPException(status_code=404, detail="Recording not found")
+    return ManualNote(text=storage.load_note(recording_id))
+
+
+@router.put("/{recording_id}/notes", response_model=ManualNote)
+def save_note(recording_id: str, req: ManualNote) -> ManualNote:
+    """Saves what the user typed about a meeting. Allowed at any time,
+    including while the recording is still running."""
+    if storage.load_meta(recording_id) is None:
+        raise HTTPException(status_code=404, detail="Recording not found")
+    storage.save_note(recording_id, req.text)
+    return req
 
 
 @router.delete("/{recording_id}")

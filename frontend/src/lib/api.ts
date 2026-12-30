@@ -110,6 +110,15 @@ export const api = {
       body: JSON.stringify({ name }),
     }),
 
+  getManualNote: (id: string) => request<{ text: string }>(`/api/recordings/${id}/notes`),
+
+  saveManualNote: (id: string, text: string, keepalive = false) =>
+    request<{ text: string }>(`/api/recordings/${id}/notes`, {
+      method: "PUT",
+      body: JSON.stringify({ text }),
+      keepalive,
+    }),
+
   audioUrl: (id: string) => `${API_BASE}/api/recordings/${id}/audio`,
 
   transcriptVttUrl: (id: string) => `${API_BASE}/api/recordings/${id}/transcript/vtt`,

@@ -41,6 +41,10 @@ class RenameRecordingRequest(BaseModel):
         return v
 
 
+class ManualNote(BaseModel):
+    text: str
+
+
 class TrackOffsetRequest(BaseModel):
     offset_ms: float
 
