@@ -1,4 +1,4 @@
-"""Runs the local summary model with MLX, on the Mac's GPU (ADR 0018).
+"""Runs the local summary model with MLX, on the Mac's GPU (ADR 0019).
 
 The model runs in a helper process (summarizer/worker.py) that lives only as long
 as a summary takes, so none of its memory is held in between. The helper has its

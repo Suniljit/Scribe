@@ -1,7 +1,7 @@
 # ADR 0011: Meeting summaries with a local model through Ollama
 
 ## Status
-Accepted. [ADR 0018](0018-mlx-summaries.md) replaces Ollama with MLX: the
+Accepted. [ADR 0019](0019-mlx-summaries.md) replaces Ollama with MLX: the
 Runtime, Installing it, Lifetime and Model decisions below no longer apply.
 
 ## Context

@@ -1,4 +1,4 @@
-# ADR 0018: Local summaries with MLX instead of Ollama
+# ADR 0019: Local summaries with MLX instead of Ollama
 
 ## Status
 Accepted. Amends [ADR 0011](0011-ai-summaries.md). Which build of the model to

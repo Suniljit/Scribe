@@ -89,7 +89,7 @@ if os.environ.get("HF_TOKEN") == "hf_xxx":
     del os.environ["HF_TOKEN"]
 
 # The model that summarizes on this Mac unless Settings names another: any MLX
-# model on Hugging Face (ADR 0018). Pinned, so that every Mac runs the same files.
+# model on Hugging Face (ADR 0019). Pinned, so that every Mac runs the same files.
 LOCAL_SUMMARY_MODEL = (
     os.environ.get("SCRIBE_SUMMARY_MODEL") or "mlx-community/gemma-4-e4b-it-4bit"
 )

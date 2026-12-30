@@ -42,6 +42,12 @@ class Preferences(BaseModel):
     values: dict[str, Any] = {}
 
 
+class Vocabulary(BaseModel):
+    """Names, acronyms and product terms, spelled as transcripts should have them."""
+
+    terms: list[str] = []
+
+
 def _load(name: str, model: type[T]) -> T:
     path = DATA_DIR / name
     if not path.exists():
@@ -83,3 +89,21 @@ def update_preferences(changes: dict[str, Any]) -> None:
     with _lock:
         values = _load("preferences.json", Preferences).values | changes
         _save("preferences.json", Preferences(values=values))
+
+
+def load_vocabulary() -> list[str]:
+    with _lock:
+        return _load("vocabulary.json", Vocabulary).terms
+
+
+def save_vocabulary(terms: list[str]) -> list[str]:
+    """Trims the terms and drops blanks and repeats, keeping the first spelling."""
+    unique: dict[str, str] = {}
+    for term in terms:
+        term = " ".join(term.split())
+        if term:
+            unique.setdefault(term.lower(), term)
+    value = Vocabulary(terms=list(unique.values()))
+    with _lock:
+        _save("vocabulary.json", value)
+    return value.terms

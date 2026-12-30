@@ -60,7 +60,7 @@ no other installs.
   cleaned-up transcript and your notes are sent to that provider. If an earlier
   version used Ollama for you, you can remove its models with `ollama rm` or
   delete `~/.ollama`, if nothing else uses them. See
-  [ADR 0018](docs/adr/0018-mlx-summaries.md).
+  [ADR 0019](docs/adr/0019-mlx-summaries.md).
 
 ## Setup
 
@@ -172,6 +172,9 @@ every lint, type check and test yourself, use `make check`.
 - Name a speaker once and Scribe suggests that name when it hears the same voice
   in a later meeting. Voices are stored only on your computer, and Settings lists
   them so you can delete any. See [ADR 0017](docs/adr/0017-voice-memory.md).
+- Add names, acronyms and product terms under Vocabulary in Settings, and new
+  transcripts spell them your way. Transcribing takes about twice as long while the
+  list is not empty. See [ADR 0018](docs/adr/0018-custom-vocabulary.md).
 - If Scribe quits or crashes while recording, it restores the audio so far the
   next time it opens. With Real-time transcription on, it transcribes it too.
 - Whisper models are CPU-only (no MPS support in the underlying CTranslate2
