@@ -305,14 +305,6 @@ export const api = {
   updateSummarySettings: (patch: SummarySettingsPatch) =>
     request<SummarySettings>("/api/summary/settings", { method: "PATCH", body: JSON.stringify(patch) }),
 
-  getHuggingFaceToken: () => request<{ source: KeySource | null }>("/api/hugging-face/token"),
-
-  // An empty string forgets the saved token.
-  saveHuggingFaceToken: (token: string) =>
-    request<{ source: KeySource | null }>("/api/hugging-face/token", { method: "PUT", body: JSON.stringify({ token }) }),
-
-  checkHuggingFaceToken: () => request<{ problem: string | null }>("/api/hugging-face/token/check"),
-
   getLocalModelStatus: () => request<LocalModelStatus>("/api/summary/local"),
 
   downloadLocalModel: () => request<LocalModelStatus>("/api/summary/local/download", { method: "POST" }),

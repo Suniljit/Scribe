@@ -6,11 +6,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import data_format
+from app.config import DATA_DIR
 from app.recovery import recover_in_background
 from app.routers import (
     calls,
     devices,
-    hugging_face,
     library,
     recordings,
     search,
@@ -31,6 +31,8 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Keep running to say what's wrong, but without touching the data.
         _data_problem = str(exc)
     else:
+        # Saved by earlier versions, which needed it for speaker labels.
+        (DATA_DIR / "hugging-face-token").unlink(missing_ok=True)
         recover_in_background()
     yield
 
@@ -56,7 +58,6 @@ app.add_middleware(
 
 app.include_router(calls.router)
 app.include_router(devices.router)
-app.include_router(hugging_face.router)
 app.include_router(library.router)
 app.include_router(recordings.router)
 app.include_router(transcripts.router)

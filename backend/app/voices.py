@@ -9,8 +9,7 @@ import numpy as np
 from app.config import SAMPLE_RATE
 from app.models import TranscriptSegment
 
-# Also part of the speaker pipeline that runs after a recording. Not gated, so it
-# needs no Hugging Face token.
+# Not gated, so it needs no Hugging Face token.
 EMBEDDING_MODEL = "pyannote/wespeaker-voxceleb-resnet34-LM"
 
 # Cosine similarity to a known voice below which speech counts as a new voice.

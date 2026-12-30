@@ -18,23 +18,17 @@ GitHub whether a newer version is out, and sends nothing about you.
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
 - [`ffmpeg`](https://ffmpeg.org/), used to read audio for transcription (`brew install ffmpeg`)
-- A free Hugging Face account, for speaker labels. Settings > Speaker labels in
-  the app walks you through getting a token and checks that it works. These are
-  the models Scribe downloads:
+- Nothing else for the models. The one that tells speakers apart after a recording
+  comes with Scribe ([ADR 0015](docs/adr/0015-bundled-speaker-model.md)). These are
+  downloaded when first used, without an account:
 
-  | Model                                                                                                                                                                         | Gated?        | Parameters                                   | Disk size  |
-  | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------- | ---------- |
-  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | No | ~0.6B | ~1.2 GB |
-  | Whisper `large-v3-turbo` (default on other machines) | No | ~0.8B | ~1.6 GB |
-  | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3)                                                                                  | No            | ~1.55B                                       | ~3.1 GB    |
-  | [`pyannote/speaker-diarization-3.1`](https://huggingface.co/pyannote/speaker-diarization-3.1)                                                                                | **Yes** | pipeline config (wraps the two models below) | negligible |
-  | [`pyannote/segmentation-3.0`](https://huggingface.co/pyannote/segmentation-3.0)                                                                                              | **Yes** | ~1.5M                                        | ~6 MB      |
-  | [`pyannote/speaker-diarization-community-1`](https://huggingface.co/pyannote/speaker-diarization-community-1) (one part is used by the pipeline above) | **Yes** | n/a | small |
-  | [`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (speaker embedding, used internally by the diarization pipeline) | No            | ~6.6M                                        | ~27 MB     |
+  | Model | Parameters | Disk size |
+  | --- | --- | --- |
+  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | ~0.6B | ~1.2 GB |
+  | Whisper `large-v3-turbo` (default on other machines) | ~0.8B | ~1.6 GB |
+  | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3) | ~1.55B | ~3.1 GB |
+  | [`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (speaker labels while recording) | ~6.6M | ~27 MB |
 
-  "Gated" models require accepting the model's terms on Hugging Face (while
-  logged in) before your token can download it — visit each gated model's
-  page above and click "Agree and access repository".
 - **Speaker audio** (e.g. Teams call audio) is captured automatically, no
   setup required — Scribe uses native OS capture (see
   [ADR 0007](docs/adr/0007-native-audio-capture.md)):
@@ -69,9 +63,8 @@ GitHub whether a newer version is out, and sends nothing about you.
 make setup
 ```
 
-This installs every dependency. You only need to do this once. Then run Scribe
-and add your Hugging Face token under Settings > Speaker labels. API keys for
-summaries go in Settings too.
+This installs every dependency. You only need to do this once. API keys for
+summaries go in the app's Settings.
 
 For development, `backend/.env` can hold keys and overrides instead. See
 `backend/.env.example`. A key saved in Settings wins over one set there.
@@ -111,9 +104,8 @@ Applications. The app still needs `uv` and `ffmpeg` on the Mac. The first launch
 downloads the Python packages, which can take several minutes.
 
 The packaged app keeps its recordings, transcripts and settings in
-`~/Library/Application Support/Scribe`, separate from `backend/data/`. Add your
-Hugging Face token in its Settings, even if you already did when running from the
-repo. To move to another Mac, quit Scribe and copy its `data` folder across.
+`~/Library/Application Support/Scribe`, separate from `backend/data/`. To move to
+another Mac, quit Scribe and copy its `data` folder across.
 
 The app isn't signed with an Apple certificate, so macOS blocks it on other Macs,
 and may ask for microphone and system-audio permission again after you install a
@@ -143,7 +135,7 @@ every lint, type check and test yourself, use `make check`.
 
 ## Notes
 
-- The first transcription downloads the speech and pyannote model weights
+- The first transcription downloads the speech model weights
   (over 1 GB) — this can take a while depending on your connection.
 - On Apple Silicon, transcription defaults to Parakeet (English only) on the
   GPU. Other machines default to Whisper large-v3-turbo on the CPU. Pick

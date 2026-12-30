@@ -72,6 +72,10 @@ def whisperx_imported():
     importlib.import_module("whisperx.diarize")
 
 
+def _no_speaker_model(audio, result):
+    raise RuntimeError("no speaker model")
+
+
 def _no_embedder():
     raise RuntimeError("no voice model")
 
@@ -87,7 +91,7 @@ def client(tmp_path, monkeypatch, whisperx_imported):
         "_transcribe_clip",
         lambda audio: [{"start": 0.0, "end": 1.0, "text": " hello "}],
     )
-    monkeypatch.setattr(transcription, "get_token", lambda: None)
+    monkeypatch.setattr(transcription, "_assign_speakers", _no_speaker_model)
     monkeypatch.setattr(transcription, "load_embedder", _no_embedder)
     return TestClient(app)
 
@@ -134,9 +138,9 @@ def test_text_is_available_while_recording_and_saved_on_stop(client):
 
     client.post(f"/api/recordings/{rec_id}/stop")
     job = _finished_job(client, rec_id)
-    # No Hugging Face token: the text is kept and the missing speakers are explained.
+    # Speaker labelling failed: the text is kept and the missing speakers are explained.
     assert job["status"] == "done"
-    assert "Hugging Face token" in job["error"]
+    assert "no speaker model" in job["error"]
     saved = client.get(f"/api/recordings/{rec_id}/transcript").json()
     assert [s["text"] for s in saved["segments"]] == ["hello"]
 

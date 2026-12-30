@@ -10,6 +10,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.environ.get("SCRIBE_ENV_FILE", BACKEND_DIR / ".env"))
 # pyannote reports usage to its maker by default, but nothing should leave the machine.
 os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")
+# Loaded from disk, so speaker labels need no Hugging Face account (ADR 0015).
+SPEAKER_MODEL_DIR = BACKEND_DIR / "speaker-model"
 DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).resolve()
 RECORDINGS_DIR = DATA_DIR / "recordings"
 TRANSCRIPTS_DIR = DATA_DIR / "transcripts"

@@ -6,11 +6,11 @@ from pydantic import BaseModel
 
 from app import ollama, storage
 from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
-from app.hugging_face import KeySource
 from app.models import SummarizeRequest, SummaryJob, SummaryResult
 from app.summarization import get_summary, list_jobs, start_summary
 from app.summary_settings import (
     DEFAULT_MODELS,
+    KeySource,
     Provider,
     load_settings,
     save_settings,
