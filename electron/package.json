@@ -41,11 +41,19 @@
           "uv.lock",
           ".python-version"
         ]
+      },
+      {
+        "from": "vendor/uv",
+        "to": "uv"
       }
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "target": "dmg",
+      "target": {
+        "target": "dmg",
+        "arch": "arm64"
+      },
+      "minimumSystemVersion": "15.0",
       "identity": null,
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Scribe records your microphone to transcribe your side of a meeting.",

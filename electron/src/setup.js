@@ -5,7 +5,7 @@ const SETUP_PAGE = `<body style="font: 15px system-ui; padding: 24px; text-align
 <h3>Setting up Scribe</h3><p>Downloading what Scribe needs to run. This can take several minutes, and only
 happens the first time or after an update.</p></body>`;
 
-// Installs the packaged app's Python packages, showing a window if it takes a while.
+// Installs Python and the packaged app's packages, showing a window if it takes a while.
 // If that fails, says so and quits. The caller closes the window once its own is open.
 async function setUpBackend() {
   let window = null;
@@ -28,7 +28,7 @@ async function setUpBackend() {
   if (!installed && !quitting) {
     dialog.showErrorBox(
       "Scribe could not be set up",
-      "Installing its Python packages failed. Make sure 'uv' is installed and you are online, then open Scribe again.",
+      "Downloading what it needs failed. Make sure you are online, then open Scribe again.",
     );
     app.quit();
   }

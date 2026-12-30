@@ -40,6 +40,7 @@ install: tools $(FRONTEND_DEPS) $(ELECTRON_APP) ## Install or update all depende
 build: tools $(FRONTEND_BUILD) ## Build the front end
 
 package: tools $(FRONTEND_BUILD) $(ELECTRON_DEPS) ## Package the macOS app as a .dmg in electron/dist
+	sh electron/scripts/fetch-uv.sh
 	cd electron && npm run dist
 
 check: tools $(FRONTEND_DEPS) $(ELECTRON_DEPS) ## Run every lint, type check and test
@@ -51,7 +52,7 @@ hooks: tools ## Install the git hooks
 	uv run pre-commit install --hook-type pre-commit --hook-type pre-push
 
 tools:
-	@for tool in uv npm ffmpeg; do \
+	@for tool in uv npm; do \
 		command -v $$tool >/dev/null || { echo "$$tool is not installed. See Prerequisites in README.md." >&2; exit 1; }; \
 	done
 

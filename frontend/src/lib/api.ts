@@ -158,8 +158,10 @@ export interface SummarySettingsPatch {
 
 export interface LocalModelStatus {
   installed: boolean;
+  /** Whether Scribe can download Ollama itself. */
+  can_install: boolean;
   model_ready: boolean;
-  download: { active: boolean; percent: number; error: string | null } | null;
+  download: { active: boolean; step: "ollama" | "model"; percent: number; error: string | null } | null;
 }
 
 /** "clean" is the shortened text that summaries are made from. */
