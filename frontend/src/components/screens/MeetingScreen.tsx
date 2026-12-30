@@ -19,7 +19,7 @@ import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { unnamedSpeakers } from "@/lib/unnamedSpeakers";
 import { api } from "@/lib/api";
 import { CHAT_ENABLED } from "@/lib/chat";
-import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
 import type { Project } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +37,7 @@ interface Props {
   onTranscribe: () => void;
   onGenerate: (templateId: string) => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
+  onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
   /** Rejects if the names, by current label, couldn't be saved. */
   onNameSpeakers: (names: Record<string, string>) => Promise<void>;
   onRename: (name: string) => void;
@@ -65,6 +66,7 @@ export function MeetingScreen({
   onTranscribe,
   onGenerate,
   onRenameSpeaker,
+  onEditLine,
   onNameSpeakers,
   onRename,
   projects,
@@ -269,6 +271,7 @@ export function MeetingScreen({
                 result={transcript}
                 onTranscribe={onTranscribe}
                 onRenameSpeaker={onRenameSpeaker}
+                onEditLine={onEditLine}
                 currentLine={currentLine}
                 playingClip={playingClip}
                 onPlayClip={(clip) => playerRef.current?.playClip(clip)}
