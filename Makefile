@@ -2,7 +2,7 @@
 # Must work with GNU Make 3.81, the version macOS ships.
 
 .DEFAULT_GOAL := help
-.PHONY: help setup app app-dev web install build check hooks tools
+.PHONY: help setup app app-dev web install build package check hooks tools
 
 FRONTEND_DEPS := frontend/node_modules/.package-lock.json
 ELECTRON_DEPS := electron/node_modules/.package-lock.json
@@ -14,8 +14,8 @@ FRONTEND_SOURCES := $(shell find frontend/src frontend/public) \
 	frontend/index.html frontend/vite.config.ts $(wildcard frontend/tsconfig*.json)
 # Not `npm run dev`: npm can exit without stopping Vite, which then keeps the port.
 VITE := cd frontend && exec node_modules/.bin/vite
-# Loads the page from Vite's port. The page doesn't work from a file:// path: its
-# assets are at /assets, and the backend only accepts requests from this port.
+# Loads the page from Vite's port in both app commands, because projects and settings
+# are stored per address and would seem to vanish when switching between the two.
 ELECTRON := cd electron && exec npm run dev
 
 help: ## List the commands
@@ -38,6 +38,9 @@ install: tools $(FRONTEND_DEPS) $(ELECTRON_APP) ## Install or update all depende
 	cd backend && uv sync
 
 build: tools $(FRONTEND_BUILD) ## Build the front end
+
+package: tools $(FRONTEND_BUILD) $(ELECTRON_DEPS) ## Package the macOS app as a .dmg in electron/dist
+	cd electron && npm run dist
 
 check: tools $(FRONTEND_DEPS) $(ELECTRON_DEPS) ## Run every lint, type check and test
 	cd backend && uv run ruff check . && uv run ty check . && uv run pytest
