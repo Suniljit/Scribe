@@ -9,6 +9,7 @@ setting is kept: 27 s of audio at a time. What the model remembers of each voice
 
 import math
 from pathlib import Path
+from typing import cast
 
 import mlx.core as mx
 import numpy as np
@@ -146,8 +147,7 @@ class _Model(nn.Module):
 
 class Diarizer:
     def __init__(self, file: Path):
-        weights = mx.load(str(file))
-        assert isinstance(weights, dict)
+        weights = cast(dict[str, mx.array], mx.load(str(file)))
         self._mel_filters = np.array(weights["preprocessor.fb"].astype(mx.float32))[0]
         self._model = _Model()
         self._model.load_weights(
