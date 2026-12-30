@@ -55,11 +55,12 @@ export interface TranscriptResult {
   segments: TranscriptSegment[];
 }
 
-/** The transcript so far of a recording in progress. Speakers are only
- * identified once it stops. */
+/** The transcript so far of a recording in progress. */
 export interface LiveTranscript {
   status: "loading" | "listening" | "failed";
   error: string | null;
+  /** False when segments have no speakers until the recording stops. */
+  labels_speakers: boolean;
   segments: TranscriptSegment[];
 }
 
@@ -248,6 +249,12 @@ export const api = {
     }),
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
+
+  renameLiveSpeaker: (id: string, oldLabel: string, newName: string) =>
+    request<LiveTranscript>(`/api/recordings/${id}/live-transcript/speakers`, {
+      method: "PATCH",
+      body: JSON.stringify({ old_label: oldLabel, new_name: newName }),
+    }),
 
   getLiveTranscript: (id: string) => request<LiveTranscript>(`/api/recordings/${id}/live-transcript`),
 
