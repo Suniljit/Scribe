@@ -25,7 +25,7 @@ ANSWER = {
     "decisions": ["Launch on 31 March", " "],
     "todos": [
         {"task": "Email partners", "owner": "Speaker 2", "due": "tomorrow"},
-        {"task": "Write the report", "owner": "", "due": ""},
+        {"task": "Write the report", "owner": "", "due": "N/A"},
         {"task": "Book a room", "owner": "Zelda", "due": ""},
         {"task": "Send slides", "owner": "you", "due": ""},
     ],
@@ -125,6 +125,12 @@ def test_summary_is_stored_by_section(client):
         None,
         None,
         "You",
+    ]
+    assert [t["due"] for t in sections["To-dos"]["todos"]] == [
+        "tomorrow",
+        None,
+        None,
+        None,
     ]
 
 

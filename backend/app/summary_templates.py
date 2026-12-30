@@ -29,7 +29,8 @@ _TODOS = TemplateSection(
     kind="todos",
     guidance=(
         "Every action someone agreed to do or was asked to do. Someone saying "
-        "\"I'll do X\" owns X, so use their speaker label as owner."
+        "\"I'll do X\" owns X, so use their speaker label as owner. Include work "
+        "the group said must be done but nobody took on."
     ),
     always_show=True,
 )
