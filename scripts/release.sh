@@ -3,7 +3,8 @@
 # publishes it (.github/workflows/package.yml). Local changes aren't included.
 # Usage: release.sh 0.2.0
 version=$1
-git fetch --quiet --tags origin +main:refs/remotes/origin/main || exit 1
+# The full branch name matters: with `+main:...`, fetch.prune=true deletes origin/main.
+git fetch --quiet --tags origin +refs/heads/main:refs/remotes/origin/main || exit 1
 latest=$(git tag --list 'v[0-9]*' --sort=-version:refname | head -n 1)
 
 if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
