@@ -1,10 +1,16 @@
 import { useEffect, useRef } from "react";
+import { SpeakerNames } from "@/components/SpeakerNames";
 import { Spinner } from "@/components/common";
 import { speakerColor } from "@/lib/speakers";
 import { formatTime } from "@/lib/utils";
 import type { LiveTranscript } from "@/lib/api";
 
-export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
+interface Props {
+  live: LiveTranscript | null;
+  onRenameSpeaker: (oldLabel: string, newName: string) => void;
+}
+
+export function LiveTranscriptView({ live, onRenameSpeaker }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const count = live?.segments.length ?? 0;
@@ -33,6 +39,7 @@ export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
           it. ({live.error})
         </p>
       )}
+      {live && <SpeakerNames segments={live.segments} onRename={onRenameSpeaker} />}
       {count > 0 ? (
         <div
           ref={scrollRef}
@@ -64,7 +71,7 @@ export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
       )}
       <p className="text-xs text-muted-foreground">
         {live?.labels_speakers
-          ? "Speaker labels are a first guess. They are checked again when you stop the recording."
+          ? "Speaker labels are a first guess. They are checked again when you stop, and names you type are kept."
           : "Speakers are identified when you stop the recording."}
       </p>
     </div>

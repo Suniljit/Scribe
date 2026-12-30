@@ -9,7 +9,7 @@ from app import storage, transcription
 from app.live import LiveTranscriber, TrackSplitter
 from app.main import app
 from app.models import TranscriptSegment
-from app.voices import VoiceTracker, cut_speech
+from app.voices import VoiceTracker, cut_speech, keep_live_labels
 
 RATE = 48_000
 
@@ -298,3 +298,88 @@ def test_a_voice_heard_on_both_tracks_is_one_speaker():
         live.feed(track, _tone(2), RATE)
     tracks = live.finish()
     assert [tracks[t][0].speaker for t in ("mic", "speaker")] == ["Speaker 1"] * 2
+
+
+def test_renamed_speaker_keeps_the_name_for_later_lines():
+    tracker = VoiceTracker()
+    anna = tracker.assign(ANNA, 6)
+    assert tracker.rename("Speaker 1", "Anna")
+    assert tracker.assign(ANNA, 3) is anna
+    assert anna is not None and anna.label == "Anna"
+    assert tracker.names == {"Anna"}
+    assert not tracker.rename("Speaker 1", "Someone")
+
+
+def test_a_typed_name_is_not_given_to_a_new_voice():
+    tracker = VoiceTracker()
+    tracker.assign(ANNA, 6)
+    tracker.rename("Speaker 1", "Speaker 2")
+    assert _labels(tracker, [(BEN, 6)]) == ["Speaker 3"]
+
+
+def _lines(*speakers: str | None, seconds: float = 5) -> list[TranscriptSegment]:
+    return [
+        TranscriptSegment(
+            start=i * seconds, end=(i + 1) * seconds, speaker=speaker, text="hi"
+        )
+        for i, speaker in enumerate(speakers)
+    ]
+
+
+def _kept(final, live, names=frozenset()) -> list[str | None]:
+    return [seg.speaker for seg in keep_live_labels(final, live, set(names))]
+
+
+def test_live_labels_survive_a_final_pass_that_renumbers():
+    live = _lines("Speaker 1", "Anna", "Anna", "Speaker 1")
+    final = _lines(
+        "mic:SPEAKER_01", "mic:SPEAKER_00", "mic:SPEAKER_00", "mic:SPEAKER_01"
+    )
+    assert _kept(final, live, {"Anna"}) == ["Speaker 1", "Anna", "Anna", "Speaker 1"]
+
+
+def test_final_pass_can_move_a_line_to_another_speaker():
+    live = _lines("Anna", "Anna", "Anna", "Ben", "Ben")
+    final = _lines("SPEAKER_00", "SPEAKER_00", "SPEAKER_01", "SPEAKER_01", "SPEAKER_01")
+    assert _kept(final, live, {"Anna", "Ben"}) == ["Anna", "Anna", "Ben", "Ben", "Ben"]
+
+
+def test_speaker_only_the_final_pass_found_keeps_its_own_label():
+    live = _lines("Anna", "Anna", "Anna")
+    final = _lines("SPEAKER_00", "SPEAKER_00", "SPEAKER_01")
+    assert _kept(final, live, {"Anna"}) == ["Anna", "Anna", "SPEAKER_01"]
+
+
+def test_a_voice_on_both_tracks_keeps_one_name():
+    live = _lines("Anna", "Anna")
+    final = _lines("mic:SPEAKER_00", "speaker:SPEAKER_00")
+    assert _kept(final, live, {"Anna"}) == ["Anna", "Anna"]
+
+
+def test_typed_name_is_not_lost_when_the_final_pass_merges_people():
+    live = _lines("Anna", "Anna", "Ben", "Speaker 3")
+    final = _lines("SPEAKER_00", "SPEAKER_00", "SPEAKER_00", "SPEAKER_00")
+    assert _kept(final, live, {"Anna", "Ben"}) == ["Anna", "Anna", "Ben", "Anna"]
+
+
+def test_rename_during_a_recording_reaches_the_saved_transcript(client, monkeypatch):
+    def assign(audio, result):
+        for seg in result["segments"]:
+            seg["speaker"] = "SPEAKER_07"
+        return result
+
+    monkeypatch.setattr(transcription, "load_embedder", lambda: lambda audio: ANNA)
+    monkeypatch.setattr(transcription, "_assign_speakers", assign)
+    rec_id = _record(client, np.concatenate([_tone(4), _silence(1)]))
+    url = f"/api/recordings/{rec_id}/live-transcript"
+    _wait(lambda: client.get(url).json()["segments"] or None)
+
+    rename = {"old_label": "Speaker 1", "new_name": "Anna"}
+    renamed = client.patch(f"{url}/speakers", json=rename)
+    assert renamed.json()["segments"][0]["speaker"] == "Anna"
+    assert client.patch(f"{url}/speakers", json=rename).status_code == 404
+
+    client.post(f"/api/recordings/{rec_id}/stop")
+    assert _finished_job(client, rec_id)["error"] is None
+    saved = client.get(f"/api/recordings/{rec_id}/transcript").json()
+    assert saved["segments"][0]["speaker"] == "Anna"

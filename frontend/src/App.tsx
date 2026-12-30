@@ -295,6 +295,10 @@ function App() {
   const handleRenameSpeaker = async (oldLabel: string, newName: string) => {
     if (!selectedMeetingId) return;
     try {
+      if (selectedMeetingId === liveRecordingId) {
+        setLiveTranscript(await api.renameLiveSpeaker(selectedMeetingId, oldLabel, newName));
+        return;
+      }
       const result = await api.renameSpeaker(selectedMeetingId, oldLabel, newName);
       setTranscript(result);
     } catch (e) {

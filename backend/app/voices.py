@@ -1,11 +1,13 @@
 """Tells voices apart while a recording is still running (ADR 0013)."""
 
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
 
 from app.config import SAMPLE_RATE
+from app.models import TranscriptSegment
 
 # Also part of the speaker pipeline that runs after a recording. Not gated, so it
 # needs no Hugging Face token.
@@ -58,11 +60,12 @@ class Voice:
     total: np.ndarray
     seconds: float
     label: str | None = None
+    named: bool = False  # the label is a name the user typed
 
 
 class VoiceTracker:
     """Groups speech by voice as it arrives. A voice's label can appear after its
-    first sentences, but never changes once given."""
+    first sentences, but then only changes if the user renames it."""
 
     def __init__(self) -> None:
         self._voices: list[Voice] = []
@@ -91,6 +94,79 @@ class VoiceTracker:
         if voice.label is None and (
             voice is self._voices[0] or voice.seconds >= _LABEL_AFTER_SECONDS
         ):
-            self._labels_given += 1
-            voice.label = f"Speaker {self._labels_given}"
+            voice.label = self._next_label()
         return voice
+
+    def rename(self, old_label: str, new_name: str) -> bool:
+        """Name every voice with this label. Giving two voices the same name
+        merges them into one speaker."""
+        voices = [voice for voice in self._voices if voice.label == old_label]
+        for voice in voices:
+            voice.label, voice.named = new_name, True
+        return bool(voices)
+
+    @property
+    def names(self) -> set[str]:
+        return {voice.label for voice in self._voices if voice.named and voice.label}
+
+    def _next_label(self) -> str:
+        taken = {voice.label for voice in self._voices}
+        while True:
+            self._labels_given += 1
+            label = f"Speaker {self._labels_given}"
+            if label not in taken:
+                return label
+
+
+def keep_live_labels(
+    segments: list[TranscriptSegment],
+    live: list[TranscriptSegment],
+    names: set[str],
+) -> list[TranscriptSegment]:
+    """Carry the labels seen during a recording over to the final transcript,
+    whose speakers come from a separate pass with labels of its own.
+
+    Within a track (the part of the final label before the colon), each live
+    label goes to the final speaker who shares the most time with it. Final
+    speakers left over keep their own label. If a name the user typed finds no
+    speaker, because the pass merged that person with someone else, the name
+    stays on the lines that had it live.
+    """
+    spoken = [seg for seg in live if seg.speaker]
+    starts = np.array([seg.start for seg in spoken])
+    ends = np.array([seg.end for seg in spoken])
+
+    def live_label(seg: TranscriptSegment) -> str | None:
+        if not spoken:
+            return None
+        overlap = np.minimum(ends, seg.end) - np.maximum(starts, seg.start)
+        best = int(np.argmax(overlap))
+        return spoken[best].speaker if overlap[best] > 0 else None
+
+    matches = [live_label(seg) for seg in segments]
+    shared: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    for seg, label in zip(segments, matches, strict=True):
+        if seg.speaker and label:
+            shared[seg.speaker][label] += seg.end - seg.start
+
+    closest = {
+        speaker: max(times.items(), key=lambda item: item[1])
+        for speaker, times in shared.items()
+    }
+    new_labels: dict[str, str] = {}
+    claimed: set[tuple[str, str]] = set()
+    for speaker, (label, _) in sorted(closest.items(), key=lambda kv: -kv[1][1]):
+        claim = (speaker.rpartition(":")[0], label)
+        if claim not in claimed:
+            claimed.add(claim)
+            new_labels[speaker] = label
+
+    lost = names - set(new_labels.values())
+    kept = []
+    for seg, label in zip(segments, matches, strict=True):
+        if label in lost or (seg.speaker is None and label in names):
+            speaker = label
+        else:
+            speaker = new_labels.get(seg.speaker or "", seg.speaker)
+        kept.append(seg.model_copy(update={"speaker": speaker}))
+    return kept

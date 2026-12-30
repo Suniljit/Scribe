@@ -3,9 +3,10 @@ import { Pause, Play } from "lucide-react";
 import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
 import { DownloadMenu } from "@/components/DownloadMenu";
+import { SpeakerNames } from "@/components/SpeakerNames";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { api } from "@/lib/api";
-import { speakerColor, speakerDotColor } from "@/lib/speakers";
+import { speakerColor } from "@/lib/speakers";
 import { formatTime } from "@/lib/utils";
 import type { RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
 
@@ -70,35 +71,10 @@ export function TranscriptView({
     );
   }
 
-  const speakers = Array.from(
-    new Set(result.segments.map((seg) => seg.speaker).filter((s): s is string => !!s)),
-  );
-
   return (
     <ScrollArea className="h-full pr-4">
       {job?.error && <p className="mb-3 text-sm text-destructive">{job.error}</p>}
-      {speakers.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-3 border-b pb-3">
-          {speakers.map((speaker) => (
-            <label key={speaker} className="flex items-center gap-1.5">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${speakerDotColor(speaker)}`} />
-              <input
-                className="w-32 rounded border bg-transparent px-1.5 py-0.5 text-xs"
-                defaultValue={speaker}
-                disabled={isBusy}
-                onBlur={(e) => {
-                  const value = e.target.value.trim();
-                  if (value && value !== speaker) onRenameSpeaker(speaker, value);
-                  else e.target.value = speaker;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-              />
-            </label>
-          ))}
-        </div>
-      )}
+      <SpeakerNames segments={result.segments} disabled={isBusy} onRename={onRenameSpeaker} />
       <div className="flex flex-col gap-2 px-2">
         <div className="-mx-2 mb-1 flex gap-2">
           <DownloadMenu

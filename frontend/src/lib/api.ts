@@ -205,6 +205,12 @@ export const api = {
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
 
+  renameLiveSpeaker: (id: string, oldLabel: string, newName: string) =>
+    request<LiveTranscript>(`/api/recordings/${id}/live-transcript/speakers`, {
+      method: "PATCH",
+      body: JSON.stringify({ old_label: oldLabel, new_name: newName }),
+    }),
+
   getLiveTranscript: (id: string) => request<LiveTranscript>(`/api/recordings/${id}/live-transcript`),
 
   getTranscript: (id: string) => request<TranscriptResult>(`/api/recordings/${id}/transcript`),

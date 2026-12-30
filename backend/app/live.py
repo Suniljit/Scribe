@@ -152,6 +152,14 @@ class LiveTranscriber:
             for seg, voice in list(self._segments[track])
         ]
 
+    def rename_speaker(self, old_label: str, new_name: str) -> bool:
+        return self._voices.rename(old_label, new_name)
+
+    @property
+    def speaker_names(self) -> set[str]:
+        """The names the user gave speakers during the recording."""
+        return self._voices.names
+
     def snapshot(self, segments: list[TranscriptSegment]) -> LiveTranscript:
         if self.error is not None:
             status = "failed"
