@@ -57,7 +57,7 @@ def test_pipeline_saves_numbered_speakers(tmp_path, monkeypatch):
         lambda *args: (_segments("mic:SPEAKER_00", "speaker:SPEAKER_00"), "en"),
     )
 
-    transcription._run_pipeline("rec1", "mix.wav", "mic.wav", "speaker.wav", None)
+    transcription._run_pipeline("rec1", "mix.wav", "mic.wav", "speaker.wav", None, "m")
 
     assert transcription.get_job("rec1").status == TranscriptionStatus.DONE
     saved = transcription._transcript_path("rec1").read_text()

@@ -62,6 +62,23 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
       </div>
 
       <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Transcription</p>
+        <label className="flex items-center justify-between gap-4 py-2">
+          <span>
+            <span className="block text-sm">Real-time transcription</span>
+            <span className="block text-xs text-muted-foreground">
+              Transcribe with the fast model while you record. When off, click Transcribe after the meeting. Applies to
+              new recordings.
+            </span>
+          </span>
+          <Switch
+            checked={settings.liveTranscription}
+            onCheckedChange={(checked) => onUpdate({ liveTranscription: checked })}
+          />
+        </label>
+      </div>
+
+      <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Default Devices</p>
         {captureMode === "coreaudio-manual" ? (
           <div className="flex flex-col gap-3">

@@ -18,6 +18,7 @@ class StartRecordingRequest(BaseModel):
     speaker_device_index: int | None = None
     capture_source: Literal["coreaudio", "browser-push"] = "coreaudio"
     name: str | None = None
+    live_transcription: bool = False
 
     @model_validator(mode="after")
     def _require_mic_device_for_coreaudio(self) -> "StartRecordingRequest":
@@ -63,6 +64,7 @@ class RecordingMeta(BaseModel):
     speaker_audio_path: str | None = None
     drift_offsets: list[tuple[float, float]] | None = None
     bleed_detected: bool = False
+    live_transcription: bool = False
 
 
 class TranscriptionStatus(str, Enum):
@@ -91,6 +93,15 @@ class TranscriptJob(BaseModel):
     status: TranscriptionStatus
     progress: str = ""
     error: str | None = None
+
+
+class LiveTranscript(BaseModel):
+    """The transcript so far of a recording in progress."""
+
+    status: Literal["loading", "listening", "failed"]
+    error: str | None = None
+    # Speakers are only identified once the recording stops.
+    segments: list[TranscriptSegment]
 
 
 class TranscriptResult(BaseModel):
