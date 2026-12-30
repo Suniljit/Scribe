@@ -1,7 +1,6 @@
 const { app } = require("electron");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
-const os = require("node:os");
 
 const BACKEND_PORT = 8001;
 const MIN_RUN_MS = 30000;
@@ -34,32 +33,27 @@ async function waitForBackend(timeoutMs = 120000) {
   return { ready: false };
 }
 
-// Apps opened from Finder don't get the shell's PATH, so add where uv, ffmpeg and
-// Ollama are usually installed.
-const TOOL_DIRS = [
-  path.join(os.homedir(), ".local", "bin"),
-  path.join(os.homedir(), ".cargo", "bin"),
-  "/opt/homebrew/bin",
-  "/usr/local/bin",
-];
-
 // The packaged app must not write inside its own bundle: that breaks its signature,
 // and an update would delete the user's recordings. Everything goes in `userData`.
 function packagedEnv(userData) {
   return {
     ...process.env,
-    PATH: [process.env.PATH, ...TOOL_DIRS].join(path.delimiter),
     PYTHONPYCACHEPREFIX: path.join(userData, "pycache"),
     SCRIBE_ENV_FILE: path.join(userData, ".env"),
     SCRIBE_VERSION: app.getVersion(),
     TRANSCRIBE_DATA_DIR: path.join(userData, "data"),
     UV_PROJECT_ENVIRONMENT: path.join(userData, "venv"),
+    // Not the Mac's own Python, so that every Mac runs the same one.
+    UV_PYTHON_INSTALL_DIR: path.join(userData, "python"),
+    UV_PYTHON_PREFERENCE: "only-managed",
   };
 }
 
-// uv manages the Python venv and dependencies; must be installed on the host machine.
+// uv manages Python and its packages. The packaged app ships its own copy, while
+// running from the repo needs it installed.
 function spawnUv(args, isPackaged, userData) {
-  const child = spawn("uv", args, {
+  const uv = isPackaged ? path.join(process.resourcesPath, "uv", "uv") : "uv";
+  const child = spawn(uv, args, {
     cwd: backendDir(isPackaged),
     env: isPackaged ? packagedEnv(userData) : process.env,
     stdio: "pipe",
@@ -73,7 +67,7 @@ function spawnUv(args, isPackaged, userData) {
   return child;
 }
 
-// Installs the packaged app's Python dependencies, which it doesn't ship with.
+// Installs Python and the packaged app's dependencies, which it doesn't ship with.
 // Takes minutes the first time and is almost instant once they're in place.
 function installBackend(userData) {
   const child = spawnUv(["sync", "--frozen", "--no-dev"], true, userData);

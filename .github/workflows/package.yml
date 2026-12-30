@@ -31,6 +31,13 @@ jobs:
           built=$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleShortVersionString)
           test "$built" = "$(sh scripts/version.sh)"
           codesign --verify --deep --strict "$app"
+      - name: Check that the app starts on a Mac without uv or ffmpeg
+        run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          if command -v uv || command -v ffmpeg; then exit 1; fi
+          electron/dist/mac*/Scribe.app/Contents/MacOS/Scribe --user-data-dir="$RUNNER_TEMP/scribe" &
+          trap 'kill $!' EXIT
+          curl -sf --retry 100 --retry-delay 3 --retry-all-errors http://127.0.0.1:8001/api/health
       - name: Publish the release
         if: github.ref_type == 'tag'
         env:

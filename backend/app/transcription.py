@@ -14,6 +14,7 @@ import numpy as np
 import soundfile as sf
 
 from app import storage
+from app.audio import load_audio
 from app.config import (
     AUX_DEVICE,
     PARAKEET,
@@ -157,7 +158,6 @@ def _get_parakeet_model():
 
 def _run_parakeet(audio_path: str) -> list[dict]:
     import mlx.core as mx
-    import whisperx
     from parakeet_mlx import (
         DecodingConfig,
         SentenceConfig,
@@ -174,7 +174,7 @@ def _run_parakeet(audio_path: str) -> list[dict]:
         result = model.generate(mel, decoding_config=config)[0]
         return _parakeet_segments(result.sentences)
 
-    return _decode_in_chunks(whisperx.load_audio(audio_path), decode)
+    return _decode_in_chunks(load_audio(audio_path), decode)
 
 
 # Chunked so memory stays flat on long meetings: 300 s chunks peak at 6.7 GB,
@@ -449,7 +449,6 @@ def _identify_live_speakers(
 ) -> list[TranscriptSegment]:
     if not segments or audio_path is None:
         return segments
-    import whisperx
 
     _set_job(
         TranscriptJob(
@@ -459,7 +458,7 @@ def _identify_live_speakers(
         )
     )
     result = _assign_speakers(
-        whisperx.load_audio(audio_path),
+        load_audio(audio_path),
         {"segments": [seg.model_dump(exclude={"speaker"}) for seg in segments]},
     )
     return _to_segments(result, track)
@@ -587,7 +586,7 @@ def _run_single_track_pipeline(
             progress=f"{progress_prefix}loading audio",
         )
     )
-    audio = whisperx.load_audio(audio_path)
+    audio = load_audio(audio_path)
 
     _set_job(
         TranscriptJob(
