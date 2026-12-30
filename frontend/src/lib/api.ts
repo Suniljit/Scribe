@@ -192,6 +192,12 @@ export interface AppUpdate {
   url: string;
 }
 
+export interface SavedVoice {
+  name: string;
+  meetings: number;
+  last_heard_at: string;
+}
+
 /** "clean" is the shortened text that summaries are made from. */
 export type TranscriptFormat = "txt" | "clean" | "docx" | "srt" | "vtt";
 export type SummaryFormat = "docx" | "md" | "txt";
@@ -224,6 +230,14 @@ export const api = {
   getAppInfo: () => request<AppInfo>("/api/app"),
 
   findUpdate: () => request<AppUpdate | null>("/api/app/update"),
+
+  listVoices: () => request<SavedVoice[]>("/api/voices"),
+
+  deleteVoice: (name: string) =>
+    request<SavedVoice[]>(`/api/voices?name=${encodeURIComponent(name)}`, { method: "DELETE" }),
+
+  getSpeakerSuggestions: (id: string) =>
+    request<Record<string, string>>(`/api/recordings/${id}/speaker-suggestions`),
 
   listDevices: () => request<AudioDevice[]>("/api/devices"),
 

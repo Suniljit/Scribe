@@ -18,6 +18,7 @@ import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { unnamedSpeakers } from "@/lib/unnamedSpeakers";
+import { useSpeakerSuggestions } from "@/lib/speakerSuggestions";
 import { api } from "@/lib/api";
 import { CHAT_ENABLED } from "@/lib/chat";
 import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult } from "@/lib/api";
@@ -89,6 +90,7 @@ export function MeetingScreen({
   // The template of a summary that waits for the speakers to be named.
   const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
   const unnamed = unnamedSpeakers(transcript?.segments ?? []);
+  const suggestions = useSpeakerSuggestions(transcript, job?.status === "queued" || job?.status === "running");
 
   const closeNaming = () => {
     setPendingTemplate(null);
@@ -287,6 +289,7 @@ export function MeetingScreen({
                 result={transcript}
                 onTranscribe={onTranscribe}
                 onRenameSpeaker={onRenameSpeaker}
+                speakerSuggestions={suggestions}
                 currentLine={currentLine}
                 marks={recording.marks}
                 playingClip={playingClip}
@@ -302,6 +305,7 @@ export function MeetingScreen({
         <NameSpeakersDialog
           speakers={unnamed}
           hasAudio={!!recording.audio_path}
+          suggestions={suggestions}
           playingClip={playingClip}
           onPlayClip={(clip) => playerRef.current?.playClip(clip)}
           onPauseClip={() => playerRef.current?.pause()}

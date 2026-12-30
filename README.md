@@ -160,6 +160,9 @@ every lint, type check and test yourself, use `make check`.
   you record with a first guess at who is speaking, which is checked again when
   you stop. See [ADR 0013](docs/adr/0013-live-speaker-labels.md) and
   [ADR 0010](docs/adr/0010-live-transcription.md).
+- Name a speaker once and Scribe suggests that name when it hears the same voice
+  in a later meeting. Voices are stored only on your computer, and Settings lists
+  them so you can delete any. See [ADR 0017](docs/adr/0017-voice-memory.md).
 - If Scribe quits or crashes while recording, it restores the audio so far the
   next time it opens. With Real-time transcription on, it transcribes it too.
 - Whisper models are CPU-only (no MPS support in the underlying CTranslate2

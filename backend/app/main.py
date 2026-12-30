@@ -17,6 +17,7 @@ from app.routers import (
     summaries,
     todos,
     transcripts,
+    voices,
 )
 
 _data_problem: str | None = None
@@ -64,6 +65,7 @@ app.include_router(transcripts.router)
 app.include_router(summaries.router)
 app.include_router(search.router)
 app.include_router(todos.router)
+app.include_router(voices.router)
 
 
 @app.get("/api/health")
