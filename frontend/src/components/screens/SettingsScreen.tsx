@@ -88,6 +88,27 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
           </p>
         )}
       </div>
+
+      {captureMode === "electron-loopback" && (
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Calls</p>
+          <div className="flex items-center justify-between gap-4 py-2">
+            <div>
+              <p id="call-prompt-label" className="text-sm">
+                Ask to record when a call starts
+              </p>
+              <p className="text-xs text-muted-foreground">
+                For the Teams, Slack and Zoom apps, while Scribe is open. Needs macOS 14.2 or later.
+              </p>
+            </div>
+            <Switch
+              aria-labelledby="call-prompt-label"
+              checked={settings.callPrompt}
+              onCheckedChange={(checked) => onUpdate({ callPrompt: checked })}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

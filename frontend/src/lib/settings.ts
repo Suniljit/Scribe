@@ -8,6 +8,7 @@ export interface Settings {
   defaultTranscriptionModel: string;
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
+  callPrompt: boolean;
 }
 
 export const TRANSCRIPTION_MODELS = ["Whisper large-v3", "Whisper large-v3 (faster)", "Whisper small"];
@@ -20,6 +21,7 @@ const DEFAULTS: Settings = {
   defaultTranscriptionModel: TRANSCRIPTION_MODELS[0],
   defaultMicIndex: null,
   defaultSpeakerIndex: null,
+  callPrompt: true,
 };
 
 function load(): Settings {

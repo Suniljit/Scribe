@@ -161,6 +161,20 @@ function App() {
     }
   };
 
+  // The call prompt (electron/src/call-prompt.js) sends this when the user picks Record.
+  useEffect(() => {
+    const onStartRequest = () => {
+      if (activeRecordingId === null) void handleStart();
+    };
+    window.addEventListener("scribe:start-recording", onStartRequest);
+    return () => window.removeEventListener("scribe:start-recording", onStartRequest);
+  });
+
+  // After the listener above: the first message tells the app this page is ready for that event.
+  useEffect(() => {
+    window.scribeNative?.setCallPromptState({ enabled: settings.callPrompt, recording: activeRecordingId !== null });
+  }, [settings.callPrompt, activeRecordingId]);
+
   const handleStop = async () => {
     if (!activeRecordingId) return;
     try {

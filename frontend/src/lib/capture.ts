@@ -21,6 +21,7 @@ declare global {
   interface Window {
     scribeNative?: {
       isElectron: boolean;
+      setCallPromptState: (state: { enabled: boolean; recording: boolean }) => void;
     };
   }
 }
