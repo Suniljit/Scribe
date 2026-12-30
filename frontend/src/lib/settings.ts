@@ -10,6 +10,7 @@ export interface Settings {
   liveTranscription: boolean;
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
+  callPrompt: boolean;
 }
 
 export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
@@ -25,6 +26,7 @@ const DEFAULTS: Settings = {
   liveTranscription: true,
   defaultMicIndex: null,
   defaultSpeakerIndex: null,
+  callPrompt: true,
 };
 
 function load(): Settings {

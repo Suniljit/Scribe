@@ -11,12 +11,12 @@ High-level map of this repo — what each top-level folder and root file covers.
 
 - `.claude/` — Claude Code project config; `launch.json` defines the `frontend` dev-server preview target.
 - `backend/` — Python/FastAPI service: recording, transcription (whisperx), diarization, and the HTTP/WS API.
-  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `llm.py` (model providers), `ollama.py` (starts and stops Ollama).
-    - `routers/` — API route modules: `devices.py`, `recordings.py`, `transcripts.py`, `summaries.py`.
+  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `llm.py` (model providers), `ollama.py` (starts and stops Ollama).
+    - `routers/` — API route modules: `calls.py`, `devices.py`, `recordings.py`, `transcripts.py`, `summaries.py`.
   - `tests/` — pytest suite covering drift correction, bleed dedup, VTT export, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
 - `docs/` — project documentation: PRD, ADRs, and research notes (see sections below).
-- `electron/` — Electron shell (`src/main.js`, `preload.js`, `backend.js`, `setup.js` for the packaged app's first launch, `page.js` which serves the frontend build) that spawns the Python backend and loads the frontend build as a macOS app.
+- `electron/` — Electron shell (`src/main.js`, `preload.js`, `backend.js`, `setup.js` for the packaged app's first launch, `page.js` which serves the frontend build) that spawns the Python backend and loads the frontend build as a macOS app. `call-prompt*` is the floating "record this call?" window.
 - `frontend/` — Vite + React + TypeScript UI (shadcn/ui + Tailwind). App shell: sidebar (projects/unassigned/settings nav) + topbar + screen router in `App.tsx`, glassmorphic theme tokens in `index.css`.
   - `src/components/` — `AudioPlayer`, `DeviceSelector`, `NewRecordingModal`, `ProjectDialog`, `ChatPanel`, `ManualNotesPanel` (notes typed by the user, docked beside a meeting), `common.tsx` (Spinner/StatusChip/EmptyState), plus `ui/` (shadcn primitives) and:
     - `layout/` — `AppSidebar`, `AppTopbar`, `RecordingBanner`.
@@ -59,6 +59,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 | [ADR-0009](docs/adr/0009-parakeet-default-model.md) | accepted | Parakeet as the default transcription model on Apple Silicon (amends ADR-0002) |
 | [ADR-0010](docs/adr/0010-live-transcription.md) | accepted | Live transcription in pause-bounded clips |
 | [ADR-0011](docs/adr/0011-ai-summaries.md) | accepted | Meeting summaries with a local model through Ollama, or a hosted one |
+| [ADR-0012](docs/adr/0012-call-detection.md) | proposed | Detect calls from which app is using the microphone |
 
 ## Research
 

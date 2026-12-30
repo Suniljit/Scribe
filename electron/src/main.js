@@ -1,6 +1,7 @@
-const { app, BrowserWindow, dialog, session, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electron");
 const path = require("node:path");
 const { startBackend, waitForBackend } = require("./backend");
+const { createCallPrompt } = require("./call-prompt");
 const { PAGE_URL, registerPageScheme, servePage } = require("./page");
 const { setUpBackend } = require("./setup");
 
@@ -8,6 +9,9 @@ registerPageScheme();
 
 let backendProcess = null;
 let mainWindow = null;
+// Whether the main window's page has loaded far enough to be told to record.
+let rendererReady = false;
+let recordWhenReady = false;
 
 // Answers the renderer's getDisplayMedia() with system audio, replacing the
 // BlackHole requirement (docs/adr/0007-native-audio-capture.md). The video
@@ -31,6 +35,12 @@ async function createWindow() {
     },
   });
 
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+    rendererReady = false;
+    callPrompt.setRecording(false);
+  });
+
   // Links leave the app instead of opening a bare window inside it.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://")) shell.openExternal(url);
@@ -40,6 +50,41 @@ async function createWindow() {
   const startUrl = process.env.ELECTRON_START_URL || PAGE_URL;
   await mainWindow.loadURL(startUrl);
 }
+
+// The page can only capture system audio in response to a user gesture. The click
+// on the prompt happened in another window, so pass it on with `true`.
+function sendStartRecording() {
+  mainWindow.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:start-recording"));', true);
+}
+
+const callPrompt = createCallPrompt({
+  startRecording() {
+    if (rendererReady) {
+      sendStartRecording();
+      return;
+    }
+    recordWhenReady = true;
+    if (!mainWindow) createWindow();
+  },
+  stopRecording() {
+    mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:stop-recording"));');
+  },
+  showMainWindow() {
+    if (mainWindow) mainWindow.show();
+    else createWindow();
+  },
+});
+
+ipcMain.on("call-prompt:state", (event, { enabled, recording }) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  rendererReady = true;
+  callPrompt.setRecording(recording);
+  callPrompt.setEnabled(enabled);
+  if (recordWhenReady) {
+    recordWhenReady = false;
+    sendStartRecording();
+  }
+});
 
 app.whenReady().then(async () => {
   servePage();
@@ -60,7 +105,7 @@ app.whenReady().then(async () => {
   setup?.closeWindow();
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (!mainWindow) createWindow();
   });
 });
 
