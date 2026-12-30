@@ -140,7 +140,8 @@ export type SummaryProvider = "local" | "openai" | "anthropic" | "openrouter";
 export interface SummaryResult {
   template_id: string;
   template_name: string;
-  provider: SummaryProvider;
+  /** "imported" was pasted in from another AI tool, and has no model. */
+  provider: SummaryProvider | "imported";
   model: string;
   created_at: string;
   sections: SummarySection[];
@@ -360,6 +361,16 @@ export const api = {
     }),
 
   getSummary: (id: string) => request<SummaryResult>(`/api/recordings/${id}/summary`),
+
+  /** Everything to paste into another AI tool, so it writes the summary. */
+  getSummaryPrompt: (id: string, templateId: string) =>
+    send(`/api/recordings/${id}/summary/prompt?template_id=${encodeURIComponent(templateId)}`),
+
+  importSummary: (id: string, templateId: string, text: string) =>
+    request<SummaryResult>(`/api/recordings/${id}/summary`, {
+      method: "PUT",
+      body: JSON.stringify({ template_id: templateId, text }),
+    }),
 
   listTodos: () => request<Todo[]>("/api/todos"),
 

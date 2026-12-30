@@ -28,6 +28,7 @@ from app.models import (
     TranscriptResult,
 )
 from app.speaker_names import find_renames, rename_in_summary
+from app.summary_import import external_prompt, parse_summary
 from app.summary_settings import SummarySettings, load_settings
 from app.summary_templates import (
     TITLE_GUIDANCE,
@@ -195,6 +196,56 @@ def delete_summary(recording_id: str) -> None:
         _path(recording_id).unlink(missing_ok=True)
 
 
+def prompt_for_another_ai(
+    recording_id: str, transcript: TranscriptResult, template: SummaryTemplate
+) -> str:
+    return external_prompt(template, transcript, storage.load_note(recording_id))
+
+
+def import_summary(
+    recording_id: str,
+    transcript: TranscriptResult,
+    template: SummaryTemplate,
+    text: str,
+) -> SummaryResult:
+    """Saves notes written outside Scribe as the meeting's summary. A summary
+    still being written is dropped, since this one replaces it."""
+    speakers = list({s.speaker for s in transcript.segments if s.speaker})
+    imported = parse_summary(text, template, speakers)
+    if not imported.sections:
+        raise LLMError("There are no notes in that text.")
+    note = storage.load_note(recording_id)
+    summary = SummaryResult(
+        template_id=template.id,
+        template_name=template.name,
+        provider="imported",
+        model="",
+        created_at=_now(),
+        source_fingerprint=_fingerprint(transcript, note),
+        transcript_fingerprint=_fingerprint(transcript, ""),
+        source_speakers=[s.speaker for s in transcript.segments],
+        trimmed=0.0,
+        title=_title({TITLE_KEY: imported.title}),
+        sections=imported.sections,
+    )
+    with _jobs_lock:
+        _save(recording_id, summary)
+        _jobs[recording_id] = SummaryJob(
+            status=SummaryStatus.DONE, started_at=summary.created_at
+        )
+        _name_meeting(recording_id, summary.title)
+    return summary
+
+
+def _name_meeting(recording_id: str, title: str) -> None:
+    if not title:
+        return
+    try:
+        storage.name_from_summary(recording_id, title)
+    except Exception:  # noqa: BLE001 - logged, since the summary is fine
+        _log.exception("Could not name a meeting from its summary")
+
+
 def start_summary(
     recording_id: str, transcript: TranscriptResult, template: SummaryTemplate
 ) -> SummaryJob:
@@ -227,6 +278,10 @@ def summarize_automatically(recording_id: str) -> None:
         transcript = get_result(recording_id)
         template = get_template(settings.template_id)
         if not settings.auto or transcript is None or template is None:
+            return
+        # Notes the user brought in are theirs to replace, not ours.
+        existing_summary = get_summary(recording_id)
+        if existing_summary is not None and existing_summary.provider == "imported":
             return
         reason = _reason_to_wait(recording_id, settings)
         if reason is None:
@@ -301,11 +356,7 @@ def _run(
             )
             return
         _save(recording_id, summary)
-        if summary.title:
-            try:
-                storage.name_from_summary(recording_id, summary.title)
-            except Exception:  # noqa: BLE001 - logged, since the summary is fine
-                _log.exception("Could not name a meeting from its summary")
+        _name_meeting(recording_id, summary.title)
         _jobs[recording_id] = SummaryJob(
             status=SummaryStatus.DONE, started_at=job.started_at
         )
