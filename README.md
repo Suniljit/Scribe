@@ -8,7 +8,7 @@ GitHub whether a newer version is out, and sends nothing about you.
 
 - Backend: Python / FastAPI, `sounddevice` for recording, NVIDIA Parakeet
   (via `parakeet-mlx`) or Whisper (via `whisperx`) for transcription, and
-  pyannote for speaker diarization
+  NVIDIA Nemotron or pyannote for speaker diarization
 - Frontend: Vite + React + TypeScript + shadcn/ui + Tailwind
 - macOS app: Electron shell that spawns the same backend and loads the same
   frontend
@@ -20,15 +20,16 @@ no other installs.
 
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
-- No account for the models. The one that tells speakers apart after a recording
-  comes with Scribe ([ADR 0015](docs/adr/0015-bundled-speaker-model.md)). These are
-  downloaded when first used:
+- No account for the models. A backup for telling speakers apart comes with Scribe
+  ([ADR 0015](docs/adr/0015-bundled-speaker-model.md)). These are downloaded when
+  first used:
 
   | Model | Parameters | Disk size |
   | --- | --- | --- |
   | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | ~0.6B | ~2.5 GB |
   | Whisper `large-v3-turbo` (default on other machines) | ~0.8B | ~1.6 GB |
   | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3) | ~1.55B | ~3.1 GB |
+  | [`mlx-community/Nemotron-3-Diarization`](https://huggingface.co/mlx-community/Nemotron-3-Diarization) (speaker labels after a recording, on Apple Silicon) | ~0.1B | ~200 MB |
   | [`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (speaker labels while recording) | ~6.6M | ~27 MB |
 
 - **Speaker audio** (e.g. Teams call audio) is captured automatically, no
@@ -146,6 +147,11 @@ every lint, type check and test yourself, use `make check`.
   Whisper large-v3 in Settings, or set `TRANSCRIBE_MODEL` in `backend/.env`
   to change the default. See
   [ADR 0009](docs/adr/0009-parakeet-default-model.md).
+- On Apple Silicon, NVIDIA's Nemotron model tells speakers apart after a recording.
+  If it can't be downloaded, or there may be more than its limit of 8 people, the
+  bundled pyannote model does it. Set `TRANSCRIBE_SPEAKER_MODEL=community-1` in
+  `backend/.env` to always use pyannote. See
+  [ADR 0016](docs/adr/0016-nemotron-speaker-model.md).
 - With Real-time transcription on in Settings (the default), text appears while
   you record with a first guess at who is speaking, which is checked again when
   you stop. See [ADR 0013](docs/adr/0013-live-speaker-labels.md) and

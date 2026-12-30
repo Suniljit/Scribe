@@ -1,7 +1,8 @@
 # ADR 0015: Ship the speaker model with Scribe
 
 ## Status
-Accepted. Amends [ADR 0002](0002-transcription-stack.md).
+Accepted. Amends [ADR 0002](0002-transcription-stack.md). On Apple Silicon this model
+is now the backup: see [ADR 0016](0016-nemotron-speaker-model.md).
 
 ## Context
 The speaker pipeline used `pyannote/speaker-diarization-3.1`. Hugging Face only
