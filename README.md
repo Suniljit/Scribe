@@ -96,6 +96,10 @@ While recording, the bar at the top shows how loud you and the call are, and say
 if one side has been silent. The menu bar shows the recording time and a Stop
 command. You can close the window: recording continues until you stop it or quit.
 
+To correct a transcript, double-click a line to edit its words, or click the
+speaker's name on a line to move it to someone else. An existing summary is then
+marked out of date. Transcribing again discards the corrections.
+
 When a Teams, Slack or Zoom call starts, the app asks whether to record it
 (macOS 14.2+), and stops that recording when the call ends. Scribe must be running, but its window can be closed. Calls in a
 browser tab aren't detected. Turn it off under Settings > Calls. See

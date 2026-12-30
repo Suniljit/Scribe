@@ -2,7 +2,8 @@ import hashlib
 import logging
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -88,14 +89,54 @@ def get_summary(recording_id: str) -> SummaryResult | None:
     before = _source_speakers(summary, transcript, note)
     renames = find_renames(before, transcript.segments)
     original = _with_speakers(transcript, before) if renames else transcript
-    summary.outdated = _fingerprint(original, note) != summary.source_fingerprint
+    changed = _fingerprint(original, note) != summary.source_fingerprint
+    summary.outdated = changed or summary.transcript_edited
     # Typed notes may have changed, but the names only fit the same transcript.
     if renames and (
-        not summary.outdated
-        or _fingerprint(original, "") == summary.transcript_fingerprint
+        not changed or _fingerprint(original, "") == summary.transcript_fingerprint
     ):
         rename_in_summary(summary, renames)
     return summary
+
+
+@contextmanager
+def keeping_names(recording_id: str) -> Iterator[None]:
+    """Wraps a correction of the transcript. A summary follows renamed speakers
+    by comparing who spoke each line then and now, which a corrected line would
+    break, so the current names are saved into the summary first."""
+    with _jobs_lock:
+        summary = get_summary(recording_id) if _fits(recording_id) else None
+        before = get_result(recording_id)
+        yield
+        after = get_result(recording_id)
+        if summary is None or after is None or after == before:
+            return
+        summary.transcript_edited = True
+        summary.source_speakers = [s.speaker for s in after.segments]
+        summary.transcript_fingerprint = _fingerprint(after, "")
+        _save(recording_id, summary)
+
+
+def _fits(recording_id: str) -> bool:
+    """Whether the summary was written from this transcript, apart from the
+    names of its speakers. One from before transcribing again wasn't."""
+    path = _path(recording_id)
+    summary = storage.read_model(path, SummaryResult) if path.exists() else None
+    transcript = get_result(recording_id)
+    if summary is None or transcript is None:
+        return False
+    note = storage.load_note(recording_id)
+    before = _source_speakers(summary, transcript, note)
+    if len(before) != len(transcript.segments):
+        return False
+    original = _with_speakers(transcript, before)
+    if summary.transcript_fingerprint is None:
+        return _fingerprint(original, note) == summary.source_fingerprint
+    return _fingerprint(original, "") == summary.transcript_fingerprint
+
+
+def _save(recording_id: str, summary: SummaryResult) -> None:
+    storage.replace_text(_path(recording_id), summary.model_dump_json(indent=2))
 
 
 def get_overview(recording_id: str) -> str | None:
@@ -258,10 +299,7 @@ def _run(
                 status=SummaryStatus.FAILED, error=error, started_at=job.started_at
             )
             return
-        path = _path(recording_id)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(summary.model_dump_json(indent=2), encoding="utf-8")
-        tmp.replace(path)
+        _save(recording_id, summary)
         if summary.title:
             try:
                 storage.name_from_summary(recording_id, summary.title)

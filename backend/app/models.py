@@ -152,11 +152,33 @@ class TranscriptResult(BaseModel):
     recording_id: str
     language: str | None = None
     segments: list[TranscriptSegment]
+    # The user corrected words or moved lines, which transcribing again undoes.
+    edited: bool = False
 
 
 class SpeakerRenameRequest(BaseModel):
     old_label: str
     new_name: str
+
+
+class LineEditRequest(BaseModel):
+    """A correction to one line. What isn't given stays as it is."""
+
+    # The line as the user saw it, so a transcript that changed meanwhile can't
+    # have the correction land on another line.
+    expected: TranscriptSegment
+    text: str | None = None
+    speaker: str | None = None
+
+    @field_validator("text", "speaker")
+    @classmethod
+    def _not_blank(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            raise ValueError("must not be blank")
+        return v
 
 
 class SummaryStatus(str, Enum):
@@ -203,6 +225,8 @@ class SummaryResult(BaseModel):
     # show which speakers were renamed since. Older summaries have neither.
     transcript_fingerprint: str | None = None
     source_speakers: list[str | None] = []
+    # The user corrected the transcript after this was written.
+    transcript_edited: bool = False
     # Share of the transcript's text that cleaning removed, 0 to 1.
     trimmed: float
     # A name for the meeting, or "" if the model gave none that's usable.

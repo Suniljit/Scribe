@@ -25,7 +25,7 @@ import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture, TrackLevels } from "@/lib/capture";
-import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
 
 type Screen = "home" | "todos" | "project" | "meeting" | "settings";
 
@@ -411,6 +411,21 @@ function App() {
     }
   };
 
+  const handleEditLine = async (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => {
+    const meetingId = selectedMeetingId;
+    if (!meetingId) return false;
+    setError(null);
+    try {
+      const result = await api.editLine(meetingId, index, expected, changes);
+      if (selectedMeetingIdRef.current === meetingId) setTranscript(result);
+      void refreshTodos();
+      return true;
+    } catch (e) {
+      setError(String(e));
+      return false;
+    }
+  };
+
   const handleNameSpeakers = async (names: Record<string, string>) => {
     if (!selectedMeetingId) return;
     let result: TranscriptResult | null = null;
@@ -658,6 +673,7 @@ function App() {
               onTranscribe={handleTranscribe}
               onGenerate={handleGenerate}
               onRenameSpeaker={handleRenameSpeaker}
+              onEditLine={handleEditLine}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
               onNameSpeakers={handleNameSpeakers}
               onRename={(name) => handleRename(selectedRecording.id, name)}
