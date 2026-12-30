@@ -1,3 +1,4 @@
+import math
 import threading
 import time
 from pathlib import Path
@@ -5,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import sounddevice as sd
 import soundfile as sf
-from scipy.signal import correlate, resample
+from scipy.signal import correlate, resample_poly
 
 from app.config import DRIFT_RESYNC_WINDOW_SECONDS, RECORDINGS_DIR, SAMPLE_RATE
 from app.live import LiveTranscriber
@@ -263,8 +264,11 @@ def _resample_to(audio: np.ndarray, orig_rate: int, target_rate: int) -> np.ndar
         audio = audio.mean(axis=1)
     if orig_rate == target_rate or len(audio) == 0:
         return audio
-    target_len = round(len(audio) * target_rate / orig_rate)
-    return resample(audio, target_len).astype(np.float32)
+    # Not `resample`, whose FFT over the whole track took 14 GB for one hour.
+    divisor = math.gcd(orig_rate, target_rate)
+    return resample_poly(audio, target_rate // divisor, orig_rate // divisor).astype(
+        np.float32
+    )
 
 
 def _pad_track_start_offset(
