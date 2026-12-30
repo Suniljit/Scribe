@@ -24,7 +24,5 @@ def test_speakers_are_labelled_without_a_token_or_network(monkeypatch):
     monkeypatch.setattr(transcription, "AUX_DEVICE", "cpu")
     noise = np.random.default_rng(0).normal(0, 0.01, 3 * SAMPLE_RATE)
     segment = {"start": 0.0, "end": 3.0, "text": "hello"}
-    result = transcription._assign_speakers(
-        noise.astype(np.float32), {"segments": [segment]}
-    )
-    assert result["segments"][0]["text"] == "hello"
+    result = transcription._assign_speakers(noise.astype(np.float32), [segment])
+    assert result[0]["text"] == "hello"

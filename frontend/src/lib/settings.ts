@@ -1,13 +1,11 @@
 import { useCallback, useState } from "react";
-import { api, type TranscriptionModel } from "@/lib/api";
+import { api } from "@/lib/api";
 import { getLibrary, save } from "@/lib/library";
 
 export type ModelLocation = "local" | "cloud";
-export type TranscriptionQuality = "fast" | "large";
 
 export interface Settings {
   chatModel: ModelLocation;
-  transcriptionQuality: TranscriptionQuality;
   liveTranscription: boolean;
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
@@ -19,11 +17,6 @@ export interface Settings {
   /** Audio older than this many days is deleted (backend/app/audio_files.py). 0 keeps it. */
   audioRetentionDays: number;
 }
-
-export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
-  fast: { label: "Fast (recommended)" },
-  large: { label: "Whisper large-v3 (slow)", model: "large-v3" },
-};
 
 /** Keys that mark a moment from any app while recording (electron/src/mark-moment.js). */
 export const MARK_SHORTCUTS: Record<string, string> = {
@@ -43,7 +36,6 @@ export const AUDIO_RETENTION_OPTIONS: Record<number, string> = {
 
 const DEFAULTS: Settings = {
   chatModel: "cloud",
-  transcriptionQuality: "fast",
   liveTranscription: true,
   defaultMicIndex: null,
   defaultSpeakerIndex: null,

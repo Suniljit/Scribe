@@ -17,13 +17,12 @@ from huggingface_hub import (
 )
 
 from app.config import (
+    HAS_MLX,
     NEMOTRON,
     NEMOTRON_REPO,
     NEMOTRON_REVISION,
-    PARAKEET,
     PARAKEET_REPO,
     SPEAKER_MODEL,
-    TRANSCRIPTION_MODEL,
 )
 from app.voices import EMBEDDING_MODEL
 
@@ -41,10 +40,9 @@ class _Model:
 
 
 def _models() -> list[_Model]:
-    """The models this Mac uses by default, with the files their loaders ask for.
-    Whisper, used on other machines, still downloads when first needed."""
+    """The models this Mac uses by default, with the files their loaders ask for."""
     models = []
-    if TRANSCRIPTION_MODEL == PARAKEET:
+    if HAS_MLX:
         models.append(
             _Model(
                 "Transcription (Parakeet)",
