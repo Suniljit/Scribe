@@ -135,7 +135,8 @@ class LiveTranscript(BaseModel):
 
     status: Literal["loading", "listening", "failed"]
     error: str | None = None
-    # Speakers are only identified once the recording stops.
+    # False when segments have no speakers until the recording stops.
+    labels_speakers: bool
     segments: list[TranscriptSegment]
 
 

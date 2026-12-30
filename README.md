@@ -134,7 +134,8 @@ every lint, type check and test yourself, use `make check`.
   to change the default. See
   [ADR 0009](docs/adr/0009-parakeet-default-model.md).
 - With Real-time transcription on in Settings (the default), text appears while
-  you record and speakers are identified when you stop. See
+  you record with a first guess at who is speaking, which is checked again when
+  you stop. See [ADR 0013](docs/adr/0013-live-speaker-labels.md) and
   [ADR 0010](docs/adr/0010-live-transcription.md).
 - If Scribe quits or crashes while recording, it restores the audio so far the
   next time it opens. With Real-time transcription on, it transcribes it too.

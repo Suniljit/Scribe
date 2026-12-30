@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 from app import storage
+from app.live import LiveTranscriber
 from app.models import (
     LiveTranscript,
     ManualNote,
@@ -14,6 +15,7 @@ from app.models import (
     RecordingMeta,
     RecordingStatus,
     RenameRecordingRequest,
+    SpeakerRenameRequest,
     StartRecordingRequest,
     TrackOffsetRequest,
     default_name,
@@ -171,17 +173,30 @@ def _finish_if_abandoned(recording_id: str) -> None:
         _finish(recording_id, interrupted=True)
 
 
-@router.get("/{recording_id}/live-transcript", response_model=LiveTranscript)
-def get_live_transcript(recording_id: str) -> LiveTranscript:
+def _live_recorder(recording_id: str) -> tuple[Recorder, LiveTranscriber]:
     recorder = _active_recorders.get(recording_id)
     if recorder is None or recorder.live is None:
         raise HTTPException(
             status_code=404, detail="No live transcription for this recording"
         )
-    return recorder.live.snapshot(
+    return recorder, recorder.live
+
+
+@router.patch("/{recording_id}/live-transcript/speakers", response_model=LiveTranscript)
+def rename_live_speaker(recording_id: str, body: SpeakerRenameRequest) -> LiveTranscript:
+    _, live = _live_recorder(recording_id)
+    if not live.rename_speaker(body.old_label, body.new_name):
+        raise HTTPException(status_code=404, detail="Speaker not found")
+    return get_live_transcript(recording_id)
+
+
+@router.get("/{recording_id}/live-transcript", response_model=LiveTranscript)
+def get_live_transcript(recording_id: str) -> LiveTranscript:
+    recorder, live = _live_recorder(recording_id)
+    return live.snapshot(
         merge_live_segments(
-            recorder.live.segments("mic"),
-            recorder.live.segments("speaker"),
+            live.segments("mic"),
+            live.segments("speaker"),
             recorder.speaker_start_offset_ms,
         )
     )

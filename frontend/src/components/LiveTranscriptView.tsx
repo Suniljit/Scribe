@@ -1,9 +1,16 @@
 import { useEffect, useRef } from "react";
+import { SpeakerNames } from "@/components/SpeakerNames";
 import { Spinner } from "@/components/common";
+import { speakerColor } from "@/lib/speakers";
 import { formatTime } from "@/lib/utils";
 import type { LiveTranscript } from "@/lib/api";
 
-export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
+interface Props {
+  live: LiveTranscript | null;
+  onRenameSpeaker: (oldLabel: string, newName: string) => void;
+}
+
+export function LiveTranscriptView({ live, onRenameSpeaker }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const count = live?.segments.length ?? 0;
@@ -11,7 +18,7 @@ export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
   useEffect(() => {
     const el = scrollRef.current;
     if (el && followRef.current) el.scrollTop = el.scrollHeight;
-  }, [count]);
+  }, [live]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -32,6 +39,7 @@ export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
           it. ({live.error})
         </p>
       )}
+      {live && <SpeakerNames segments={live.segments} onRename={onRenameSpeaker} />}
       {count > 0 ? (
         <div
           ref={scrollRef}
@@ -47,7 +55,12 @@ export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
               <span className="w-10 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
                 {formatTime(seg.start)}
               </span>
-              <p className="text-sm leading-relaxed">{seg.text}</p>
+              <div className="min-w-0">
+                {seg.speaker && seg.speaker !== live.segments[i - 1]?.speaker && (
+                  <p className={`text-xs ${speakerColor(seg.speaker)}`}>{seg.speaker}</p>
+                )}
+                <p className="text-sm leading-relaxed">{seg.text}</p>
+              </div>
             </div>
           ))}
         </div>
@@ -56,7 +69,11 @@ export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
           <p className="text-sm text-muted-foreground">Text appears here a few seconds after someone speaks.</p>
         )
       )}
-      <p className="text-xs text-muted-foreground">Speakers are identified when you stop the recording.</p>
+      <p className="text-xs text-muted-foreground">
+        {live?.labels_speakers
+          ? "Speaker labels are a first guess. They are checked again when you stop, and names you type are kept."
+          : "Speakers are identified when you stop the recording."}
+      </p>
     </div>
   );
 }

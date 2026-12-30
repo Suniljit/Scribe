@@ -11,7 +11,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 
 - `.claude/` — Claude Code project config; `launch.json` defines the `frontend` dev-server preview target.
 - `backend/` — Python/FastAPI service: recording, transcription (whisperx), diarization, and the HTTP/WS API.
-  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `recovery.py` (finishes recordings, including ones cut off by a crash), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio_devices.py`, `storage.py`, `exports.py` (files to download), `search.py` (words in all meetings), `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `speaker_names.py` (puts renamed speakers into saved summaries), `llm.py` (model providers), `ollama.py` (starts and stops Ollama). `todos.py` keeps the to-dos of all summaries and what the user did to each. `hugging_face.py` holds the token for the speaker models.
+  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `recovery.py` (finishes recordings, including ones cut off by a crash), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `voices.py` (live speaker labels), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio_devices.py`, `storage.py`, `exports.py` (files to download), `search.py` (words in all meetings), `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `speaker_names.py` (puts renamed speakers into saved summaries), `llm.py` (model providers), `ollama.py` (starts and stops Ollama). `todos.py` keeps the to-dos of all summaries and what the user did to each. `hugging_face.py` holds the token for the speaker models.
     - `routers/` — API route modules: `calls.py`, `devices.py`, `hugging_face.py`, `recordings.py`, `search.py`, `transcripts.py`, `summaries.py`, `todos.py`.
   - `tests/` — pytest suite covering drift correction, bleed dedup, downloads, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
@@ -60,6 +60,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 | [ADR-0010](docs/adr/0010-live-transcription.md) | accepted | Live transcription in pause-bounded clips |
 | [ADR-0011](docs/adr/0011-ai-summaries.md) | accepted | Meeting summaries with a local model through Ollama, or a hosted one |
 | [ADR-0012](docs/adr/0012-call-detection.md) | proposed | Detect calls from which app is using the microphone |
+| [ADR-0013](docs/adr/0013-live-speaker-labels.md) | accepted | Live speaker labels from voiceprints (amends ADR-0010) |
 
 ## Research
 
