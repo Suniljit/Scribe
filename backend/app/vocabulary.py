@@ -14,7 +14,9 @@ _ORDINARY = {
 }
 
 # How strongly Parakeet is nudged towards a term, in log-probability.
-BOOST_WEIGHT = 3.0
+BOOST_WEIGHT = 4.0
+# Narrower than the default of 5, which takes almost twice as long.
+BEAM_SIZE = 3
 
 
 def respell(text: str, terms: list[str]) -> str:
