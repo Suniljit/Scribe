@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 // getDisplayMedia() with system audio and no picker is shown.
 contextBridge.exposeInMainWorld("scribeNative", {
   isElectron: true,
-  // The setting and the recording both live in the renderer, and the call
-  // prompt needs them (call-prompt.js).
-  setCallPromptState: (state) => ipcRenderer.send("call-prompt:state", state),
+  // The call prompt setting and the recording both live in the renderer. The call
+  // prompt (call-prompt.js) and the menu bar (recording-tray.js) need them.
+  setRecordingState: (state) => ipcRenderer.send("recording:state", state),
 });
