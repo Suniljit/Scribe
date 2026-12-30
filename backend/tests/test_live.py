@@ -1,3 +1,5 @@
+import importlib
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -62,8 +64,15 @@ def test_room_noise_does_not_hide_a_pause():
     assert len(clips) == 2
 
 
+@pytest.fixture(scope="module")
+def whisperx_imported():
+    """The app imports whisperx on first use, which can take longer than these
+    tests wait for a job, especially on a fresh install."""
+    importlib.import_module("whisperx.diarize")
+
+
 @pytest.fixture
-def client(tmp_path, monkeypatch):
+def client(tmp_path, monkeypatch, whisperx_imported):
     monkeypatch.setattr(recorder_module, "RECORDINGS_DIR", tmp_path)
     monkeypatch.setattr(storage, "RECORDINGS_DIR", tmp_path)
     monkeypatch.setattr(transcription, "TRANSCRIPTS_DIR", tmp_path)
