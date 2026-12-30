@@ -1,4 +1,3 @@
-import json
 import os
 from pathlib import Path
 from typing import Literal
@@ -6,6 +5,8 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.config import DATA_DIR, LOCAL_SUMMARY_MODEL
+from app.hugging_face import KeySource
+from app.storage import write_private
 
 Provider = Literal["local", "openai", "anthropic", "openrouter"]
 
@@ -35,8 +36,17 @@ class SummarySettings(BaseModel):
         return self.models.get(provider) or DEFAULT_MODELS[provider]
 
     def key_for(self, provider: Provider) -> str | None:
+        return self.api_keys.get(provider) or self._env_key(provider)
+
+    def key_source(self, provider: Provider) -> KeySource | None:
+        if self.api_keys.get(provider):
+            return "saved"
+        return "environment" if self._env_key(provider) else None
+
+    @staticmethod
+    def _env_key(provider: Provider) -> str | None:
         env = _KEY_ENV.get(provider)
-        return self.api_keys.get(provider) or (os.environ.get(env) if env else None)
+        return os.environ.get(env) or None if env else None
 
 
 def _path() -> Path:
@@ -51,11 +61,5 @@ def load_settings() -> SummarySettings:
 
 
 def save_settings(settings: SummarySettings) -> None:
-    # Holds API keys, so it's created readable by this user only.
-    path = _path()
-    tmp = path.with_suffix(".tmp")
-    tmp.unlink(missing_ok=True)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(settings.model_dump(), f, indent=2)
-    tmp.replace(path)
+    # Holds API keys.
+    write_private(_path(), settings.model_dump_json(indent=2))

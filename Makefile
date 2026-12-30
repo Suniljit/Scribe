@@ -21,7 +21,7 @@ ELECTRON := cd electron && exec npm run dev
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-9s %s\n", $$1, $$2 }' Makefile
 
-setup: install backend/.env ## First-time setup: install everything and create backend/.env
+setup: install ## First-time setup: install everything
 
 app: tools $(FRONTEND_BUILD) $(ELECTRON_APP) ## Run the macOS app
 	@sh scripts/run-together.sh "$(VITE) preview --port 5174 --strictPort" "$(ELECTRON)"
@@ -51,10 +51,6 @@ tools:
 	@for tool in uv npm ffmpeg; do \
 		command -v $$tool >/dev/null || { echo "$$tool is not installed. See Prerequisites in README.md." >&2; exit 1; }; \
 	done
-
-backend/.env:
-	cp backend/.env.example $@
-	@echo "Now set HF_TOKEN in backend/.env. Speaker labels need it."
 
 # npm writes node_modules/.package-lock.json last, so it dates the install.
 # `npm ci` keeps package-lock.json untouched, unlike `npm install`.

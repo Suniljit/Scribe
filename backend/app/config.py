@@ -60,8 +60,10 @@ def _default_aux_device() -> str:
 # specific device (e.g. "cpu" to work around an MPS op gap).
 AUX_DEVICE = os.environ.get("TRANSCRIBE_AUX_DEVICE") or _default_aux_device()
 
-# Required for pyannote speaker-diarization-3.1 (gated model on Hugging Face).
-HF_TOKEN = os.environ.get("HF_TOKEN")
+# Earlier versions of .env.example set this placeholder. The Hugging Face library
+# reads HF_TOKEN by itself and would send it, failing downloads that need no token.
+if os.environ.get("HF_TOKEN") == "hf_xxx":
+    del os.environ["HF_TOKEN"]
 
 # Where Ollama listens, and the model it summarizes with unless Settings names
 # another (ADR 0011).

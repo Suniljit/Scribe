@@ -15,7 +15,6 @@ import soundfile as sf
 
 from app.config import (
     AUX_DEVICE,
-    HF_TOKEN,
     PARAKEET,
     PARAKEET_REPO,
     SAMPLE_RATE,
@@ -24,6 +23,7 @@ from app.config import (
     WHISPER_COMPUTE_TYPE,
     WHISPER_DEVICE,
 )
+from app.hugging_face import SPEAKER_MODEL, get_token
 from app.live import LiveTranscriber
 from app.models import (
     RecordingMeta,
@@ -621,15 +621,15 @@ def _assign_speakers(audio: np.ndarray, result: dict) -> dict:
     import whisperx
     import whisperx.diarize
 
-    if not HF_TOKEN:
+    token = get_token()
+    if token is None:
         raise RuntimeError(
-            "HF_TOKEN environment variable is not set. Speaker diarization requires a Hugging Face "
-            "access token with access to pyannote/speaker-diarization-3.1 (accept the model terms on "
-            "huggingface.co, then create a token at huggingface.co/settings/tokens)."
+            "Scribe needs a Hugging Face token to tell speakers apart. Add one in "
+            "Settings, under Speaker labels."
         )
     diarize_model = whisperx.diarize.DiarizationPipeline(
-        model_name="pyannote/speaker-diarization-3.1",
-        token=HF_TOKEN,
+        model_name=SPEAKER_MODEL,
+        token=token,
         device=AUX_DEVICE,
     )
     diarize_segments = diarize_model(audio)
