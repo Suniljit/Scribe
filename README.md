@@ -16,6 +16,7 @@ machine unless you choose a hosted model for summaries.
 
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
+- [`ffmpeg`](https://ffmpeg.org/), used to read audio for transcription (`brew install ffmpeg`)
 - A Hugging Face account with access accepted for
   [`pyannote/speaker-diarization-3.1`](https://huggingface.co/pyannote/speaker-diarization-3.1)
   and [`pyannote/segmentation-3.0`](https://huggingface.co/pyannote/segmentation-3.0),

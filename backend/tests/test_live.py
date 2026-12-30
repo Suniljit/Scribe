@@ -48,6 +48,15 @@ def test_unbroken_speech_is_cut_at_its_quietest_moment():
     assert sum(length for _, length in clips) == pytest.approx(20.1)
 
 
+def test_clip_after_a_forced_cut_is_not_short():
+    # The cut lands at 14 s, 2 s before a pause that would otherwise end the
+    # next clip after about 3 s.
+    speech = [_tone(14), _tone(0.05, level=0.1), _tone(2)]
+    clips = _split(np.concatenate([*speech, _silence(2), _tone(8)]))
+    assert clips[1][0] == pytest.approx(14.05, abs=0.1)
+    assert clips[1][1] >= 8
+
+
 def test_room_noise_does_not_hide_a_pause():
     clips = _split(np.concatenate([_tone(4), _tone(1, level=0.01), _tone(4)]))
     assert len(clips) == 2

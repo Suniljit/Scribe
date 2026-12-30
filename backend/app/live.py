@@ -18,6 +18,9 @@ _PAUSE_RATIO = 0.1
 _PAUSE_FRAMES = round(0.6 / _FRAME_SECONDS)
 # Short clips give the model too little context; long ones delay the text.
 _MIN_FRAMES = round(3 / _FRAME_SECONDS)
+# Parakeet often drops capitals and punctuation from clips under about 8 s that
+# start mid-speech, as the clip after a forced cut does.
+_MIN_FRAMES_MID_SPEECH = round(8 / _FRAME_SECONDS)
 _MAX_FRAMES = round(15 / _FRAME_SECONDS)
 # Without a pause by _MAX_FRAMES, cut at the quietest frame in this last stretch.
 _CUT_SEARCH_FRAMES = round(5 / _FRAME_SECONDS)
@@ -36,6 +39,7 @@ class TrackSplitter:
         self._frames: list[np.ndarray] = []
         self._levels: list[float] = []
         self._start_frame = 0
+        self._min_frames = _MIN_FRAMES
 
     def push(self, samples: np.ndarray) -> Iterator[tuple[float, np.ndarray]]:
         audio = np.concatenate([self._partial, samples])
@@ -62,12 +66,15 @@ class TrackSplitter:
         if peak <= _SILENCE_RMS:
             if count > _LEAD_IN_FRAMES:
                 self._drop(count - _LEAD_IN_FRAMES)
+                self._min_frames = _MIN_FRAMES
             return None
-        if count < _MIN_FRAMES:
+        if count < self._min_frames:
             return None
         if max(self._levels[-_PAUSE_FRAMES:]) <= max(_SILENCE_RMS, _PAUSE_RATIO * peak):
+            self._min_frames = _MIN_FRAMES
             return count
         if count >= _MAX_FRAMES:
+            self._min_frames = _MIN_FRAMES_MID_SPEECH
             tail = self._levels[-_CUT_SEARCH_FRAMES:]
             return count - len(tail) + int(np.argmin(tail)) + 1
         return None

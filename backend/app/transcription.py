@@ -5,6 +5,7 @@ import math
 import re
 import tempfile
 import threading
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -142,32 +143,118 @@ def _summarize(recording_id: str) -> None:
 
 def _get_parakeet_model():
     global _parakeet_model
-    if _parakeet_model is None:
-        # Only installed on Apple Silicon (see pyproject.toml).
-        from parakeet_mlx import from_pretrained  # ty: ignore[unresolved-import]
+    # Only installed on Apple Silicon (see pyproject.toml).
+    from parakeet_mlx import from_pretrained  # ty: ignore[unresolved-import]
 
+    if _parakeet_model is None:
         _parakeet_model = from_pretrained(PARAKEET_REPO)
     return _parakeet_model
 
 
 def _run_parakeet(audio_path: str) -> list[dict]:
+    import mlx.core as mx  # ty: ignore[unresolved-import]
+    import whisperx
     from parakeet_mlx import (  # ty: ignore[unresolved-import]
         DecodingConfig,
         SentenceConfig,
     )
+    from parakeet_mlx.audio import get_logmel  # ty: ignore[unresolved-import]
 
-    result = _get_parakeet_model().transcribe(
-        audio_path,
-        # Chunked so memory stays flat on long meetings.
-        chunk_duration=120.0,
-        overlap_duration=15.0,
-        # Segments normally end at punctuation; these split run-on speech so
-        # one segment doesn't span a long pause or several speakers.
-        decoding_config=DecodingConfig(
-            sentence=SentenceConfig(silence_gap=2.0, max_duration=30.0)
-        ),
+    model = _get_parakeet_model()
+    # Segments normally end at punctuation; these also split at pauses, so
+    # speech without punctuation doesn't become one long segment.
+    config = DecodingConfig(sentence=SentenceConfig(silence_gap=0.8, max_duration=30.0))
+
+    def decode(chunk: np.ndarray) -> list[dict]:
+        mel = get_logmel(mx.array(chunk), model.preprocessor_config)  # float32 only
+        result = model.generate(mel, decoding_config=config)[0]
+        return _parakeet_segments(result.sentences)
+
+    return _decode_in_chunks(whisperx.load_audio(audio_path), decode)
+
+
+# Chunked so memory stays flat on long meetings: 300 s chunks peak at 6.7 GB,
+# 120 s chunks at 3.2 GB.
+PARAKEET_CHUNK_SECONDS = 120
+# How far back from a chunk's limit to look for a quiet place to end it.
+PARAKEET_CUT_SEARCH_SECONDS = 30
+PARAKEET_MIN_SPLIT_SECONDS = 20
+# Text this long with no sentence end at all, or this many words between two
+# sentence ends, means punctuation was lost.
+PARAKEET_MIN_PUNCTUATED_WORDS = 20
+PARAKEET_MAX_SENTENCE_WORDS = 60
+
+
+def _decode_in_chunks(
+    audio: np.ndarray, decode: Callable[[np.ndarray], list[dict]]
+) -> list[dict]:
+    """Decode `audio` in chunks that are cut where it is quietest.
+
+    Parakeet sometimes drops punctuation and capitals for a chunk, mostly when
+    it starts during speech (ADR 0009). Chunks don't overlap, since a cut in a
+    pause doesn't split a word.
+    """
+    limit = PARAKEET_CHUNK_SECONDS * SAMPLE_RATE
+    search = PARAKEET_CUT_SEARCH_SECONDS * SAMPLE_RATE
+    segments: list[dict] = []
+    start = 0
+    while start < len(audio):
+        end = start + limit
+        if end < len(audio):
+            end = _quietest_point(audio, end - search, end)
+        segments += _decode_chunk(audio, start, min(end, len(audio)), decode)
+        start = end
+    return segments
+
+
+def _decode_chunk(
+    audio: np.ndarray,
+    start: int,
+    end: int,
+    decode: Callable[[np.ndarray], list[dict]],
+) -> list[dict]:
+    if end - start < SAMPLE_RATE // 10:  # too short to hold speech
+        return []
+    segments = decode(audio[start:end])
+
+    quarter = (end - start) // 4
+    if _lacks_punctuation(segments) and quarter * 4 >= (
+        PARAKEET_MIN_SPLIT_SECONDS * SAMPLE_RATE
+    ):
+        # Whether punctuation is lost depends on the exact cut, so try again
+        # with two smaller chunks.
+        middle = _quietest_point(audio, start + quarter, end - quarter)
+        return _decode_chunk(audio, start, middle, decode) + _decode_chunk(
+            audio, middle, end, decode
+        )
+
+    offset = start / SAMPLE_RATE
+    for seg in segments:
+        seg["start"] += offset
+        seg["end"] += offset
+    return segments
+
+
+def _lacks_punctuation(segments: list[dict]) -> bool:
+    text = " ".join(seg["text"] for seg in segments)
+    sentences = re.split(r"[.?!]", text)
+    limit = (
+        PARAKEET_MIN_PUNCTUATED_WORDS
+        if len(sentences) == 1
+        else PARAKEET_MAX_SENTENCE_WORDS
     )
-    return _parakeet_segments(result.sentences)
+    return max(len(sentence.split()) for sentence in sentences) >= limit
+
+
+def _quietest_point(audio: np.ndarray, start: int, end: int) -> int:
+    """Middle of the quietest 0.4 s between two sample positions."""
+    step = SAMPLE_RATE // 20
+    window = 8
+    frames = (end - start) // step
+    energy = np.square(audio[start : start + frames * step], dtype=np.float64)
+    per_frame = energy.reshape(frames, step).sum(axis=1)
+    per_window = np.convolve(per_frame, np.ones(window), mode="valid")
+    return start + (int(per_window.argmin()) + window // 2) * step
 
 
 _TITLES = {"Mr.", "Mrs.", "Ms.", "Dr.", "Prof.", "St."}
@@ -179,7 +266,10 @@ def _parakeet_segments(sentences) -> list[dict]:
     `avg_logprob` when bleed dedup compares the two tracks."""
     segments: list[dict] = []
     for s in sentences:
-        if not s.text.strip():
+        if not re.search(r"\w", s.text):
+            # A full stop placed after a pause ends up on its own.
+            if segments:
+                segments[-1]["text"] += s.text.strip()
             continue
         logprob = math.log(max(s.confidence, 1e-10))
         if segments and segments[-1]["text"].split()[-1] in _TITLES:
