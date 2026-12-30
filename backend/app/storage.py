@@ -27,8 +27,26 @@ def list_meta() -> list[RecordingMeta]:
     return sorted(metas, key=lambda m: m.created_at, reverse=True)
 
 
+def _note_path(recording_id: str) -> Path:
+    return RECORDINGS_DIR / f"{recording_id}.notes.md"
+
+
+def save_note(recording_id: str, text: str) -> None:
+    # Swapped into place so a crash mid-write can't truncate the user's notes.
+    path = _note_path(recording_id)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8", newline="")
+    tmp.replace(path)
+
+
+def load_note(recording_id: str) -> str:
+    path = _note_path(recording_id)
+    return path.read_bytes().decode("utf-8") if path.exists() else ""
+
+
 def delete_recording(recording_id: str) -> None:
     _meta_path(recording_id).unlink(missing_ok=True)
+    _note_path(recording_id).unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.mic.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.speaker.wav").unlink(missing_ok=True)
