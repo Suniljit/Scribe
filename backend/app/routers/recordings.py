@@ -6,7 +6,7 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
-from app import storage
+from app import audio_files, storage
 from app.data_format import delete_from_backups
 from app.live import LiveTranscriber
 from app.models import (
@@ -108,6 +108,41 @@ def set_track_start_offset(
     if meta is None:
         raise HTTPException(status_code=404, detail="Recording metadata not found")
     return meta
+
+
+@router.post("/{recording_id}/pause", response_model=RecordingMeta)
+def pause_recording(recording_id: str) -> RecordingMeta:
+    """Drops audio until the recording is resumed."""
+    return _set_paused(recording_id, True)
+
+
+@router.post("/{recording_id}/resume", response_model=RecordingMeta)
+def resume_recording(recording_id: str) -> RecordingMeta:
+    return _set_paused(recording_id, False)
+
+
+def _set_paused(recording_id: str, paused: bool) -> RecordingMeta:
+    # So that a recording being finished isn't marked as paused again.
+    with _finish_lock:
+        recorder = _active_recorders.get(recording_id)
+        meta = storage.load_meta(recording_id) if recorder else None
+        if recorder is None or meta is None:
+            raise HTTPException(
+                status_code=404, detail="No active recording with that id"
+            )
+        if paused:
+            recorder.pause()
+            paused_at = meta.paused_at or datetime.now(UTC).isoformat()
+        else:
+            recorder.resume()
+            paused_at = None
+        updated = storage.update_meta(
+            recording_id,
+            paused_at=paused_at,
+            paused_seconds=recorder.paused_seconds,
+        )
+        assert updated is not None
+        return updated
 
 
 @router.post("/{recording_id}/marks", response_model=Mark)
@@ -238,7 +273,28 @@ def get_recording_audio(recording_id: str) -> FileResponse:
     meta = storage.load_meta(recording_id)
     if meta is None or not meta.audio_path:
         raise HTTPException(status_code=404, detail="Recording audio not found")
-    return FileResponse(meta.audio_path, media_type="audio/wav")
+    is_flac = meta.audio_path.endswith(".flac")
+    return FileResponse(
+        meta.audio_path, media_type="audio/flac" if is_flac else "audio/wav"
+    )
+
+
+@router.delete("/{recording_id}/audio", response_model=RecordingMeta)
+def delete_recording_audio(recording_id: str) -> RecordingMeta:
+    """Deletes only the audio, keeping the transcript, summary and notes."""
+    if recording_id in active_recording_ids() | recovering_ids():
+        raise HTTPException(
+            status_code=400, detail="Cannot delete a recording in progress"
+        )
+    try:
+        meta = audio_files.delete_audio(recording_id)
+    except audio_files.AudioInUse as exc:
+        raise HTTPException(
+            status_code=409, detail="Wait for the transcript to finish first."
+        ) from exc
+    if meta is None:
+        raise HTTPException(status_code=404, detail="Recording not found")
+    return meta
 
 
 @router.patch("/{recording_id}", response_model=RecordingMeta)
@@ -272,7 +328,8 @@ def delete_recording(recording_id: str) -> dict:
         raise HTTPException(
             status_code=400, detail="Cannot delete a recording in progress"
         )
-    storage.delete_recording(recording_id)
+    with audio_files.lock:
+        storage.delete_recording(recording_id)
     delete_job(recording_id)
     delete_summary(recording_id)
     delete_from_backups(recording_id)

@@ -1,4 +1,4 @@
-# ADR 0020: Remove Whisper
+# ADR 0021: Remove Whisper
 
 ## Status
 Accepted. Amends [ADR 0002](0002-transcription-stack.md) and

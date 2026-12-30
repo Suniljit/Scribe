@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import data_format
+from app import audio_files, data_format
 from app.config import DATA_DIR
 from app.recovery import recover_in_background
 from app.routers import (
@@ -36,6 +36,7 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
         # Saved by earlier versions, which needed it for speaker labels.
         (DATA_DIR / "hugging-face-token").unlink(missing_ok=True)
         recover_in_background()
+        audio_files.maintain_in_background()
     yield
 
 

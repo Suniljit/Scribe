@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from "react";
-import { Flag } from "lucide-react";
+import { Flag, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatTime } from "@/lib/utils";
 import type { LevelMeter, TrackLevels } from "@/lib/capture";
@@ -42,23 +42,32 @@ function Level({ label, hint, note, barRef }: { label: string; hint: string; not
 
 export function RecordingBanner({
   startedAt,
+  pausedAt,
   levels,
   marks,
   onMark,
+  onTogglePause,
   onStop,
 }: {
+  /** Moved later by the length of each pause, so time since then is time recorded. */
   startedAt: number;
+  /** `null` unless paused. */
+  pausedAt: number | null;
   /** `null` when the backend captures the audio itself, so there are no levels to show. */
   levels: TrackLevels | null;
   marks: number[];
   onMark: () => void;
+  onTogglePause: () => void;
   onStop: () => void;
 }) {
   const [now, setNow] = useState(startedAt);
   const micBar = useRef<HTMLSpanElement>(null);
   const callBar = useRef<HTMLSpanElement>(null);
 
+  const paused = pausedAt !== null;
+
   useEffect(() => {
+    if (paused) return;
     const lengths = { mic: 0, speaker: 0 };
     const refresh = () => {
       if (document.hidden) return;
@@ -76,13 +85,16 @@ export function RecordingBanner({
     refresh();
     const interval = setInterval(refresh, REFRESH_MS);
     return () => clearInterval(interval);
-  }, [startedAt, levels]);
+  }, [startedAt, paused, levels]);
 
   return (
     <div className="flex shrink-0 items-center gap-2.5 border-b border-hairline bg-destructive/10 px-4 py-2 text-sm">
-      <span className="size-2 shrink-0 rounded-full bg-destructive" />
-      <span className="shrink-0 font-semibold tabular-nums">Recording · {formatTime((now - startedAt) / 1000)}</span>
-      {levels && (
+      <span className={`size-2 shrink-0 rounded-full ${paused ? "bg-muted-foreground" : "bg-destructive"}`} />
+      <span className="shrink-0 font-semibold tabular-nums">
+        {paused ? "Paused" : "Recording"} · {formatTime(((pausedAt ?? now) - startedAt) / 1000)}
+      </span>
+      {paused && <span className="ml-3 text-xs text-muted-foreground">Nothing is recorded until you resume</span>}
+      {levels && !paused && (
         <div className="ml-3 flex flex-wrap items-center gap-x-5 gap-y-1">
           <Level
             label="You"
@@ -110,6 +122,10 @@ export function RecordingBanner({
       <Button size="sm" variant="outline" className={marks.length > 0 ? "" : "ml-auto"} onClick={onMark}>
         <Flag />
         Mark moment
+      </Button>
+      <Button size="sm" variant="outline" onClick={onTogglePause}>
+        {paused ? <Play /> : <Pause />}
+        {paused ? "Resume" : "Pause"}
       </Button>
       <Button size="sm" variant="destructive" onClick={onStop}>
         Stop

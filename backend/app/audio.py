@@ -5,7 +5,7 @@ from app.config import SAMPLE_RATE
 
 
 def load_audio(path: str) -> np.ndarray:
-    """Reads a recording's WAV, which Scribe always writes as mono at SAMPLE_RATE.
+    """Reads a recording's audio, which Scribe always writes as mono at SAMPLE_RATE.
     Needs no ffmpeg command."""
     audio, rate = sf.read(path, dtype="float32")
     if rate != SAMPLE_RATE or audio.ndim != 1:

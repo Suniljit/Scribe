@@ -97,8 +97,9 @@ To flag something important, press Control + Option + M from any app, or click
 seconds before. You can change the shortcut in Settings.
 
 While recording, the bar at the top shows how loud you and the call are, and says
-if one side has been silent. The menu bar shows the recording time and a Stop
-command. You can close the window: recording continues until you stop it or quit.
+if one side has been silent. **Pause** leaves out everything until you click
+**Resume**, though macOS still shows the microphone as in use. The menu bar shows
+the recording time, with Pause and Stop commands. You can close the window: recording continues until you stop it or quit.
 
 To correct a transcript, double-click a line to edit its words, or click the
 speaker's name on a line to move it to someone else. An existing summary is then
@@ -155,7 +156,7 @@ every lint, type check and test yourself, use `make check`.
 - The first transcription downloads the speech model weights
   (over 2.5 GB) — this can take a while depending on your connection.
 - Transcription uses Parakeet on the GPU (English only). See
-  [ADR 0020](docs/adr/0020-remove-whisper.md).
+  [ADR 0021](docs/adr/0021-remove-whisper.md).
 - On Apple Silicon, NVIDIA's Nemotron model tells speakers apart after a recording.
   If it can't be downloaded, or there may be more than its limit of 8 people, the
   bundled pyannote model does it. Set `TRANSCRIBE_SPEAKER_MODEL=community-1` in
@@ -171,6 +172,10 @@ every lint, type check and test yourself, use `make check`.
 - Add names, acronyms and product terms under Vocabulary in Settings, and new
   transcripts spell them your way. Transcribing takes about twice as long while the
   list is not empty. See [ADR 0018](docs/adr/0018-custom-vocabulary.md).
+- Recordings are saved as FLAC, which loses nothing. Older WAV recordings are
+  converted the next time Scribe opens. **Delete audio** on a meeting removes only
+  its audio, and Settings can do that for audio older than a number of days. See
+  [ADR 0020](docs/adr/0020-smaller-recordings.md).
 - If Scribe quits or crashes while recording, it restores the audio so far the
   next time it opens. With Real-time transcription on, it transcribes it too.
 - The pyannote speaker model uses the GPU (MPS) when available. Set

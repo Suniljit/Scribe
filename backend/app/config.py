@@ -39,7 +39,7 @@ def _has_mlx() -> bool:
     return sys.platform == "darwin" and platform.machine() == "arm64"
 
 
-# Transcription only works where this is true (ADR 0020).
+# Transcription only works where this is true (ADR 0021).
 HAS_MLX = _has_mlx()
 
 NEMOTRON = "nemotron"

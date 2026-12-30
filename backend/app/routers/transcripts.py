@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
-from app import storage, voice_memory
+from app import audio_files, storage, voice_memory
 from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
     LineEditRequest,
@@ -27,16 +27,18 @@ router = APIRouter(
 
 @router.post("", response_model=TranscriptJob)
 def transcribe(recording_id: str) -> TranscriptJob:
-    meta = storage.load_meta(recording_id)
-    if meta is None or not meta.audio_path:
-        raise HTTPException(status_code=404, detail="Recording audio not found")
-    return start_transcription(
-        recording_id,
-        meta.audio_path,
-        mic_audio_path=meta.mic_audio_path,
-        speaker_audio_path=meta.speaker_audio_path,
-        drift_offsets=meta.drift_offsets,
-    )
+    # So the audio can't be deleted or converted between these two steps.
+    with audio_files.lock:
+        meta = storage.load_meta(recording_id)
+        if meta is None or not meta.audio_path:
+            raise HTTPException(status_code=404, detail="Recording audio not found")
+        return start_transcription(
+            recording_id,
+            meta.audio_path,
+            mic_audio_path=meta.mic_audio_path,
+            speaker_audio_path=meta.speaker_audio_path,
+            drift_offsets=meta.drift_offsets,
+        )
 
 
 @router.get("/status", response_model=TranscriptJob)

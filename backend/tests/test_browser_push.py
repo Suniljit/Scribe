@@ -48,7 +48,8 @@ def test_browser_push_stop_with_zero_chunks_does_not_crash(tmp_path, monkeypatch
 
     assert final_path.exists()
     mixed, _ = sf.read(str(final_path), dtype="float32")
-    assert len(mixed) == 0
+    # One sample of silence, because an empty FLAC cannot be read back.
+    assert mixed.tolist() == [0.0]
 
 
 def test_browser_push_speaker_file_opens_lazily_on_first_chunk(tmp_path, monkeypatch):

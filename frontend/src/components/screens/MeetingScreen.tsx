@@ -44,6 +44,7 @@ interface Props {
   onNameSpeakers: (names: Record<string, string>) => Promise<void>;
   onRename: (name: string) => void;
   onDeleteMark: (at: number) => void;
+  onDeleteAudio: () => void;
   projects: Project[];
   currentProjectId: string | null;
   onAssign: (projectId: string | null) => void;
@@ -73,6 +74,7 @@ export function MeetingScreen({
   onNameSpeakers,
   onRename,
   onDeleteMark,
+  onDeleteAudio,
   projects,
   currentProjectId,
   onAssign,
@@ -198,7 +200,9 @@ export function MeetingScreen({
         <p className="text-sm text-muted-foreground">
           {recording.audio_path
             ? "This recording was cut off, so the end of the meeting may be missing."
-            : "This recording was cut off, and its audio couldn't be restored."}
+            : recording.audio_deleted_at
+              ? "This recording was cut off, so the end of the meeting may be missing."
+              : "This recording was cut off, and its audio couldn't be restored."}
         </p>
       )}
 
@@ -209,7 +213,20 @@ export function MeetingScreen({
           src={api.audioUrl(recording.id)}
           onClipChange={setPlayingClip}
           onTimeChange={handleTimeChange}
+          onDelete={onDeleteAudio}
         />
+      )}
+
+      {recording.audio_deleted_at && (
+        <p className="text-sm text-muted-foreground">
+          The audio was deleted on{" "}
+          {new Date(recording.audio_deleted_at).toLocaleDateString(undefined, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })}
+          . Everything else from this meeting is kept.
+        </p>
       )}
 
       {recording.status === "stopped" && recording.marks.length > 0 && (
@@ -230,7 +247,7 @@ export function MeetingScreen({
       {!showTabs ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
           {recording.status === "recording" && recording.live_transcription ? (
-            <LiveTranscriptView live={liveTranscript} onRenameSpeaker={onRenameSpeaker} />
+            <LiveTranscriptView live={liveTranscript} paused={recording.paused_at !== null} onRenameSpeaker={onRenameSpeaker} />
           ) : recording.status === "recording" ? (
             <p className="text-sm text-muted-foreground">Stop the recording before transcribing.</p>
           ) : recording.status === "recovering" ? (
