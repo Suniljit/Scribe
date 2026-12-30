@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app import library, storage, updates
+from app import audio_files, library, storage, updates
 from app.config import DATA_DIR
 
 router = APIRouter(prefix="/api", tags=["library"])
@@ -40,6 +40,8 @@ def put_projects(projects: library.Projects) -> library.Projects:
 @router.patch("/library/preferences")
 def patch_preferences(changes: dict[str, Any]) -> dict[str, Any]:
     library.update_preferences(changes)
+    if audio_files.RETENTION_PREFERENCE in changes:
+        audio_files.check_now()
     return library.load_preferences()
 
 

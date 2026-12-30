@@ -160,8 +160,14 @@ def delete_recording(recording_id: str) -> None:
     with _meta_lock:
         _meta_path(recording_id).unlink(missing_ok=True)
     _note_path(recording_id).unlink(missing_ok=True)
-    (RECORDINGS_DIR / f"{recording_id}.wav").unlink(missing_ok=True)
-    (RECORDINGS_DIR / f"{recording_id}.mic.wav").unlink(missing_ok=True)
-    (RECORDINGS_DIR / f"{recording_id}.speaker.wav").unlink(missing_ok=True)
-    (RECORDINGS_DIR / f"{recording_id}.mic.tmp.wav").unlink(missing_ok=True)
-    (RECORDINGS_DIR / f"{recording_id}.speaker.tmp.wav").unlink(missing_ok=True)
+    delete_audio_files(recording_id)
+
+
+def delete_audio_files(recording_id: str) -> None:
+    # WAV is what earlier versions saved. The temp files go too, or a launch
+    # after a badly timed crash could rebuild the audio from them.
+    for track in ("", ".mic", ".speaker"):
+        for suffix in (".flac", ".wav", ".flac.tmp"):
+            (RECORDINGS_DIR / f"{recording_id}{track}{suffix}").unlink(missing_ok=True)
+    for track in ("mic", "speaker"):
+        (RECORDINGS_DIR / f"{recording_id}.{track}.tmp.wav").unlink(missing_ok=True)
