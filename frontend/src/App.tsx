@@ -23,7 +23,7 @@ import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
-import type { BrowserCapture } from "@/lib/capture";
+import type { BrowserCapture, TrackLevels } from "@/lib/capture";
 import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult } from "@/lib/api";
 
 type Screen = "home" | "todos" | "project" | "meeting" | "settings";
@@ -38,10 +38,10 @@ function App() {
 
   const [recordings, setRecordings] = useState<RecordingListItem[]>([]);
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
-  const [elapsed, setElapsed] = useState(0);
+  const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null);
+  const [levels, setLevels] = useState<TrackLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stoppingRef = useRef(false);
-  const elapsedTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [job, setJob] = useState<TranscriptJob | null>(null);
   const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
@@ -175,9 +175,8 @@ function App() {
         setActiveRecordingId(meta.id);
         setSelectedMeetingId(meta.id);
         setScreen("meeting");
-        setElapsed(0);
+        setRecordingStartedAt(Date.now());
         await refreshRecordings();
-        elapsedTimer.current = setInterval(() => setElapsed((e) => e + 1), 1000);
       } catch (e) {
         setError(String(e));
       }
@@ -189,6 +188,7 @@ function App() {
       try {
         const capture = await startBrowserCapture(meta.id);
         browserCaptureRef.current = capture;
+        setLevels(capture.levels);
         if (!capture.hasSpeaker) {
           setSpeakerCaptureNote(
             captureMode === "browser-displaymedia"
@@ -206,9 +206,8 @@ function App() {
       setActiveRecordingId(meta.id);
       setSelectedMeetingId(meta.id);
       setScreen("meeting");
-      setElapsed(0);
+      setRecordingStartedAt(Date.now());
       await refreshRecordings();
-      elapsedTimer.current = setInterval(() => setElapsed((e) => e + 1), 1000);
     } catch (e) {
       setError(String(e));
     }
@@ -240,14 +239,15 @@ function App() {
       setError(String(e));
     } finally {
       stoppingRef.current = false;
-      if (elapsedTimer.current) clearInterval(elapsedTimer.current);
       setActiveRecordingId(null);
+      setRecordingStartedAt(null);
+      setLevels(null);
       await refreshRecordings();
     }
   };
 
   // The call prompt (electron/src/call-prompt.js) sends these when the user picks
-  // Record, and when that call ends.
+  // Record, and when that call ends. The menu bar (recording-tray.js) sends the second.
   useEffect(() => {
     const onStartRequest = () => {
       if (activeRecordingId === null) void handleStart();
@@ -263,8 +263,8 @@ function App() {
 
   // After the listeners above: the first message tells the app this page is ready for those events.
   useEffect(() => {
-    window.scribeNative?.setCallPromptState({ enabled: settings.callPrompt, recording: activeRecordingId !== null });
-  }, [settings.callPrompt, activeRecordingId]);
+    window.scribeNative?.setRecordingState({ callPrompt: settings.callPrompt, recordingStartedAt });
+  }, [settings.callPrompt, recordingStartedAt]);
 
   const handleDelete = async (id: string) => {
     const recording = recordings.find((r) => r.id === id);
@@ -475,7 +475,9 @@ function App() {
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
-        {activeRecordingId !== null && <RecordingBanner elapsed={elapsed} onStop={handleStop} />}
+        {recordingStartedAt !== null && (
+          <RecordingBanner startedAt={recordingStartedAt} levels={levels} onStop={handleStop} />
+        )}
         {skippedMeeting && (
           <SkippedSummaryNotice
             meetingName={skippedMeeting.name}

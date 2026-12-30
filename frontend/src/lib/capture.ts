@@ -21,7 +21,7 @@ declare global {
   interface Window {
     scribeNative?: {
       isElectron: boolean;
-      setCallPromptState: (state: { enabled: boolean; recording: boolean }) => void;
+      setRecordingState: (state: { callPrompt: boolean; recordingStartedAt: number | null }) => void;
     };
   }
 }
@@ -47,9 +47,36 @@ async function getSystemAudioStream(): Promise<MediaStream> {
   return stream;
 }
 
+// Peaks below this (about -50 dBFS) count as silence.
+const SILENCE_PEAK = 0.003;
+
+/** How loud one track is, measured on the chunks already being sent to the
+ * backend, so it costs no extra audio processing. */
+export class LevelMeter {
+  readonly startedAt = Date.now();
+  /** When the track last carried sound, or `null` if it never has. */
+  lastSoundAt: number | null = null;
+  private peak = 0;
+
+  push(samples: Float32Array): void {
+    let peak = 0;
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    this.peak = Math.max(this.peak, peak);
+    if (peak > SILENCE_PEAK) this.lastSoundAt = Date.now();
+  }
+
+  /** The loudest sample (0 to 1) since the last call. */
+  takePeak(): number {
+    const peak = this.peak;
+    this.peak = 0;
+    return peak;
+  }
+}
+
 /** Streams one MediaStream's audio, chunked via an AudioWorklet, to the
  * backend's /api/recordings/{id}/stream WebSocket for a single track. */
 class TrackStreamer {
+  readonly meter = new LevelMeter();
   private audioCtx: AudioContext | null = null;
   private ws: WebSocket | null = null;
   private mediaStream: MediaStream | null = null;
@@ -72,6 +99,7 @@ class TrackStreamer {
     await this.audioCtx.audioWorklet.addModule(WORKLET_URL);
     this.worklet = new AudioWorkletNode(this.audioCtx, "chunker-processor");
     this.worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
+      this.meter.push(event.data);
       if (this.ws?.readyState === WebSocket.OPEN) {
         this.ws.send(event.data.buffer as ArrayBuffer);
       }
@@ -146,6 +174,12 @@ async function startMic(recordingId: string): Promise<{ streamer: TrackStreamer;
   return { streamer, systemAec: () => systemAec };
 }
 
+export interface TrackLevels {
+  mic: LevelMeter;
+  /** `null` when only the microphone is being recorded. */
+  speaker: LevelMeter | null;
+}
+
 export interface BrowserCapture {
   hasSpeaker: boolean;
   /** How much later (ms) the speaker track's capture pipeline became ready
@@ -155,6 +189,7 @@ export interface BrowserCapture {
    * The caller should report this to the backend (see api.setTrackStartOffset)
    * so the two tracks' timelines can be aligned before transcription. */
   speakerStartOffsetMs: number;
+  levels: TrackLevels;
   stop: () => Promise<void>;
 }
 
@@ -191,6 +226,7 @@ export async function startBrowserCapture(recordingId: string): Promise<BrowserC
   return {
     hasSpeaker,
     speakerStartOffsetMs,
+    levels: { mic: micStreamer.meter, speaker: hasSpeaker ? speakerStreamer!.meter : null },
     stop: async () => {
       await Promise.all([micStreamer.stop(), speakerStreamer?.stop() ?? Promise.resolve()]);
     },
