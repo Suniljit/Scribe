@@ -1,7 +1,8 @@
 # ADR 0006: Use MPS for word alignment and speaker diarization
 
 ## Status
-Accepted
+Accepted. Whisper was later removed: see
+[ADR 0020](0020-remove-whisper.md).
 
 ## Context
 [ADR 0002](0002-transcription-stack.md) established that whisper

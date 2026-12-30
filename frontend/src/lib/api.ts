@@ -40,7 +40,6 @@ export interface RecordingListItem extends RecordingMeta {
 
 export type TranscriptionStatus = "not_started" | "queued" | "running" | "done" | "failed";
 
-export type TranscriptionModel = "parakeet" | "large-v3-turbo" | "large-v3";
 
 export interface TranscriptJob {
   recording_id: string;
@@ -317,12 +316,7 @@ export const api = {
 
   exportSummary: (id: string, format: SummaryFormat) => send(`/api/recordings/${id}/summary/download?format=${format}`),
 
-  // Without a model, the backend picks the fastest one for the machine.
-  startTranscription: (id: string, model?: TranscriptionModel) =>
-    request<TranscriptJob>(`/api/recordings/${id}/transcript`, {
-      method: "POST",
-      body: JSON.stringify({ model: model ?? null }),
-    }),
+  startTranscription: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript`, { method: "POST" }),
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
 

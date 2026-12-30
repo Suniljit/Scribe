@@ -7,7 +7,7 @@ import { SavedVoicesCard } from "@/components/SavedVoicesCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { VocabularyCard } from "@/components/VocabularyCard";
 import { CHAT_ENABLED } from "@/lib/chat";
-import { MARK_SHORTCUTS, TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
+import { MARK_SHORTCUTS, type ModelLocation, type Settings } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
 
@@ -53,29 +53,11 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
 
       <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Transcription</p>
-        <div className="flex items-center justify-between py-2">
-          <span className="text-sm">Default model</span>
-          <Select
-            value={settings.transcriptionQuality}
-            onValueChange={(v) => onUpdate({ transcriptionQuality: v as TranscriptionQuality })}
-          >
-            <SelectTrigger className="w-56">
-              <SelectValue>{TRANSCRIPTION_OPTIONS[settings.transcriptionQuality].label}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(TRANSCRIPTION_OPTIONS).map(([key, { label }]) => (
-                <SelectItem key={key} value={key}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
         <label className="flex items-center justify-between gap-4 py-2">
           <span>
             <span className="block text-sm">Real-time transcription</span>
             <span className="block text-xs text-muted-foreground">
-              Transcribe with the fast model while you record. When off, click Transcribe after the meeting. Applies to
+              Transcribe while you record. When off, click Transcribe after the meeting. Applies to
               new recordings.
             </span>
           </span>

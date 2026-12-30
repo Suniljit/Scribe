@@ -1,13 +1,11 @@
 import { useCallback, useState } from "react";
-import { api, type TranscriptionModel } from "@/lib/api";
+import { api } from "@/lib/api";
 import { getLibrary, save } from "@/lib/library";
 
 export type ModelLocation = "local" | "cloud";
-export type TranscriptionQuality = "fast" | "large";
 
 export interface Settings {
   chatModel: ModelLocation;
-  transcriptionQuality: TranscriptionQuality;
   liveTranscription: boolean;
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
@@ -17,11 +15,6 @@ export interface Settings {
   /** Set once the first launch guide is finished or closed. */
   setupGuideDone: boolean;
 }
-
-export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
-  fast: { label: "Fast (recommended)" },
-  large: { label: "Whisper large-v3 (slow)", model: "large-v3" },
-};
 
 /** Keys that mark a moment from any app while recording (electron/src/mark-moment.js). */
 export const MARK_SHORTCUTS: Record<string, string> = {
@@ -33,7 +26,6 @@ export const MARK_SHORTCUTS: Record<string, string> = {
 
 const DEFAULTS: Settings = {
   chatModel: "cloud",
-  transcriptionQuality: "fast",
   liveTranscription: true,
   defaultMicIndex: null,
   defaultSpeakerIndex: null,

@@ -31,7 +31,6 @@ CHANNELS = 1
 # aligning per-track transcript timestamps before merging (ADR 0005).
 DRIFT_RESYNC_WINDOW_SECONDS = 60
 
-PARAKEET = "parakeet"
 PARAKEET_REPO = "mlx-community/parakeet-tdt-0.6b-v2"
 
 
@@ -40,18 +39,8 @@ def _has_mlx() -> bool:
     return sys.platform == "darwin" and platform.machine() == "arm64"
 
 
-def _default_transcription_model() -> str:
-    # Other machines fall back to Whisper turbo on CPU (ADR 0009).
-    if _has_mlx():
-        return PARAKEET
-    return "large-v3-turbo"
-
-
-# "parakeet", or any faster-whisper model name (e.g. "large-v3"). Used when a
-# transcription request doesn't name a model.
-TRANSCRIPTION_MODEL = (
-    os.environ.get("TRANSCRIBE_MODEL") or _default_transcription_model()
-)
+# Transcription only works where this is true (ADR 0020).
+HAS_MLX = _has_mlx()
 
 NEMOTRON = "nemotron"
 NEMOTRON_REPO = "mlx-community/Nemotron-3-Diarization"
@@ -61,15 +50,8 @@ NEMOTRON_MAX_SPEAKERS = 8
 
 # Tells speakers apart after a recording: "nemotron" or "community-1" (ADR 0016).
 SPEAKER_MODEL = os.environ.get("TRANSCRIBE_SPEAKER_MODEL") or (
-    NEMOTRON if _has_mlx() else "community-1"
+    NEMOTRON if HAS_MLX else "community-1"
 )
-
-# Whisper models only. This stage runs on CTranslate2, which has no MPS backend
-# on macOS, so it always runs on CPU; int8 keeps peak RAM well under the 10GB
-# budget there (ADR 0002).
-WHISPER_COMPUTE_TYPE = os.environ.get("TRANSCRIBE_WHISPER_COMPUTE", "int8")
-WHISPER_DEVICE = os.environ.get("TRANSCRIBE_WHISPER_DEVICE", "cpu")
-
 
 def _default_aux_device() -> str:
     import torch
@@ -77,10 +59,9 @@ def _default_aux_device() -> str:
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-# Device for word alignment (wav2vec2) and speaker diarization (pyannote.audio),
-# which run on plain PyTorch and support MPS, unlike the whisper stage above
-# (ADR 0007). Defaults to MPS when available, else CPU; override to force a
-# specific device (e.g. "cpu" to work around an MPS op gap).
+# Device for the community-1 speaker model (pyannote.audio), which runs on plain
+# PyTorch. Defaults to MPS when available, else CPU; override to force a specific
+# device (e.g. "cpu" to work around an MPS op gap).
 AUX_DEVICE = os.environ.get("TRANSCRIBE_AUX_DEVICE") or _default_aux_device()
 
 # Earlier versions of .env.example set this placeholder. The Hugging Face library

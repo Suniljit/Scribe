@@ -1,10 +1,7 @@
-from dataclasses import dataclass
-
-import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from app import library, main, transcription, vocabulary
+from app import library, main, vocabulary
 
 
 @pytest.fixture
@@ -37,30 +34,3 @@ def test_words_are_trimmed_and_listed_once(client):
 def test_respell(heard, written):
     terms = ["Priya", "OKR", "LangGraph", "IT", "US"]
     assert vocabulary.respell(heard, terms) == written
-
-
-@dataclass(frozen=True)
-class _Options:
-    hotwords: str | None = None
-
-
-class _Whisper:
-    options = _Options()
-
-    def transcribe(self, audio, batch_size, language):
-        return {"segments": [{"text": "hi priya"}], "language": language}
-
-
-@pytest.mark.parametrize(
-    ("terms", "hotwords", "text"),
-    [(["Priya", "OKR"], "Priya, OKR", "hi Priya"), ([], None, "hi priya")],
-)
-def test_whisper_is_told_the_words(client, monkeypatch, terms, hotwords, text):
-    model = _Whisper()
-    monkeypatch.setattr(transcription, "_get_whisper_model", lambda _: model)
-    library.save_vocabulary(terms)
-
-    result = transcription._transcribe_whisper("large-v3", np.zeros(1))
-
-    assert model.options.hotwords == hotwords
-    assert result["segments"][0]["text"] == text

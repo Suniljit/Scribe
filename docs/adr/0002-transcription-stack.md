@@ -3,7 +3,8 @@
 ## Status
 Accepted. The default model is amended by
 [ADR 0009](0009-parakeet-default-model.md), and the speaker model and its token by
-[ADR 0015](0015-bundled-speaker-model.md).
+[ADR 0015](0015-bundled-speaker-model.md). Whisper was later removed: see
+[ADR 0020](0020-remove-whisper.md).
 
 ## Context
 Requirements: fully local transcription, accuracy prioritized over speed,
