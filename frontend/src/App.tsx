@@ -308,11 +308,25 @@ function App() {
     }
   };
 
+  const handleNameSpeakers = async (names: Record<string, string>) => {
+    if (!selectedMeetingId) return;
+    let result: TranscriptResult | null = null;
+    try {
+      for (const [label, name] of Object.entries(names)) {
+        result = await api.renameSpeaker(selectedMeetingId, label, name);
+      }
+    } finally {
+      // Also after a failure, to show the names saved before it.
+      if (result) setTranscript(result);
+    }
+  };
+
   const searching = resultsOpen && query.trim() !== "";
   const showResults = () => {
     setResultsOpen(true);
     setChatOpen(false);
   };
+
   const goHome = () => {
     setScreen("home");
     setChatOpen(false);
@@ -500,6 +514,7 @@ function App() {
               onTranscribe={handleTranscribe}
               onGenerate={handleGenerate}
               onRenameSpeaker={handleRenameSpeaker}
+              onNameSpeakers={handleNameSpeakers}
               onRename={(name) => handleRename(selectedRecording.id, name)}
               projects={projects}
               currentProjectId={assignments[selectedRecording.id] ?? null}
