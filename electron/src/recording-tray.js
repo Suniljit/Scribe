@@ -11,10 +11,12 @@ function formatTime(ms) {
 
 /** Shows the recording time and a Stop button in the macOS menu bar. It exists
  * only while recording, so it costs nothing the rest of the time. */
-function createRecordingTray({ stopRecording, showMainWindow }) {
+function createRecordingTray({ stopRecording, showMainWindow, markMoment }) {
   let tray = null;
   let timer = null;
   let startedAt = null;
+  let shortcut = null; // The keys that mark a moment, if they could be set up.
+  let isStopping = false;
 
   function setTitle(text) {
     // Fixed-width digits keep the icons beside it from shifting every second.
@@ -28,8 +30,17 @@ function createRecordingTray({ stopRecording, showMainWindow }) {
   }
 
   function setMenu(stopping) {
+    isStopping = stopping;
     tray.setContextMenu(
       Menu.buildFromTemplate([
+        {
+          label: "Mark Moment",
+          enabled: !stopping,
+          click: markMoment,
+          // Only shown here. mark-moment.js registers it.
+          accelerator: shortcut ?? undefined,
+          registerAccelerator: false,
+        },
         { label: stopping ? "Stopping…" : "Stop Recording", enabled: !stopping, click: stop },
         { type: "separator" },
         { label: "Open Scribe", click: showMainWindow },
@@ -46,6 +57,11 @@ function createRecordingTray({ stopRecording, showMainWindow }) {
   }
 
   return {
+    setMarkShortcut(next) {
+      if (next === shortcut) return;
+      shortcut = next;
+      if (tray) setMenu(isStopping);
+    },
     /** When the current recording started, or `null` when there is none. */
     setStartedAt(next) {
       if (next === startedAt) return;

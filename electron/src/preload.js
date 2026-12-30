@@ -9,4 +9,6 @@ contextBridge.exposeInMainWorld("scribeNative", {
   setRecordingState: (state) => ipcRenderer.send("recording:state", state),
   // "microphone" or "systemAudio", for the first launch guide.
   openPrivacySettings: (permission) => ipcRenderer.send("privacy:open", permission),
+  // Confirms a mark on screen, as the user is usually in the call's window.
+  momentMarked: (at) => ipcRenderer.send("recording:marked", at),
 });

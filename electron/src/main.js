@@ -2,6 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electro
 const path = require("node:path");
 const { keepBackendRunning, waitForBackend } = require("./backend");
 const { createCallPrompt } = require("./call-prompt");
+const { createMarkMoment } = require("./mark-moment");
 const { PAGE_URL, registerPageScheme, servePage } = require("./page");
 const { createRecordingTray } = require("./recording-tray");
 const { setUpBackend } = require("./setup");
@@ -30,6 +31,7 @@ function enableSystemAudioCapture() {
 function setRecordingStartedAt(startedAt) {
   recording = startedAt !== null;
   callPrompt.setRecording(recording);
+  markMoment.setRecording(recording);
   recordingTray.setStartedAt(startedAt);
 }
 
@@ -103,6 +105,10 @@ async function createWindow() {
   await mainWindow.loadURL(startUrl);
 }
 
+function requestMark() {
+  mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:mark-moment"));');
+}
+
 // The page can only capture system audio in response to a user gesture. The click
 // on the prompt happened in another window, so pass it on with `true`.
 function sendStartRecording() {
@@ -121,11 +127,16 @@ const callPrompt = createCallPrompt({
   stopRecording,
   showMainWindow,
 });
-const recordingTray = createRecordingTray({ stopRecording, showMainWindow });
+const recordingTray = createRecordingTray({ stopRecording, showMainWindow, markMoment: requestMark });
+const markMoment = createMarkMoment({
+  requestMark,
+  onShortcut: (shortcut) => recordingTray.setMarkShortcut(shortcut),
+});
 
-ipcMain.on("recording:state", (event, { callPrompt: enabled, recordingStartedAt }) => {
+ipcMain.on("recording:state", (event, { callPrompt: enabled, markShortcut, recordingStartedAt }) => {
   if (event.sender !== mainWindow?.webContents) return;
   rendererReady = true;
+  markMoment.setShortcut(markShortcut);
   setRecordingStartedAt(recordingStartedAt);
   callPrompt.setEnabled(enabled);
   if (recordWhenReady) {
@@ -140,6 +151,10 @@ const PRIVACY_PANES = { microphone: "Privacy_Microphone", systemAudio: "Privacy_
 ipcMain.on("privacy:open", (event, permission) => {
   if (event.sender !== mainWindow?.webContents || !Object.hasOwn(PRIVACY_PANES, permission)) return;
   shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?${PRIVACY_PANES[permission]}`);
+});
+
+ipcMain.on("recording:marked", (event, at) => {
+  if (event.sender === mainWindow?.webContents) markMoment.confirm(at);
 });
 
 let askingToQuit = false;
