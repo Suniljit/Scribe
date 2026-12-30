@@ -19,14 +19,14 @@ def test_rename_speaker_updates_matching_segments(tmp_path, monkeypatch):
     monkeypatch.setattr(transcription, "TRANSCRIPTS_DIR", tmp_path)
     _write_transcript("rec1")
 
-    result = transcription.rename_speaker("rec1", "SPEAKER_00", "Alice")
+    result = transcription.rename_speaker("rec1", "Speaker 1", "Alice")
 
     assert result is not None
-    assert [seg.speaker for seg in result.segments] == ["Alice", "SPEAKER_01", "Alice"]
+    assert [seg.speaker for seg in result.segments] == ["Alice", "Speaker 2", "Alice"]
 
     persisted = transcription.get_result("rec1")
     assert persisted is not None
-    assert [seg.speaker for seg in persisted.segments] == ["Alice", "SPEAKER_01", "Alice"]
+    assert [seg.speaker for seg in persisted.segments] == ["Alice", "Speaker 2", "Alice"]
 
 
 def test_rename_speaker_returns_none_when_transcript_missing(tmp_path, monkeypatch):
