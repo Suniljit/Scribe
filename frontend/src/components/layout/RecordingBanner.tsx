@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from "react";
+import { Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatTime } from "@/lib/utils";
 import type { LevelMeter, TrackLevels } from "@/lib/capture";
@@ -42,11 +43,15 @@ function Level({ label, hint, note, barRef }: { label: string; hint: string; not
 export function RecordingBanner({
   startedAt,
   levels,
+  marks,
+  onMark,
   onStop,
 }: {
   startedAt: number;
   /** `null` when the backend captures the audio itself, so there are no levels to show. */
   levels: TrackLevels | null;
+  marks: number[];
+  onMark: () => void;
   onStop: () => void;
 }) {
   const [now, setNow] = useState(startedAt);
@@ -76,7 +81,7 @@ export function RecordingBanner({
   return (
     <div className="flex shrink-0 items-center gap-2.5 border-b border-hairline bg-destructive/10 px-4 py-2 text-sm">
       <span className="size-2 shrink-0 rounded-full bg-destructive" />
-      <span className="font-semibold tabular-nums">Recording · {formatTime((now - startedAt) / 1000)}</span>
+      <span className="shrink-0 font-semibold tabular-nums">Recording · {formatTime((now - startedAt) / 1000)}</span>
       {levels && (
         <div className="ml-3 flex flex-wrap items-center gap-x-5 gap-y-1">
           <Level
@@ -97,7 +102,16 @@ export function RecordingBanner({
           )}
         </div>
       )}
-      <Button size="sm" variant="destructive" className="ml-auto" onClick={onStop}>
+      {marks.length > 0 && (
+        <span role="status" className="ml-auto whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+          {marks.length} marked
+        </span>
+      )}
+      <Button size="sm" variant="outline" className={marks.length > 0 ? "" : "ml-auto"} onClick={onMark}>
+        <Flag />
+        Mark moment
+      </Button>
+      <Button size="sm" variant="destructive" onClick={onStop}>
         Stop
       </Button>
     </div>

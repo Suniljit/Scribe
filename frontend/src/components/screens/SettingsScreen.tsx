@@ -4,7 +4,7 @@ import { AboutCard } from "@/components/AboutCard";
 import { DeviceSelector } from "@/components/DeviceSelector";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { CHAT_ENABLED } from "@/lib/chat";
-import { TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
+import { MARK_SHORTCUTS, TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
 
@@ -130,6 +130,34 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
               checked={settings.callPrompt}
               onCheckedChange={(checked) => onUpdate({ callPrompt: checked })}
             />
+          </div>
+        </div>
+      )}
+
+      {captureMode === "electron-loopback" && (
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Marked moments</p>
+          <div className="flex items-center justify-between gap-4 py-2">
+            <div>
+              <p id="mark-shortcut-label" className="text-sm">
+                Shortcut to mark a moment
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Works from any app, only while Scribe is recording. Change it if it clashes with another shortcut.
+              </p>
+            </div>
+            <Select value={settings.markShortcut} onValueChange={(v) => onUpdate({ markShortcut: v as string })}>
+              <SelectTrigger aria-labelledby="mark-shortcut-label" className="w-64">
+                <SelectValue>{MARK_SHORTCUTS[settings.markShortcut]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(MARK_SHORTCUTS).map(([key, label]) => (
+                  <SelectItem key={key} value={key}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       )}

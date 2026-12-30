@@ -46,6 +46,12 @@ class ManualNote(BaseModel):
     text: str
 
 
+class Mark(BaseModel):
+    # Seconds from the start of the audio.
+    at: float
+    marks: list[float]
+
+
 class TrackOffsetRequest(BaseModel):
     offset_ms: float
 
@@ -83,6 +89,8 @@ class RecordingMeta(BaseModel):
     interrupted: bool = False
     bleed_detected: bool = False
     live_transcription: bool = False
+    # Moments the user flagged, in seconds from the start of the audio.
+    marks: list[float] = []
 
     @model_validator(mode="after")
     def _tell_default_names_apart(self) -> "RecordingMeta":

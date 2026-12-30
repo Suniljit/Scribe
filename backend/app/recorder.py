@@ -172,6 +172,16 @@ class Recorder:
             if self.live is not None:
                 self.live.feed(track, samples, rate)
 
+    def position(self) -> float | None:
+        """How far into the finished recording the audio captured so far
+        reaches, in seconds. `None` once the recording is being finished."""
+        with self._lock:
+            if self._mic_file is None or self._mic_file.closed:
+                return None
+            seconds = self._mic_file.tell() / self._mic_file.samplerate
+        # `_pad_track_start_offset` puts this much silence before the mic track.
+        return seconds + max(0.0, -self.speaker_start_offset_ms) / 1000
+
     def stop(self) -> tuple[Path, float]:
         """Also finishes a recording that an earlier process left behind, given
         a recorder that was never started. The caller deletes the temp files

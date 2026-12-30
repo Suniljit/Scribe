@@ -88,6 +88,10 @@ Quit the macOS app with Cmd+Q, which also stops everything the command started.
 Stop `make web` with Ctrl+C. Run only one of the three at a time, because they
 share ports. `make` on its own lists every command.
 
+To flag something important, press Control + Option + M from any app, or click
+**Mark moment**. Afterwards, click the flag on the meeting to hear it from 15
+seconds before. You can change the shortcut in Settings.
+
 While recording, the bar at the top shows how loud you and the call are, and says
 if one side has been silent. The menu bar shows the recording time and a Stop
 command. You can close the window: recording continues until you stop it or quit.

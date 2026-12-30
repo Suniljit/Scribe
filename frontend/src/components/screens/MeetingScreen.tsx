@@ -12,6 +12,7 @@ import {
 import { Spinner } from "@/components/common";
 import { AudioPlayer, type AudioPlayerHandle, type Clip } from "@/components/AudioPlayer";
 import { LiveTranscriptView } from "@/components/LiveTranscriptView";
+import { MarkedMoments } from "@/components/MarkedMoments";
 import { NameSpeakersDialog } from "@/components/NameSpeakersDialog";
 import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
@@ -40,6 +41,7 @@ interface Props {
   /** Rejects if the names, by current label, couldn't be saved. */
   onNameSpeakers: (names: Record<string, string>) => Promise<void>;
   onRename: (name: string) => void;
+  onDeleteMark: (at: number) => void;
   projects: Project[];
   currentProjectId: string | null;
   onAssign: (projectId: string | null) => void;
@@ -67,6 +69,7 @@ export function MeetingScreen({
   onRenameSpeaker,
   onNameSpeakers,
   onRename,
+  onDeleteMark,
   projects,
   currentProjectId,
   onAssign,
@@ -205,6 +208,21 @@ export function MeetingScreen({
         />
       )}
 
+      {recording.status === "stopped" && recording.marks.length > 0 && (
+        <MarkedMoments
+          marks={recording.marks}
+          onPlay={
+            recording.audio_path
+              ? (time) => {
+                  playerRef.current?.playFrom(time);
+                  if (showTabs) onTabChange("transcript");
+                }
+              : undefined
+          }
+          onDelete={onDeleteMark}
+        />
+      )}
+
       {!showTabs ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
           {recording.status === "recording" && recording.live_transcription ? (
@@ -270,6 +288,7 @@ export function MeetingScreen({
                 onTranscribe={onTranscribe}
                 onRenameSpeaker={onRenameSpeaker}
                 currentLine={currentLine}
+                marks={recording.marks}
                 playingClip={playingClip}
                 onPlayClip={(clip) => playerRef.current?.playClip(clip)}
                 onPauseClip={() => playerRef.current?.pause()}
