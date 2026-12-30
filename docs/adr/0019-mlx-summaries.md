@@ -1,8 +1,7 @@
 # ADR 0019: Local summaries with MLX instead of Ollama
 
 ## Status
-Accepted. Amends [ADR 0011](0011-ai-summaries.md). Which build of the model to
-default to is still being compared.
+Accepted. Amends [ADR 0011](0011-ai-summaries.md).
 
 ## Context
 Ollama is a second program that exists only to run one model. Scribe already
@@ -27,7 +26,7 @@ Other options:
   lockfile, and `uv` installs it when the model is downloaded.
 - **Schema:** `llguidance` limits each token to those that keep the answer
   matching the schema.
-- **Model:** `mlx-community/gemma-4-e4b-it-4bit`, pinned to a revision. Settings
+- **Model:** `mlx-community/gemma-4-E4B-it-qat-4bit`, pinned to a revision. Settings
   takes any MLX model on Hugging Face. Ollama names saved by earlier versions fall
   back to the default.
 - **One at a time:** a second local summary waits for the first.
@@ -35,16 +34,27 @@ Other options:
   Ollama the user installed, and its models, are left alone.
 
 ## Measurements
-M3 Pro, 18 GB, on made-up meetings of about 1,100 and 7,400 tokens:
-- 22 to 29 s a summary when the Mac had free memory, about 40 s when it was
-  already swapping. Peak MLX memory 5.0 to 5.3 GB.
-- The helper's packages take 403 MB and the model 5.2 GB.
-- **Quality is weak.** In six runs, a rejected idea was recorded once, a to-do
-  nobody took was missed or given to someone every time, and 4 to 6 of 7 to-dos
-  were right. One run got three ticket counts wrong. Ollama was not run on the
-  same meetings, so this doesn't show which runtime is better.
+M3 Pro, 18 GB, three runs each on two made-up meetings of about 1,100 and 7,400
+tokens. Ollama ran `gemma4:e4b`, the model Scribe used before.
+
+| | MLX 4-bit | MLX QAT 4-bit | Ollama |
+|---|---|---|---|
+| To-dos right, of 42 | 29 | 34 | 33 |
+| Short meeting | 22-24 s | 29-37 s | 11-15 s |
+| Long meeting | 25-29 s | 25-53 s | 9-18 s |
+| Memory | 5.0-5.3 GB | 6.7-6.9 GB | 9.6 GB |
+| Model download | 5.2 GB | 6.8 GB | 9.5 GB |
+
+- The QAT build is the default: it matches Ollama on to-dos. It is slower than
+  Ollama, for reasons not yet looked into.
+- No setup was reliable. A to-do nobody took was never right, and a rejected idea
+  was recorded once in 18 runs. That is for the prompt to improve, not the
+  runtime.
+- Two meetings are too few to read much into a few points. MLX's memory is its own
+  peak count and Ollama's is what `ollama ps` reports, so compare them loosely.
+- The helper's packages take 403 MB.
 
 ## Consequences
 - Local summaries need Apple Silicon. Other machines lose them.
-- People who used the Ollama model download a new one, about 5 GB.
+- People who used the Ollama model download a new one, about 7 GB.
 - Scribe has to keep a second lockfile up to date.

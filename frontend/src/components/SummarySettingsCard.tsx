@@ -74,7 +74,7 @@ function LocalModel({ model }: { model: string }) {
   return (
     <div className="flex flex-col items-start gap-2">
       <p className="text-sm">
-        The model isn't downloaded yet. The default one is about 5 GB.
+        The model isn't downloaded yet. The default one is about 7 GB.
       </p>
       {status.download?.error && <p className="text-sm text-destructive">{status.download.error}</p>}
       <Button size="sm" onClick={() => api.downloadLocalModel().then(setStatus).catch(() => {})}>

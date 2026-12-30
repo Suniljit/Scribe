@@ -91,10 +91,10 @@ if os.environ.get("HF_TOKEN") == "hf_xxx":
 # The model that summarizes on this Mac unless Settings names another: any MLX
 # model on Hugging Face (ADR 0019). Pinned, so that every Mac runs the same files.
 LOCAL_SUMMARY_MODEL = (
-    os.environ.get("SCRIBE_SUMMARY_MODEL") or "mlx-community/gemma-4-e4b-it-4bit"
+    os.environ.get("SCRIBE_SUMMARY_MODEL") or "mlx-community/gemma-4-E4B-it-qat-4bit"
 )
 LOCAL_SUMMARY_REVISION = (
     None
     if os.environ.get("SCRIBE_SUMMARY_MODEL")
-    else "475b9088d29754a3379866cf5aeb6b41acd313c2"
+    else "0f35c6f6d386f7f74e628bd7c6526ce531212300"
 )

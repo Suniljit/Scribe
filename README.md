@@ -54,7 +54,7 @@ no other installs.
     loopback driver installed and routed via a Multi-Output Device.
 
 - **Summaries** (optional): download the model under Settings > Summaries (about
-  5 GB). It runs on a Mac with Apple Silicon, in a helper that only lives while a
+  7 GB). It runs on a Mac with Apple Silicon, in a helper that only lives while a
   summary is being written, and there is nothing else to install. You can instead
   use OpenAI, Anthropic or OpenRouter with your own API key, in which case the
   cleaned-up transcript and your notes are sent to that provider. If an earlier
