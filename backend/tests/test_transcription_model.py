@@ -90,6 +90,20 @@ def test_unpunctuated_chunk_is_decoded_again_in_smaller_pieces():
     assert all(seg["text"].endswith(".") for seg in segments)
 
 
+@pytest.mark.parametrize(
+    ("text", "lost"),
+    [
+        ("", False),
+        ("word " * 19, False),
+        ("word " * 20, True),
+        ("Fine. " + "word " * 40 + ".", False),
+        ("Fine. " + "word " * 60 + ". Fine.", True),
+    ],
+)
+def test_lacks_punctuation(text, lost):
+    assert transcription._lacks_punctuation([{"text": text}]) is lost
+
+
 def test_chunk_that_never_gets_punctuation_still_keeps_its_text():
     audio = _speech(100, pauses=[])
     segments = transcription._decode_in_chunks(

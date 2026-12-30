@@ -36,8 +36,9 @@ for turbo. Whisper Notes also measured a 5 minute podcast on an M4 Pro at
   instead of using `parakeet-mlx`'s fixed overlapping chunks. Parakeet can
   return a whole chunk without punctuation, which leaves long segments that
   may span several speakers. In a test on read-aloud speech this hit 9 of 116
-  chunks that started during speech and 0 of 91 that started in a silence. A
-  chunk that still comes back unpunctuated is split and decoded again.
+  chunks that started during speech and 0 of 91 that started in a silence.
+  Punctuation can still drop out partway through a chunk, so a chunk with a
+  long unpunctuated stretch is split and decoded again.
 - Keep Whisper large-v3 as a choice in Settings. `TRANSCRIBE_MODEL` replaces
   `TRANSCRIBE_WHISPER_MODEL` for changing the backend's default.
 

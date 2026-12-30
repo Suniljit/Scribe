@@ -130,8 +130,7 @@ def _run_parakeet(audio_path: str) -> list[dict]:
     config = DecodingConfig(sentence=SentenceConfig(silence_gap=0.8, max_duration=30.0))
 
     def decode(chunk: np.ndarray) -> list[dict]:
-        samples = mx.array(chunk).astype(mx.bfloat16)
-        mel = get_logmel(samples, model.preprocessor_config)
+        mel = get_logmel(mx.array(chunk), model.preprocessor_config)  # float32 only
         result = model.generate(mel, decoding_config=config)[0]
         return _parakeet_segments(result.sentences)
 
@@ -144,8 +143,10 @@ PARAKEET_CHUNK_SECONDS = 120
 # How far back from a chunk's limit to look for a quiet place to end it.
 PARAKEET_CUT_SEARCH_SECONDS = 30
 PARAKEET_MIN_SPLIT_SECONDS = 20
-# Fewer words than this can lack punctuation legitimately.
+# Text this long with no sentence end at all, or this many words between two
+# sentence ends, means punctuation was lost.
 PARAKEET_MIN_PUNCTUATED_WORDS = 20
+PARAKEET_MAX_SENTENCE_WORDS = 60
 
 
 def _decode_in_chunks(
@@ -153,9 +154,9 @@ def _decode_in_chunks(
 ) -> list[dict]:
     """Decode `audio` in chunks that are cut where it is quietest.
 
-    Parakeet sometimes returns a whole chunk without punctuation or capitals,
-    and it did so only for chunks that start during speech (ADR 0009). Chunks
-    don't overlap, since a cut in a pause doesn't split a word.
+    Parakeet sometimes drops punctuation and capitals for a chunk, mostly when
+    it starts during speech (ADR 0009). Chunks don't overlap, since a cut in a
+    pause doesn't split a word.
     """
     limit = PARAKEET_CHUNK_SECONDS * SAMPLE_RATE
     search = PARAKEET_CUT_SEARCH_SECONDS * SAMPLE_RATE
@@ -200,9 +201,13 @@ def _decode_chunk(
 
 def _lacks_punctuation(segments: list[dict]) -> bool:
     text = " ".join(seg["text"] for seg in segments)
-    return len(
-        text.split()
-    ) >= PARAKEET_MIN_PUNCTUATED_WORDS and not re.search(r"[.?!]", text)
+    sentences = re.split(r"[.?!]", text)
+    limit = (
+        PARAKEET_MIN_PUNCTUATED_WORDS
+        if len(sentences) == 1
+        else PARAKEET_MAX_SENTENCE_WORDS
+    )
+    return max(len(sentence.split()) for sentence in sentences) >= limit
 
 
 def _quietest_point(audio: np.ndarray, start: int, end: int) -> int:
