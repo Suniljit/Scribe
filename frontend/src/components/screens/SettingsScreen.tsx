@@ -117,7 +117,8 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
                 Ask to record when a call starts
               </p>
               <p className="text-xs text-muted-foreground">
-                For the Teams, Slack and Zoom apps, while Scribe is open. Needs macOS 14.2 or later.
+                For the Teams, Slack and Zoom apps, while Scribe is open. Recording stops when the call ends. Needs macOS
+                14.2 or later.
               </p>
             </div>
             <Switch

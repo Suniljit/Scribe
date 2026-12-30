@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 # How long an app must hold the mic before it counts as a call, and be without
-# it before the call counts as over. The second covers device switches and
-# reconnects, which would otherwise prompt again mid-call.
+# audio before the call counts as over. The second covers device switches and
+# reconnects, which would otherwise end a recording mid-call.
 START_DELAY_SECONDS = 2.0
 END_DELAY_SECONDS = 10.0
 # Joining a call changes several properties at once, and the running state can
@@ -60,33 +60,39 @@ def match_app(bundle_id: str, path: str) -> CallApp | None:
     return None
 
 
-def apps_in_call(processes: Iterable[AudioProcess]) -> set[str]:
+def apps_in_call(
+    processes: Iterable[AudioProcess], already_in_call: Iterable[str] = ()
+) -> set[str]:
+    """Which apps look in a call. A call that has begun lasts while its app uses
+    any audio, because muting can release the mic."""
     processes = list(processes)
     with_input = {p.app for p in processes if p.input_running}
     with_output = {p.app for p in processes if p.output_running}
-    return {a.name for a in with_input if not a.needs_output or a in with_output}
+    beginning = {a.name for a in with_input if not a.needs_output or a in with_output}
+    using_audio = {a.name for a in with_input | with_output}
+    return beginning | (using_audio & set(already_in_call))
 
 
 class CallTracker:
     """Turns "which apps look in a call right now" into start and end events."""
 
     def __init__(self) -> None:
-        self._calls: set[str] = set()
+        self.calls: set[str] = set()
         # When each app's state began to differ from what was last reported.
         self._changing_since: dict[str, float] = {}
 
     def update(self, active: set[str], now: float) -> list[CallEvent]:
         events: list[CallEvent] = []
-        for app in active ^ self._calls:
+        for app in active ^ self.calls:
             if now - self._changing_since.setdefault(app, now) < self._delay(app):
                 continue
-            if app in self._calls:
-                self._calls.remove(app)
+            if app in self.calls:
+                self.calls.remove(app)
                 events.append(CallEvent("ended", app))
             else:
-                self._calls.add(app)
+                self.calls.add(app)
                 events.append(CallEvent("started", app))
-        changing = active ^ self._calls
+        changing = active ^ self.calls
         self._changing_since = {
             app: since for app, since in self._changing_since.items() if app in changing
         }
@@ -98,7 +104,7 @@ class CallTracker:
         return max(0.0, min(due)) if due else None
 
     def _delay(self, app: str) -> float:
-        return END_DELAY_SECONDS if app in self._calls else START_DELAY_SECONDS
+        return END_DELAY_SECONDS if app in self.calls else START_DELAY_SECONDS
 
 
 class _Address(ctypes.Structure):
@@ -307,7 +313,8 @@ async def watch_calls() -> AsyncGenerator[CallEvent, None]:
             changed.clear()
             # In a thread because CoreAudio can stall while devices change, and
             # this event loop also receives the audio being recorded.
-            active = apps_in_call(await asyncio.to_thread(source.snapshot))
+            processes = await asyncio.to_thread(source.snapshot)
+            active = apps_in_call(processes, tracker.calls)
             for event in tracker.update(active, time.monotonic()):
                 yield event
             try:

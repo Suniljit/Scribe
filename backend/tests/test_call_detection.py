@@ -58,6 +58,14 @@ def test_slack_needs_mic_and_output_from_any_of_its_processes():
     assert apps_in_call([mic, speaker]) == {"Slack"}
 
 
+def test_muting_does_not_end_a_call():
+    slack = _app("com.tinyspeck.slackmacgap")
+    muted = [AudioProcess(slack, False, True)]
+    assert apps_in_call(muted, {"Slack"}) == {"Slack"}
+    assert apps_in_call(muted, {TEAMS}) == set()
+    assert apps_in_call([AudioProcess(slack, False, False)], {"Slack"}) == set()
+
+
 def test_tracker_reports_a_call_once_it_lasts():
     tracker = CallTracker()
     assert tracker.update({TEAMS}, 0) == []

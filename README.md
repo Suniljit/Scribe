@@ -88,7 +88,7 @@ Stop `make web` with Ctrl+C. Run only one of the three at a time, because they
 share ports. `make` on its own lists every command.
 
 When a Teams, Slack or Zoom call starts, the app asks whether to record it
-(macOS 14.2+). Scribe must be running, but its window can be closed. Calls in a
+(macOS 14.2+), and stops that recording when the call ends. Scribe must be running, but its window can be closed. Calls in a
 browser tab aren't detected. Turn it off under Settings > Calls. See
 [ADR 0012](docs/adr/0012-call-detection.md).
 

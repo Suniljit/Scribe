@@ -62,6 +62,9 @@ const callPrompt = createCallPrompt({
     recordWhenReady = true;
     if (!mainWindow) createWindow();
   },
+  stopRecording() {
+    mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:stop-recording"));');
+  },
   showMainWindow() {
     if (mainWindow) mainWindow.show();
     else createWindow();

@@ -37,6 +37,7 @@ function App() {
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const stoppingRef = useRef(false);
   const elapsedTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [job, setJob] = useState<TranscriptJob | null>(null);
@@ -193,22 +194,10 @@ function App() {
     }
   };
 
-  // The call prompt (electron/src/call-prompt.js) sends this when the user picks Record.
-  useEffect(() => {
-    const onStartRequest = () => {
-      if (activeRecordingId === null) void handleStart();
-    };
-    window.addEventListener("scribe:start-recording", onStartRequest);
-    return () => window.removeEventListener("scribe:start-recording", onStartRequest);
-  });
-
-  // After the listener above: the first message tells the app this page is ready for that event.
-  useEffect(() => {
-    window.scribeNative?.setCallPromptState({ enabled: settings.callPrompt, recording: activeRecordingId !== null });
-  }, [settings.callPrompt, activeRecordingId]);
-
   const handleStop = async () => {
-    if (!activeRecordingId) return;
+    // The end of a call and the Stop button can both ask at about the same time.
+    if (!activeRecordingId || stoppingRef.current) return;
+    stoppingRef.current = true;
     try {
       if (browserCaptureRef.current) {
         await browserCaptureRef.current.stop();
@@ -230,11 +219,32 @@ function App() {
     } catch (e) {
       setError(String(e));
     } finally {
+      stoppingRef.current = false;
       if (elapsedTimer.current) clearInterval(elapsedTimer.current);
       setActiveRecordingId(null);
       await refreshRecordings();
     }
   };
+
+  // The call prompt (electron/src/call-prompt.js) sends these when the user picks
+  // Record, and when that call ends.
+  useEffect(() => {
+    const onStartRequest = () => {
+      if (activeRecordingId === null) void handleStart();
+    };
+    const onStopRequest = () => void handleStop();
+    window.addEventListener("scribe:start-recording", onStartRequest);
+    window.addEventListener("scribe:stop-recording", onStopRequest);
+    return () => {
+      window.removeEventListener("scribe:start-recording", onStartRequest);
+      window.removeEventListener("scribe:stop-recording", onStopRequest);
+    };
+  });
+
+  // After the listeners above: the first message tells the app this page is ready for those events.
+  useEffect(() => {
+    window.scribeNative?.setCallPromptState({ enabled: settings.callPrompt, recording: activeRecordingId !== null });
+  }, [settings.callPrompt, activeRecordingId]);
 
   const handleDelete = async (id: string) => {
     const recording = recordings.find((r) => r.id === id);

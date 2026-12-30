@@ -27,6 +27,10 @@ Slack out of detection.
 - Ask in a small floating window, not a macOS notification. Notifications need
   permission and can be hidden by a Focus mode, which is common during calls.
 - Never start recording without a click.
+- Stop a recording started from the prompt when its call ends, and say so.
+  Recordings started in the main window run until stopped by hand. A call lasts
+  while its app uses the microphone or plays audio, because muting can release
+  the microphone.
 
 ## Evidence
 Measured on an Apple Silicon Mac with macOS 27.3, one 60 s idle run per setup,
@@ -51,4 +55,4 @@ so those trigger a read of the running state.
 - Opening the Teams pre-join screen can trigger the prompt, because it already
   uses the microphone.
 - A new call that starts within 10 s of the last one in the same app doesn't
-  prompt again.
+  prompt again, and a recording continues into it.
