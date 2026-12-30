@@ -7,13 +7,14 @@ import tempfile
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from difflib import SequenceMatcher
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-from app import storage
+from app import library, storage, vocabulary
 from app.audio import load_audio
 from app.config import (
     AUX_DEVICE,
@@ -167,6 +168,20 @@ def _transcribe_parakeet(audio_path: str) -> list[dict]:
     return _mlx_executor.submit(_run_parakeet, audio_path).result()
 
 
+def _transcribe_whisper(model_name: str, audio: np.ndarray) -> dict:
+    model = _get_whisper_model(model_name)
+    terms = library.load_vocabulary()
+    model.options = replace(model.options, hotwords=", ".join(terms) or None)
+    result = model.transcribe(audio, batch_size=8, language="en")
+    return _respell(result, terms)
+
+
+def _respell(result: dict, terms: list[str]) -> dict:
+    for seg in result["segments"]:
+        seg["text"] = vocabulary.respell(seg["text"], terms)
+    return result
+
+
 def release_models() -> None:
     """Frees the transcription models' memory for a local summary. They load
     again the next time they're needed."""
@@ -215,6 +230,7 @@ def _get_parakeet_model():
 def _run_parakeet(audio_path: str) -> list[dict]:
     import mlx.core as mx
     from parakeet_mlx import (
+        Beam,
         DecodingConfig,
         SentenceConfig,
     )
@@ -224,13 +240,20 @@ def _run_parakeet(audio_path: str) -> list[dict]:
     # Segments normally end at punctuation; these also split at pauses, so
     # speech without punctuation doesn't become one long segment.
     config = DecodingConfig(sentence=SentenceConfig(silence_gap=0.8, max_duration=30.0))
+    terms = library.load_vocabulary()
+    if terms:
+        # Only beam search can favour words, and it's slower than the default.
+        config.decoding = Beam(
+            booster=vocabulary.booster(tuple(terms), tuple(model.vocabulary))
+        )
 
     def decode(chunk: np.ndarray) -> list[dict]:
         mel = get_logmel(mx.array(chunk), model.preprocessor_config)  # float32 only
         result = model.generate(mel, decoding_config=config)[0]
         return _parakeet_segments(result.sentences)
 
-    return _decode_in_chunks(load_audio(audio_path), decode)
+    segments = _decode_in_chunks(load_audio(audio_path), decode)
+    return _respell({"segments": segments}, terms)["segments"]
 
 
 # Chunked so memory stays flat on long meetings: 300 s chunks peak at 6.7 GB,
@@ -359,8 +382,7 @@ def _load_live_model() -> None:
 
 def _transcribe_clip(audio: np.ndarray) -> list[dict]:
     if TRANSCRIPTION_MODEL != PARAKEET:
-        model = _get_whisper_model(TRANSCRIPTION_MODEL)
-        return model.transcribe(audio, batch_size=8, language="en")["segments"]
+        return _transcribe_whisper(TRANSCRIPTION_MODEL, audio)["segments"]
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "clip.wav"
         sf.write(str(path), audio, SAMPLE_RATE, subtype="PCM_16")
@@ -658,8 +680,7 @@ def _run_single_track_pipeline(
         language = "en"
         result = {"segments": _transcribe_parakeet(audio_path)}
     else:
-        model = _get_whisper_model(model_name)
-        result = model.transcribe(audio, batch_size=8, language="en")
+        result = _transcribe_whisper(model_name, audio)
         language = result.get("language")
 
         _set_job(
