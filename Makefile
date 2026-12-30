@@ -6,6 +6,8 @@
 
 FRONTEND_DEPS := frontend/node_modules/.package-lock.json
 ELECTRON_DEPS := electron/node_modules/.package-lock.json
+# Electron itself, which its npm package downloads. It writes this file last.
+ELECTRON_APP := electron/node_modules/electron/path.txt
 FRONTEND_BUILD := frontend/dist/index.html
 # Folders are listed too, so that deleting a file also triggers a rebuild.
 FRONTEND_SOURCES := $(shell find frontend/src frontend/public) \
@@ -21,10 +23,10 @@ help: ## List the commands
 
 setup: install backend/.env ## First-time setup: install everything and create backend/.env
 
-app: tools $(FRONTEND_BUILD) $(ELECTRON_DEPS) ## Run the macOS app
+app: tools $(FRONTEND_BUILD) $(ELECTRON_APP) ## Run the macOS app
 	@sh scripts/run-together.sh "$(VITE) preview --port 5174 --strictPort" "$(ELECTRON)"
 
-app-dev: tools $(FRONTEND_DEPS) $(ELECTRON_DEPS) ## Run the macOS app, reloading as you edit the front end
+app-dev: tools $(FRONTEND_DEPS) $(ELECTRON_APP) ## Run the macOS app, reloading as you edit the front end
 	@sh scripts/run-together.sh "$(VITE)" "$(ELECTRON)"
 
 web: tools $(FRONTEND_DEPS) ## Run in the browser, reloading as you edit
@@ -32,7 +34,7 @@ web: tools $(FRONTEND_DEPS) ## Run in the browser, reloading as you edit
 		"cd backend && exec uv run uvicorn app.main:app --reload --port 8001" \
 		"$(VITE)"
 
-install: tools $(FRONTEND_DEPS) $(ELECTRON_DEPS) ## Install or update all dependencies
+install: tools $(FRONTEND_DEPS) $(ELECTRON_APP) ## Install or update all dependencies
 	cd backend && uv sync
 
 build: tools $(FRONTEND_BUILD) ## Build the front end
@@ -58,6 +60,13 @@ backend/.env:
 # `npm ci` keeps package-lock.json untouched, unlike `npm install`.
 %/node_modules/.package-lock.json: %/package.json %/package-lock.json
 	cd $* && npm ci
+	@touch $@
+
+# npm 12 and later skip this download, and a failed one can still exit without an error.
+$(ELECTRON_APP): $(ELECTRON_DEPS)
+	@test -f $@ || rm -rf electron/node_modules/electron/dist
+	node electron/node_modules/electron/install.js
+	@test -f $@ || { echo "Electron did not finish installing. Run the command again." >&2; exit 1; }
 	@touch $@
 
 $(FRONTEND_BUILD): $(FRONTEND_DEPS) $(FRONTEND_SOURCES)

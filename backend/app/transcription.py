@@ -126,7 +126,7 @@ def release_models() -> None:
 
 def _release_parakeet() -> None:
     global _parakeet_model
-    import mlx.core as mx  # ty: ignore[unresolved-import]
+    import mlx.core as mx
 
     _parakeet_model = None
     gc.collect()
@@ -144,7 +144,7 @@ def _summarize(recording_id: str) -> None:
 def _get_parakeet_model():
     global _parakeet_model
     # Only installed on Apple Silicon (see pyproject.toml).
-    from parakeet_mlx import from_pretrained  # ty: ignore[unresolved-import]
+    from parakeet_mlx import from_pretrained
 
     if _parakeet_model is None:
         _parakeet_model = from_pretrained(PARAKEET_REPO)
@@ -152,13 +152,13 @@ def _get_parakeet_model():
 
 
 def _run_parakeet(audio_path: str) -> list[dict]:
-    import mlx.core as mx  # ty: ignore[unresolved-import]
+    import mlx.core as mx
     import whisperx
-    from parakeet_mlx import (  # ty: ignore[unresolved-import]
+    from parakeet_mlx import (
         DecodingConfig,
         SentenceConfig,
     )
-    from parakeet_mlx.audio import get_logmel  # ty: ignore[unresolved-import]
+    from parakeet_mlx.audio import get_logmel
 
     model = _get_parakeet_model()
     # Segments normally end at punctuation; these also split at pauses, so
