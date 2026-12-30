@@ -110,6 +110,9 @@ To correct a transcript, double-click a line to edit its words, or click the
 speaker's name on a line to move it to someone else. An existing summary is then
 marked out of date. Transcribing again discards the corrections.
 
+To transcribe a meeting recorded elsewhere, click **Import File** and pick an audio
+or video file. Scribe keeps only the sound, not the file itself.
+
 When a Teams, Slack or Zoom call starts, the app asks whether to record it
 (macOS 14.2+), and stops that recording when the call ends. Scribe must be running, but its window can be closed. Calls in a
 browser tab aren't detected. Turn it off under Settings > Calls. See

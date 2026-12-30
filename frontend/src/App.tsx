@@ -3,6 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { AppNotices } from "@/components/layout/AppNotices";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
+import { Spinner } from "@/components/common";
 import { RecordingBanner } from "@/components/layout/RecordingBanner";
 import { SkippedSummaryNotice } from "@/components/layout/SkippedSummaryNotice";
 import { NewRecordingModal } from "@/components/NewRecordingModal";
@@ -45,6 +46,7 @@ function App() {
   const [recordingPausedAt, setRecordingPausedAt] = useState<number | null>(null);
   const [levels, setLevels] = useState<TrackLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [importingName, setImportingName] = useState<string | null>(null);
   const stoppingRef = useRef(false);
   // Recordings this page can no longer send audio to. The backend finishes them.
   const lostRecordingsRef = useRef(new Set<string>());
@@ -275,6 +277,21 @@ function App() {
     setLevels(null);
     setError("Recording stopped because Scribe's background process went away. The audio so far is safe and will be restored shortly.");
     refreshRecordings().catch(() => {});
+  };
+
+  const handleImport = async (file: File) => {
+    setError(null);
+    setImportingName(file.name);
+    try {
+      const meta = await api.importFile(file);
+      await refreshRecordings();
+      openMeeting(meta.id);
+      setTab("transcript");
+    } catch (e) {
+      setError(`Couldn't import ${file.name}. ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setImportingName(null);
+    }
   };
 
   const handleStop = async () => {
@@ -612,6 +629,8 @@ function App() {
           onProject={goProject}
           onSettings={goSettings}
           onNewRecording={() => setNewRecordingOpen(true)}
+          onImport={(file) => void handleImport(file)}
+          importing={importingName !== null}
           onNewProject={() => {
             setProjectDialogDraft(null);
             setProjectDialogOpen(true);
@@ -634,6 +653,12 @@ function App() {
           />
         )}
         <AppNotices />
+        {importingName !== null && (
+          <div role="status" className="flex items-center gap-3 border-b border-hairline bg-brand-soft px-4 py-2 text-sm">
+            <Spinner />
+            <span className="truncate">Importing {importingName}…</span>
+          </div>
+        )}
         {skippedMeeting && (
           <SkippedSummaryNotice
             meetingName={skippedMeeting.name}

@@ -87,7 +87,8 @@ def delete_expired(now: datetime | None = None) -> list[str]:
         if (
             meta.audio_path is None
             or meta.status != RecordingStatus.STOPPED
-            or datetime.fromisoformat(meta.created_at) > cutoff
+            # An old file just imported hasn't been kept for long yet.
+            or datetime.fromisoformat(meta.imported_at or meta.created_at) > cutoff
             # Without a transcript, the audio is all there is of the meeting.
             or transcription.get_job(meta.id).status != TranscriptionStatus.DONE
             or transcription.get_result(meta.id) is None
