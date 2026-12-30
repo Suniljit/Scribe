@@ -28,8 +28,11 @@ scored.
 | Time | 644 s | 622 s | 23 s |
 
 NVIDIA's Nemotron 3 Diarization also needs no token. Its higher error rate is missed
-speech, mostly pauses inside turns. It is to be tried on finished transcripts before
-any switch.
+speech, mostly pauses inside turns. That didn't show in Parakeet transcripts of 5
+minutes from each meeting: 97.8% of transcript time got the right speaker with
+Nemotron and 96.2% with community-1, and no segment went without one. Switching is
+left for a separate change, because the package that runs it (`mlx-audio`) needs a
+newer `huggingface-hub` than `whisperx` allows.
 
 ## Consequences
 - Cloning the repository and the packaged app each grow by 33 MB.

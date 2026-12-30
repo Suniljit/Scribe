@@ -15,16 +15,18 @@ GitHub whether a newer version is out, and sends nothing about you.
 
 ## Prerequisites
 
+To run Scribe from this repo. The [packaged app](#packaging-the-macos-app) needs
+no other installs.
+
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
-- [`ffmpeg`](https://ffmpeg.org/), used to read audio for transcription (`brew install ffmpeg`)
-- Nothing else for the models. The one that tells speakers apart after a recording
+- No account for the models. The one that tells speakers apart after a recording
   comes with Scribe ([ADR 0015](docs/adr/0015-bundled-speaker-model.md)). These are
-  downloaded when first used, without an account:
+  downloaded when first used:
 
   | Model | Parameters | Disk size |
   | --- | --- | --- |
-  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | ~0.6B | ~1.2 GB |
+  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | ~0.6B | ~2.5 GB |
   | Whisper `large-v3-turbo` (default on other machines) | ~0.8B | ~1.6 GB |
   | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3) | ~1.55B | ~3.1 GB |
   | [`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (speaker labels while recording) | ~6.6M | ~27 MB |
@@ -50,8 +52,9 @@ GitHub whether a newer version is out, and sends nothing about you.
     [BlackHole](https://github.com/ExistentialAudio/BlackHole) or a similar
     loopback driver installed and routed via a Multi-Output Device.
 
-- **Summaries** (optional): install [Ollama](https://ollama.com/download), then
-  download the model under Settings > Summaries (about 7 GB). Scribe starts
+- **Summaries** (optional): download the model under Settings > Summaries (about
+  7 GB). On a Mac without [Ollama](https://ollama.com/download), Scribe downloads
+  that too, for its own use. On other systems, install it first. Scribe starts
   Ollama for each summary and stops it afterwards. You can instead use OpenAI,
   Anthropic or OpenRouter with your own API key, in which case the cleaned-up
   transcript and your notes are sent to that provider. See
@@ -100,8 +103,9 @@ make package
 ```
 
 This writes a `.dmg` to `electron/dist/`. Open it and drag Scribe to
-Applications. The app still needs `uv` and `ffmpeg` on the Mac. The first launch
-downloads the Python packages, which can take several minutes.
+Applications. It needs an Apple Silicon Mac with macOS 15 or later, and nothing
+else installed. The first launch downloads Python and its packages (about 400 MB),
+which can take several minutes.
 
 The packaged app keeps its recordings, transcripts and settings in
 `~/Library/Application Support/Scribe`, separate from `backend/data/`. To move to
@@ -136,7 +140,7 @@ every lint, type check and test yourself, use `make check`.
 ## Notes
 
 - The first transcription downloads the speech model weights
-  (over 1 GB) — this can take a while depending on your connection.
+  (over 2.5 GB) — this can take a while depending on your connection.
 - On Apple Silicon, transcription defaults to Parakeet (English only) on the
   GPU. Other machines default to Whisper large-v3-turbo on the CPU. Pick
   Whisper large-v3 in Settings, or set `TRANSCRIBE_MODEL` in `backend/.env`

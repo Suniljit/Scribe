@@ -31,6 +31,10 @@ a 32K context.
 - **Runtime:** Ollama. It runs on the Mac's GPU, enforces a JSON schema and
   downloads models. It is a separate process, so stopping it returns all of the
   memory, which an in-process runtime can't promise.
+- **Installing it:** if the Mac has no Ollama, downloading the model in Settings
+  first downloads a pinned Ollama (about 200 MB, checked against its SHA-256) into
+  Scribe's data folder. An Ollama the user installed is used instead when there is
+  one. It isn't in the `.dmg`, since summaries are optional.
 - **Lifetime:** Scribe starts `ollama serve` for a summary and stops it after.
   If the user already runs Ollama, Scribe leaves it running and unloads only a
   model that wasn't loaded before.
@@ -67,7 +71,7 @@ a 32K context.
   made in parts and then merged.
 
 ## Consequences
-- Users install Ollama once and download about 7 GB.
+- Users download about 7 GB once.
 - Transcribers already drop some fillers, so real savings may be below 23%.
 - Small talk stays in, since rules can't tell it from content. The prompt asks
   the model to ignore it.

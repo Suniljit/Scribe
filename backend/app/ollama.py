@@ -2,10 +2,13 @@
 server holds memory between summaries (ADR 0011)."""
 
 import atexit
+import hashlib
 import json
 import os
 import shutil
 import subprocess
+import sys
+import tarfile
 import threading
 import time
 from collections.abc import Iterator
@@ -15,7 +18,7 @@ from typing import Any
 
 import httpx
 
-from app.config import OLLAMA_URL
+from app.config import DATA_DIR, OLLAMA_URL
 from app.errors import LLMError
 
 _START_TIMEOUT_SECONDS = 30
@@ -27,6 +30,14 @@ _INSTALL_PATHS = (
     str(Path.home() / "Applications/Ollama.app/Contents/Resources/ollama"),
 )
 
+# What Scribe installs for itself when the Mac has no Ollama. Raising the version
+# doesn't update copies that are already installed.
+_RELEASE_URL = (
+    "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-darwin.tgz"
+)
+_RELEASE_SHA256 = "9398294c675959cbe0e01aa87682dc01efd36a38d307eaa7ce1ba4bae040ab3c"
+_OWN_DIR = DATA_DIR / "ollama"
+
 _lock = threading.Lock()
 _users = 0
 _process: subprocess.Popen | None = None
@@ -34,7 +45,12 @@ _process: subprocess.Popen | None = None
 
 def find_binary() -> str | None:
     found = shutil.which("ollama")
-    return found or next((p for p in _INSTALL_PATHS if os.access(p, os.X_OK)), None)
+    paths = (*_INSTALL_PATHS, str(_OWN_DIR / "ollama"))
+    return found or next((p for p in paths if os.access(p, os.X_OK)), None)
+
+
+def can_install() -> bool:
+    return sys.platform == "darwin"
 
 
 def is_up() -> bool:
@@ -77,7 +93,7 @@ def _start() -> None:
     global _process
     binary = find_binary()
     if binary is None:
-        raise LLMError("Ollama isn't installed. Get it from ollama.com, then try again.")
+        raise LLMError("Ollama isn't installed yet. See Settings.")
     _process = subprocess.Popen(
         [binary, "serve"],
         env={**os.environ, "OLLAMA_HOST": OLLAMA_URL},
@@ -90,7 +106,7 @@ def _start() -> None:
             return
         time.sleep(0.2)
     _stop()
-    raise LLMError("Ollama didn't start. Open the Ollama app, then try again.")
+    raise LLMError("Ollama didn't start. Try again.")
 
 
 def _stop() -> None:
@@ -160,6 +176,7 @@ def status(model: str) -> dict[str, Any]:
         ready = False
     return {
         "installed": installed,
+        "can_install": can_install(),
         "model_ready": ready,
         "download": download,
     }
@@ -170,20 +187,62 @@ def start_download(model: str) -> None:
     with _download_lock:
         if _download and _download["active"]:
             return
-        _download = {"active": True, "percent": 0, "error": None}
+        _download = {"active": True, "step": "model", "percent": 0, "error": None}
     threading.Thread(target=_run_download, args=(model,), daemon=True).start()
 
 
 def _run_download(model: str) -> None:
     error = None
     try:
+        if find_binary() is None and not is_up() and can_install():
+            _install()
         with session(model):
             error = _pull(model)
     except LLMError as exc:
         error = str(exc)
     except (httpx.HTTPError, ValueError):
         error = "The download stopped. Try again to continue where it left off."
+    except (OSError, tarfile.TarError) as exc:
+        error = f"Couldn't install Ollama: {exc}"
     _update_download(active=False, error=error)
+
+
+def _install() -> None:
+    """Downloads Ollama into Scribe's data folder. It only appears there once
+    it's complete, so quitting partway can't leave a broken copy."""
+    _update_download(step="ollama")
+    partial = _OWN_DIR.with_suffix(".partial")
+    shutil.rmtree(partial, ignore_errors=True)
+    partial.mkdir(parents=True)
+    try:
+        archive = partial / "ollama.tgz"
+        _fetch_release(archive)
+        unpacked = partial / "unpacked"
+        with tarfile.open(archive) as tar:
+            tar.extractall(unpacked, filter="data")
+        shutil.rmtree(_OWN_DIR, ignore_errors=True)
+        unpacked.rename(_OWN_DIR)
+    finally:
+        shutil.rmtree(partial, ignore_errors=True)
+    _update_download(step="model", percent=0)
+
+
+def _fetch_release(archive: Path) -> None:
+    digest = hashlib.sha256()
+    with (
+        httpx.stream(
+            "GET", _RELEASE_URL, timeout=60, follow_redirects=True
+        ) as response,
+        archive.open("wb") as file,
+    ):
+        response.raise_for_status()
+        total = int(response.headers["content-length"])
+        for chunk in response.iter_bytes(1024 * 1024):
+            file.write(chunk)
+            digest.update(chunk)
+            _update_download(percent=int(100 * file.tell() / total))
+    if digest.hexdigest() != _RELEASE_SHA256:
+        raise LLMError("The Ollama download was damaged. Try again.")
 
 
 def _pull(model: str) -> str | None:
