@@ -19,7 +19,6 @@ interface Props {
   meetings: RecordingMeta[];
   jobs: Record<string, TranscriptJob>;
   summaryJobs: Record<string, SummaryJob>;
-  query: string;
   projects: Project[];
   onOpenMeeting: (id: string) => void;
   onRename: (id: string, name: string) => void;
@@ -34,7 +33,6 @@ export function MeetingListScreen({
   meetings,
   jobs,
   summaryJobs,
-  query,
   projects,
   onOpenMeeting,
   onRename,
@@ -44,8 +42,6 @@ export function MeetingListScreen({
 }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
-
-  const filtered = meetings.filter((m) => m.name.toLowerCase().includes(query.toLowerCase()));
 
   return (
     <div className="flex flex-col gap-3">
@@ -63,11 +59,9 @@ export function MeetingListScreen({
 
       {meetings.length === 0 ? (
         <EmptyState title="No meetings here yet" description="Record a meeting or move one in from another list." />
-      ) : filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No meetings match “{query}”.</p>
       ) : (
         <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">
-          {filtered.map((m) => {
+          {meetings.map((m) => {
             const state = deriveMeetingState(m, jobs[m.id], summaryJobs[m.id]);
             return (
               <div

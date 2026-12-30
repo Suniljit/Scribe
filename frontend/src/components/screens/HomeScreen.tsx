@@ -6,7 +6,6 @@ import type { Project } from "@/lib/projects";
 
 interface Props {
   projects: Project[];
-  query: string;
   meetingCount: (projectId: string) => number;
   unassignedCount: number;
   onOpenProject: (id: string) => void;
@@ -14,9 +13,7 @@ interface Props {
   onNewProject: () => void;
 }
 
-export function HomeScreen({ projects, query, meetingCount, unassignedCount, onOpenProject, onOpenUnassigned, onNewProject }: Props) {
-  const filtered = projects.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
-
+export function HomeScreen({ projects, meetingCount, unassignedCount, onOpenProject, onOpenUnassigned, onNewProject }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -32,11 +29,9 @@ export function HomeScreen({ projects, query, meetingCount, unassignedCount, onO
           title="No projects yet"
           description="Use New Recording to capture a meeting, or New Project to start organizing your work."
         />
-      ) : filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No projects match “{query}”.</p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          {filtered.map((p) => (
+          {projects.map((p) => (
             <button
               key={p.id}
               onClick={() => onOpenProject(p.id)}

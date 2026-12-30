@@ -180,7 +180,8 @@ export function SummarySettingsCard() {
                 Summarize automatically
               </p>
               <p className="text-xs text-muted-foreground">
-                As soon as a transcript is ready. On this computer, only when enough memory is free.
+                As soon as a transcript is ready, with labels like Speaker 1 for anyone not named yet. Turn off to name
+                speakers first, when you click Generate summary. On this computer, only when enough memory is free.
               </p>
             </div>
             <Switch
