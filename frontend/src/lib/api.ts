@@ -88,6 +88,30 @@ export interface Todo {
   position: number | null;
 }
 
+export interface SearchTextPart {
+  text: string;
+  match: boolean;
+}
+
+export interface SearchMatch {
+  source: "transcript" | "summary" | "notes";
+  parts: SearchTextPart[];
+  /** Of a summary match. */
+  section: string | null;
+  /** Of a transcript match. `line` is its position in the transcript. */
+  speaker: string | null;
+  line: number | null;
+  start: number | null;
+}
+
+export interface MeetingMatches {
+  recording_id: string;
+  name: SearchTextPart[];
+  matches: SearchMatch[];
+  /** Can be more than were sent. */
+  total: number;
+}
+
 /** Where a key comes from: Settings, or an environment variable. */
 export type KeySource = "saved" | "environment";
 
@@ -156,6 +180,9 @@ export const api = {
   listDevices: () => request<AudioDevice[]>("/api/devices"),
 
   listRecordings: () => request<RecordingMeta[]>("/api/recordings"),
+
+  search: (query: string, signal: AbortSignal) =>
+    request<MeetingMatches[]>(`/api/search?q=${encodeURIComponent(query)}`, { signal }),
 
   startRecording: (micDeviceIndex: number, speakerDeviceIndex: number | null, liveTranscription: boolean, name?: string) =>
     request<RecordingMeta>("/api/recordings/start", {
