@@ -185,6 +185,10 @@ class SummaryResult(BaseModel):
     created_at: str
     # Of the transcript and the user's notes.
     source_fingerprint: str
+    # Of the transcript alone, and who spoke each of its lines at the time. They
+    # show which speakers were renamed since. Older summaries have neither.
+    transcript_fingerprint: str | None = None
+    source_speakers: list[str | None] = []
     # Share of the transcript's text that cleaning removed, 0 to 1.
     trimmed: float
     # A name for the meeting, or "" if the model gave none that's usable.

@@ -206,7 +206,7 @@ def test_changing_the_source_marks_the_summary_outdated(client, change):
     if change == "notes":
         storage.save_note(ID, "One more thing")
     else:
-        transcription.rename_speaker(ID, "Speaker 1", "Priya")
+        write_transcript("Shall we launch in May?", "Yes, I'll email partners.")
 
     assert client.get(URL).json()["outdated"] is True
 

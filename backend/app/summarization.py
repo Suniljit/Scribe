@@ -26,6 +26,7 @@ from app.models import (
     SummaryTodo,
     TranscriptResult,
 )
+from app.speaker_names import find_renames, rename_in_summary
 from app.summary_settings import SummarySettings, load_settings
 from app.summary_templates import (
     TITLE_GUIDANCE,
@@ -72,16 +73,26 @@ def _fingerprint(transcript: TranscriptResult, note: str) -> str:
 
 
 def get_summary(recording_id: str) -> SummaryResult | None:
+    """The file keeps the names the model wrote. Speakers renamed since then get
+    their current names here, so read summaries through this function."""
     path = _path(recording_id)
     if not path.exists():
         return None
     summary = SummaryResult.model_validate_json(path.read_text(encoding="utf-8"))
     transcript = get_result(recording_id)
-    summary.outdated = (
-        transcript is not None
-        and _fingerprint(transcript, storage.load_note(recording_id))
-        != summary.source_fingerprint
-    )
+    if transcript is None:
+        return summary
+    note = storage.load_note(recording_id)
+    before = _source_speakers(summary, transcript, note)
+    renames = find_renames(before, transcript.segments)
+    original = _with_speakers(transcript, before) if renames else transcript
+    summary.outdated = _fingerprint(original, note) != summary.source_fingerprint
+    # Typed notes may have changed, but the names only fit the same transcript.
+    if renames and (
+        not summary.outdated
+        or _fingerprint(original, "") == summary.transcript_fingerprint
+    ):
+        rename_in_summary(summary, renames)
     return summary
 
 
@@ -96,6 +107,32 @@ def get_overview(recording_id: str) -> str | None:
     if summary is None:
         return None
     return next((s.text for s in summary.sections if s.text), None)
+
+
+def _source_speakers(
+    summary: SummaryResult, transcript: TranscriptResult, note: str
+) -> list[str | None]:
+    if summary.transcript_fingerprint is not None:
+        return summary.source_speakers
+    # Summaries from before speakers were stored: either nothing changed since,
+    # or guess that nobody had been renamed yet. The caller checks the guess.
+    if _fingerprint(transcript, note) == summary.source_fingerprint:
+        return [s.speaker for s in transcript.segments]
+    labels: dict[str, str] = {}
+    for segment in transcript.segments:
+        if segment.speaker:
+            labels.setdefault(segment.speaker, f"Speaker {len(labels) + 1}")
+    return [labels.get(s.speaker or "") for s in transcript.segments]
+
+
+def _with_speakers(
+    transcript: TranscriptResult, speakers: list[str | None]
+) -> TranscriptResult:
+    segments = [
+        segment.model_copy(update={"speaker": speaker})
+        for segment, speaker in zip(transcript.segments, speakers, strict=True)
+    ]
+    return transcript.model_copy(update={"segments": segments})
 
 
 def list_jobs() -> dict[str, SummaryJob]:
@@ -265,6 +302,8 @@ def summarize(
         model=model,
         created_at=_now(),
         source_fingerprint=_fingerprint(transcript, note),
+        transcript_fingerprint=_fingerprint(transcript, ""),
+        source_speakers=[s.speaker for s in transcript.segments],
         trimmed=max(0.0, 1 - len(text) / len(raw_transcript(transcript.segments))),
         title=_title(answer),
         sections=_sections(template, answer, source),
