@@ -68,6 +68,9 @@ export function TranscriptView({
   }
 
   if (!result) {
+    if (!recording.audio_path) {
+      return <p className="text-sm text-muted-foreground">There is no audio to transcribe.</p>;
+    }
     return (
       <div className="flex flex-col items-start gap-3">
         <Button onClick={onTranscribe} disabled={isBusy}>
@@ -105,9 +108,11 @@ export function TranscriptView({
               { label: "Web subtitles (.vtt)", hint: "For video on web pages", filename: `${recording.name}.vtt`, load: () => api.exportTranscript(recording.id, "vtt") },
             ]}
           />
-          <Button variant="outline" size="sm" onClick={retranscribe} disabled={isBusy}>
-            {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
-          </Button>
+          {recording.audio_path && (
+            <Button variant="outline" size="sm" onClick={retranscribe} disabled={isBusy}>
+              {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
+            </Button>
+          )}
         </div>
         <div ref={linesRef} className="flex flex-col gap-2">
           {result.segments.map((seg, i) => {

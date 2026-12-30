@@ -7,10 +7,11 @@ import type { LiveTranscript } from "@/lib/api";
 
 interface Props {
   live: LiveTranscript | null;
+  paused: boolean;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
 }
 
-export function LiveTranscriptView({ live, onRenameSpeaker }: Props) {
+export function LiveTranscriptView({ live, paused, onRenameSpeaker }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const count = live?.segments.length ?? 0;
@@ -23,19 +24,21 @@ export function LiveTranscriptView({ live, onRenameSpeaker }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2.5">
-        {live?.status !== "failed" && <Spinner />}
+        {live?.status !== "failed" && !paused && <Spinner />}
         <span className="text-sm font-semibold">Live transcript</span>
         <span className="text-xs text-muted-foreground">
           {live?.status === "failed"
             ? "Stopped"
-            : live?.status === "listening"
+            : paused
+              ? "Paused"
+              : live?.status === "listening"
               ? "Listening…"
               : "Loading the transcription model…"}
         </span>
       </div>
       {live?.status === "failed" && (
         <p className="text-sm text-destructive">
-          Live transcription stopped, but the recording is still running. The meeting will be transcribed when you stop
+          Live transcription stopped, but the recording hasn't. The meeting will be transcribed when you stop
           it. ({live.error})
         </p>
       )}
@@ -65,7 +68,8 @@ export function LiveTranscriptView({ live, onRenameSpeaker }: Props) {
           ))}
         </div>
       ) : (
-        live?.status === "listening" && (
+        live?.status === "listening" &&
+        !paused && (
           <p className="text-sm text-muted-foreground">Text appears here a few seconds after someone speaks.</p>
         )
       )}

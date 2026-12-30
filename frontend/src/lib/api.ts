@@ -29,8 +29,14 @@ export interface RecordingMeta {
   /** Ended without being stopped, so the end may be missing. */
   interrupted: boolean;
   live_transcription: boolean;
+  /** When the recording in progress was paused, or `null` while it is running. */
+  paused_at: string | null;
+  /** The length of its earlier pauses. */
+  paused_seconds: number;
   /** Moments the user flagged, in seconds from the start of the audio. */
   marks: number[];
+  /** When the audio was deleted to save space. The rest of the meeting is kept. */
+  audio_deleted_at: string | null;
 }
 
 export interface RecordingListItem extends RecordingMeta {
@@ -283,6 +289,9 @@ export const api = {
       body: JSON.stringify({ capture_source: "browser-push", live_transcription: liveTranscription, name }),
     }),
 
+  pauseRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/pause`, { method: "POST" }),
+  resumeRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/resume`, { method: "POST" }),
+
   stopRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/stop`, { method: "POST" }),
 
   setTrackStartOffset: (id: string, offsetMs: number) =>
@@ -293,6 +302,8 @@ export const api = {
 
   deleteRecording: (id: string) =>
     request<{ deleted: string }>(`/api/recordings/${id}`, { method: "DELETE" }),
+
+  deleteAudio: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/audio`, { method: "DELETE" }),
 
   renameRecording: (id: string, name: string) =>
     request<RecordingMeta>(`/api/recordings/${id}`, {
