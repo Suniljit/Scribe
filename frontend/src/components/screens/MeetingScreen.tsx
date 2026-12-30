@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
@@ -36,6 +36,8 @@ interface Props {
   breadcrumb: string;
   onBreadcrumbClick: () => void;
   onOpenChat: () => void;
+  notesOpen: boolean;
+  onToggleNotes: () => void;
 }
 
 export function MeetingScreen({
@@ -56,6 +58,8 @@ export function MeetingScreen({
   breadcrumb,
   onBreadcrumbClick,
   onOpenChat,
+  notesOpen,
+  onToggleNotes,
 }: Props) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftName, setDraftName] = useState(recording.name);
@@ -106,6 +110,11 @@ export function MeetingScreen({
             })}
           </p>
         </div>
+
+        <Button variant={notesOpen ? "secondary" : "outline"} size="sm" aria-pressed={notesOpen} onClick={onToggleNotes}>
+          <NotebookPen className="size-4" />
+          My notes
+        </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>Move to project</DropdownMenuTrigger>
