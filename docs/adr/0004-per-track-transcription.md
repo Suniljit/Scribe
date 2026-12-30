@@ -90,3 +90,10 @@ CPU/RAM tradeoffs, which still apply per-track.
   (`mic:SPEAKER_00`) rather than bare pyannote labels; no frontend change is
   required since the transcript view already colors by hashing an arbitrary
   speaker string.
+
+  **Update:** the namespaced labels are now internal to the pipeline. Saved
+  and displayed transcripts use "Speaker 1", "Speaker 2", ... in one sequence
+  across both tracks, ordered by first appearance, so the UI and .vtt export
+  don't reveal which track a voice came from. Voices are not matched across
+  tracks: someone heard on both gets two numbers, and renaming both to the
+  same name merges them.

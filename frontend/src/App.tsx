@@ -6,6 +6,7 @@ import { RecordingBanner } from "@/components/layout/RecordingBanner";
 import { NewRecordingModal } from "@/components/NewRecordingModal";
 import { ProjectDialog, type ProjectDraft } from "@/components/ProjectDialog";
 import { ChatPanel } from "@/components/ChatPanel";
+import { ManualNotesPanel } from "@/components/ManualNotesPanel";
 import { HomeScreen } from "@/components/screens/HomeScreen";
 import { MeetingListScreen } from "@/components/screens/MeetingListScreen";
 import { MeetingScreen } from "@/components/screens/MeetingScreen";
@@ -14,6 +15,7 @@ import { api } from "@/lib/api";
 import { useProjects } from "@/lib/projects";
 import { useNotes } from "@/lib/notes";
 import { TRANSCRIPTION_OPTIONS, useSettings } from "@/lib/settings";
+import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
@@ -49,6 +51,7 @@ function App() {
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
   const [projectDialogDraft, setProjectDialogDraft] = useState<ProjectDraft | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(true);
   const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>({});
   const [summarizingIds, setSummarizingIds] = useState<Set<string>>(new Set());
 
@@ -114,6 +117,7 @@ function App() {
   const handleStart = async () => {
     setError(null);
     setSpeakerCaptureNote(null);
+    setNotesOpen(true);
 
     if (captureMode === "coreaudio-manual") {
       if (micIndex === null) return;
@@ -184,6 +188,7 @@ function App() {
     setError(null);
     try {
       await api.deleteRecording(id);
+      discardManualNote(id);
       if (id === selectedMeetingId) goToList();
       await refreshRecordings();
     } catch (e) {
@@ -392,6 +397,8 @@ function App() {
               breadcrumb={assignments[selectedRecording.id] ? (projects.find((p) => p.id === assignments[selectedRecording.id])?.name ?? "Project") : "Unassigned"}
               onBreadcrumbClick={goToList}
               onOpenChat={() => setChatOpen(true)}
+              notesOpen={notesOpen}
+              onToggleNotes={() => setNotesOpen((v) => !v)}
             />
           )}
 
@@ -437,6 +444,15 @@ function App() {
           </>
         )}
       </div>
+
+      {screen === "meeting" && selectedRecording && notesOpen && (
+        <ManualNotesPanel
+          key={selectedRecording.id}
+          recordingId={selectedRecording.id}
+          autoFocus={selectedRecording.status === "recording"}
+          onClose={() => setNotesOpen(false)}
+        />
+      )}
 
       <NewRecordingModal
         open={newRecordingOpen}
