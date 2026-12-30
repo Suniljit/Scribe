@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Pause, Play } from "lucide-react";
 import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
+import { DownloadMenu } from "@/components/DownloadMenu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { api } from "@/lib/api";
 import { formatTime } from "@/lib/utils";
@@ -130,11 +131,16 @@ export function TranscriptView({
       )}
       <div className="flex flex-col gap-2 px-2">
         <div className="-mx-2 mb-1 flex gap-2">
-          <a href={api.transcriptVttUrl(recording.id)} download={`${recording.name}.vtt`}>
-            <Button variant="outline" size="sm">
-              Download .vtt
-            </Button>
-          </a>
+          <DownloadMenu
+            size="sm"
+            options={[
+              { label: "Plain text (.txt)", hint: "Every word, with times", recommended: true, filename: `${recording.name} - transcript.txt`, load: () => api.exportTranscript(recording.id, "txt") },
+              { label: "Clean text for AI (.txt)", hint: "Shorter, to paste into ChatGPT or similar", filename: `${recording.name} - clean transcript.txt`, load: () => api.exportTranscript(recording.id, "clean") },
+              { label: "Word (.docx)", hint: "For sharing and editing", filename: `${recording.name} - transcript.docx`, load: () => api.exportTranscript(recording.id, "docx") },
+              { label: "Subtitles (.srt)", hint: "For most video players and editors", filename: `${recording.name}.srt`, load: () => api.exportTranscript(recording.id, "srt") },
+              { label: "Web subtitles (.vtt)", hint: "For video on web pages", filename: `${recording.name}.vtt`, load: () => api.exportTranscript(recording.id, "vtt") },
+            ]}
+          />
           <Button variant="outline" size="sm" onClick={onTranscribe} disabled={isBusy}>
             {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
           </Button>

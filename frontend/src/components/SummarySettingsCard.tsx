@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { SecretField } from "@/components/SecretField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -102,7 +103,6 @@ function ProviderFields({
   const { provider } = settings;
   const info = settings.providers[provider];
   const [model, setModel] = useState(info.model);
-  const [key, setKey] = useState("");
 
   const saveModel = () => {
     const next = model.trim();
@@ -131,47 +131,15 @@ function ProviderFields({
         </div>
       ) : (
         <>
-          <form
-            className="flex items-center justify-between gap-4 py-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onSave({ target: provider, api_key: key });
-              setKey("");
-            }}
-          >
-            <label htmlFor="summary-api-key" className="text-sm">
-              API key
-            </label>
-            {info.has_key ? (
-              <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                Saved
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onSave({ target: provider, api_key: "" })}
-                >
-                  Remove
-                </Button>
-              </span>
-            ) : (
-              <span className="flex w-56 items-center gap-2">
-                <Input
-                  id="summary-api-key"
-                  type="password"
-                  autoComplete="off"
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                />
-                <Button type="submit" size="sm" disabled={!key.trim()}>
-                  Save
-                </Button>
-              </span>
-            )}
-          </form>
+          <SecretField
+            id="summary-api-key"
+            label="API key"
+            source={info.key_source}
+            onSave={(api_key) => onSave({ target: provider, api_key })}
+          />
           <p className="pb-2 text-xs text-muted-foreground">
-            The cleaned-up transcript and your notes are sent to {PROVIDERS[provider]}, which charges your account. The
-            key is kept in a file on this computer that only your user account can read.
+            The cleaned-up transcript and your notes are sent to {PROVIDERS[provider]}, which charges your account. A key
+            saved here is kept in a file on this computer that only your user account can read.
           </p>
         </>
       )}

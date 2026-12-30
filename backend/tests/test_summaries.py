@@ -272,14 +272,20 @@ def test_api_keys_are_stored_privately_and_never_returned(client, tmp_path):
     body = {"provider": "openai", "api_key": " sk-secret "}
     response = client.patch("/api/summary/settings", json=body)
 
-    assert response.json()["providers"]["openai"]["has_key"] is True
+    assert response.json()["providers"]["openai"]["key_source"] == "saved"
     assert "sk-secret" not in response.text
     path = tmp_path / "summary-settings.json"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert summary_settings.load_settings().key_for("openai") == "sk-secret"
 
     cleared = client.patch("/api/summary/settings", json={"api_key": ""}).json()
-    assert cleared["providers"]["openai"]["has_key"] is False
+    assert cleared["providers"]["openai"]["key_source"] is None
+
+
+def test_a_key_from_the_environment_is_reported_as_such(client, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-env")
+    view = client.get("/api/summary/settings").json()
+    assert view["providers"]["openai"]["key_source"] == "environment"
 
 
 def test_blank_model_goes_back_to_the_default(client):

@@ -1,9 +1,12 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app import ollama
+from app import ollama, storage
+from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
+from app.hugging_face import KeySource
 from app.models import SummarizeRequest, SummaryJob, SummaryResult
 from app.summarization import get_summary, list_jobs, start_summary
 from app.summary_settings import (
@@ -21,7 +24,7 @@ router = APIRouter(prefix="/api", tags=["summaries"])
 class ProviderInfo(BaseModel):
     model: str
     default_model: str
-    has_key: bool
+    key_source: KeySource | None
 
 
 class SettingsView(BaseModel):
@@ -54,7 +57,7 @@ def _view() -> SettingsView:
             p: ProviderInfo(
                 model=settings.model_for(p),
                 default_model=default,
-                has_key=settings.key_for(p) is not None,
+                key_source=settings.key_source(p),
             )
             for p, default in DEFAULT_MODELS.items()
         },
@@ -125,3 +128,15 @@ def read_summary(recording_id: str) -> SummaryResult:
     if summary is None:
         raise HTTPException(status_code=404, detail="Summary not found")
     return summary
+
+
+@router.get("/recordings/{recording_id}/summary/download")
+def download_summary(recording_id: str, format: SummaryFormat) -> Response:
+    meta = storage.load_meta(recording_id)
+    summary = get_summary(recording_id)
+    if meta is None or summary is None:
+        raise HTTPException(status_code=404, detail="Summary not found")
+    return Response(
+        content=export_summary(meta, summary, format),
+        media_type=MEDIA_TYPES[format],
+    )

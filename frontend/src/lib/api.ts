@@ -75,6 +75,9 @@ export interface SummarySection {
   todos: { task: string; owner: string | null; due: string | null }[];
 }
 
+/** Where a key comes from: Settings, or an environment variable. */
+export type KeySource = "saved" | "environment";
+
 export type SummaryProvider = "local" | "openai" | "anthropic" | "openrouter";
 
 export interface SummaryResult {
@@ -97,7 +100,7 @@ export interface SummarySettings {
   provider: SummaryProvider;
   auto: boolean;
   template_id: string;
-  providers: Record<SummaryProvider, { model: string; default_model: string; has_key: boolean }>;
+  providers: Record<SummaryProvider, { model: string; default_model: string; key_source: KeySource | null }>;
 }
 
 export interface SummarySettingsPatch {
@@ -116,7 +119,11 @@ export interface LocalModelStatus {
   download: { active: boolean; percent: number; error: string | null } | null;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** "clean" is the shortened text that summaries are made from. */
+export type TranscriptFormat = "txt" | "clean" | "docx" | "srt" | "vtt";
+export type SummaryFormat = "docx" | "md" | "txt";
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
     ...init,
@@ -125,7 +132,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = await res.json().catch(() => ({}));
     throw new Error(detail.detail ?? `Request failed: ${res.status}`);
   }
-  return res.json();
+  return res;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await send(path, init)).json();
 }
 
 export const api = {
@@ -179,7 +190,10 @@ export const api = {
 
   audioUrl: (id: string) => `${API_BASE}/api/recordings/${id}/audio`,
 
-  transcriptVttUrl: (id: string) => `${API_BASE}/api/recordings/${id}/transcript/vtt`,
+  exportTranscript: (id: string, format: TranscriptFormat) =>
+    send(`/api/recordings/${id}/transcript/download?format=${format}`),
+
+  exportSummary: (id: string, format: SummaryFormat) => send(`/api/recordings/${id}/summary/download?format=${format}`),
 
   // Without a model, the backend picks the fastest one for the machine.
   startTranscription: (id: string, model?: TranscriptionModel) =>
@@ -200,6 +214,14 @@ export const api = {
 
   updateSummarySettings: (patch: SummarySettingsPatch) =>
     request<SummarySettings>("/api/summary/settings", { method: "PATCH", body: JSON.stringify(patch) }),
+
+  getHuggingFaceToken: () => request<{ source: KeySource | null }>("/api/hugging-face/token"),
+
+  // An empty string forgets the saved token.
+  saveHuggingFaceToken: (token: string) =>
+    request<{ source: KeySource | null }>("/api/hugging-face/token", { method: "PUT", body: JSON.stringify({ token }) }),
+
+  checkHuggingFaceToken: () => request<{ problem: string | null }>("/api/hugging-face/token/check"),
 
   getLocalModelStatus: () => request<LocalModelStatus>("/api/summary/local"),
 

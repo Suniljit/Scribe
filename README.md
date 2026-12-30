@@ -17,10 +17,9 @@ machine unless you choose a hosted model for summaries.
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
 - [`ffmpeg`](https://ffmpeg.org/), used to read audio for transcription (`brew install ffmpeg`)
-- A Hugging Face account with access accepted for
-  [`pyannote/speaker-diarization-3.1`](https://huggingface.co/pyannote/speaker-diarization-3.1)
-  and [`pyannote/segmentation-3.0`](https://huggingface.co/pyannote/segmentation-3.0),
-  plus an access token from [https://huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
+- A free Hugging Face account, for speaker labels. Settings > Speaker labels in
+  the app walks you through getting a token and checks that it works. These are
+  the models Scribe downloads:
 
   | Model                                                                                                                                                                         | Gated?        | Parameters                                   | Disk size  |
   | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------- | ---------- |
@@ -29,6 +28,7 @@ machine unless you choose a hosted model for summaries.
   | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3)                                                                                  | No            | ~1.55B                                       | ~3.1 GB    |
   | [`pyannote/speaker-diarization-3.1`](https://huggingface.co/pyannote/speaker-diarization-3.1)                                                                                | **Yes** | pipeline config (wraps the two models below) | negligible |
   | [`pyannote/segmentation-3.0`](https://huggingface.co/pyannote/segmentation-3.0)                                                                                              | **Yes** | ~1.5M                                        | ~6 MB      |
+  | [`pyannote/speaker-diarization-community-1`](https://huggingface.co/pyannote/speaker-diarization-community-1) (one part is used by the pipeline above) | **Yes** | n/a | small |
   | [`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (speaker embedding, used internally by the diarization pipeline) | No            | ~6.6M                                        | ~27 MB     |
 
   "Gated" models require accepting the model's terms on Hugging Face (while
@@ -68,9 +68,12 @@ machine unless you choose a hosted model for summaries.
 make setup
 ```
 
-This installs every dependency and creates `backend/.env`. Edit that file and
-set `HF_TOKEN=hf_xxx` (required for speaker diarization). You only need to do
-this once.
+This installs every dependency. You only need to do this once. Then run Scribe
+and add your Hugging Face token under Settings > Speaker labels. API keys for
+summaries go in Settings too.
+
+For development, `backend/.env` can hold keys and overrides instead. See
+`backend/.env.example`. A key saved in Settings wins over one set there.
 
 ## Running
 
@@ -91,6 +94,25 @@ When a Teams, Slack or Zoom call starts, the app asks whether to record it
 (macOS 14.2+), and stops that recording when the call ends. Scribe must be running, but its window can be closed. Calls in a
 browser tab aren't detected. Turn it off under Settings > Calls. See
 [ADR 0012](docs/adr/0012-call-detection.md).
+
+## Packaging the macOS app
+
+```bash
+make package
+```
+
+This writes a `.dmg` to `electron/dist/`. Open it and drag Scribe to
+Applications. The app still needs `uv` and `ffmpeg` on the Mac. The first launch
+downloads the Python packages, which can take several minutes.
+
+The packaged app keeps its recordings, transcripts and settings in
+`~/Library/Application Support/Scribe`, separate from `backend/data/`. Add your
+Hugging Face token in its Settings, even if you already did when running from the
+repo.
+
+The app isn't signed with an Apple certificate, so macOS blocks it on other Macs,
+and may ask for microphone and system-audio permission again after you install a
+new build.
 
 ## Development setup
 
