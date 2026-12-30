@@ -11,6 +11,7 @@ import { ManualNotesPanel } from "@/components/ManualNotesPanel";
 import { HomeScreen } from "@/components/screens/HomeScreen";
 import { MeetingListScreen } from "@/components/screens/MeetingListScreen";
 import { MeetingScreen } from "@/components/screens/MeetingScreen";
+import { SearchScreen } from "@/components/screens/SearchScreen";
 import { SettingsScreen } from "@/components/screens/SettingsScreen";
 import { api } from "@/lib/api";
 import { useProjects } from "@/lib/projects";
@@ -21,7 +22,7 @@ import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture } from "@/lib/capture";
-import type { AudioDevice, LiveTranscript, RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { AudioDevice, LiveTranscript, RecordingMeta, SearchMatch, TranscriptJob, TranscriptResult } from "@/lib/api";
 
 type Screen = "home" | "project" | "meeting" | "settings";
 
@@ -50,6 +51,9 @@ function App() {
   const [tab, setTab] = useState<"summary" | "transcript">("summary");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [query, setQuery] = useState("");
+  // Results cover the current screen, which comes back when the search is cleared.
+  const [resultsOpen, setResultsOpen] = useState(false);
+  const [openAtLine, setOpenAtLine] = useState<number | null>(null);
   const [newRecordingOpen, setNewRecordingOpen] = useState(false);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
   const [projectDialogDraft, setProjectDialogDraft] = useState<ProjectDraft | null>(null);
@@ -145,6 +149,8 @@ function App() {
 
   const handleStart = async () => {
     setError(null);
+    setQuery("");
+    setOpenAtLine(null);
     setSpeakerCaptureNote(null);
     setNotesOpen(true);
 
@@ -302,6 +308,11 @@ function App() {
     }
   };
 
+  const searching = resultsOpen && query.trim() !== "";
+  const showResults = () => {
+    setResultsOpen(true);
+    setChatOpen(false);
+  };
   const goHome = () => {
     setScreen("home");
     setChatOpen(false);
@@ -323,15 +334,19 @@ function App() {
     if (selectedMeetingId && assignments[selectedMeetingId]) goProject(assignments[selectedMeetingId]);
     else goUnassigned();
   };
-  const openMeeting = (id: string) => {
+  const openMeeting = (id: string, match?: SearchMatch) => {
     setSelectedMeetingId(id);
     setScreen("meeting");
-    setTab("summary");
+    setTab(match?.source === "transcript" ? "transcript" : "summary");
+    if (match?.source === "notes") setNotesOpen(true);
+    setOpenAtLine(match?.line ?? null);
     setChatOpen(false);
+    setResultsOpen(false);
   };
   const goSettings = () => {
     setScreen("settings");
     setChatOpen(false);
+    setQuery("");
   };
 
   const chatScopeKey = screen === "meeting" && selectedMeetingId ? `meeting:${selectedMeetingId}` : `project:${selectedProjectId}`;
@@ -347,7 +362,7 @@ function App() {
   );
 
   // The meeting's own Summary tab already says this.
-  const viewingSummaryOf = screen === "meeting" && tab === "summary" ? selectedMeetingId : null;
+  const viewingSummaryOf = !searching && screen === "meeting" && tab === "summary" ? selectedMeetingId : null;
   // Recordings are newest first, so this is the latest one skipped.
   const skippedMeeting = recordings.find((r) => {
     const summaryJob = summaryJobs[r.id];
@@ -356,8 +371,9 @@ function App() {
     );
   });
 
-  const title =
-    screen === "home"
+  const title = searching
+    ? "Search"
+    : screen === "home"
       ? "Projects"
       : screen === "settings"
         ? "Settings"
@@ -378,10 +394,14 @@ function App() {
         <AppSidebar
           projects={projects}
           unassignedCount={recordings.filter((r) => !assignments[r.id]).length}
-          screen={screen}
+          screen={searching ? "search" : screen}
           activeProjectId={screen === "project" ? selectedProjectId : undefined}
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={(q) => {
+            setQuery(q);
+            showResults();
+          }}
+          onSearch={showResults}
           onHome={goHome}
           onUnassigned={goUnassigned}
           onProject={goProject}
@@ -413,10 +433,20 @@ function App() {
           {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
           {speakerCaptureNote && <p className="mb-3 text-sm text-muted-foreground">{speakerCaptureNote}</p>}
 
-          {screen === "home" && (
+          {searching && (
+            <SearchScreen
+              query={query.trim()}
+              recordings={recordings}
+              projects={projects}
+              assignments={assignments}
+              onOpenProject={goProject}
+              onOpenMeeting={openMeeting}
+            />
+          )}
+
+          {!searching && screen === "home" && (
             <HomeScreen
               projects={projects}
-              query={query}
               meetingCount={meetingCount}
               unassignedCount={recordings.filter((r) => !assignments[r.id]).length}
               onOpenProject={goProject}
@@ -428,7 +458,7 @@ function App() {
             />
           )}
 
-          {screen === "project" && (
+          {!searching && screen === "project" && (
             <MeetingListScreen
               title={selectedProjectId === null ? "Unassigned" : (projects.find((p) => p.id === selectedProjectId)?.name ?? "")}
               description={
@@ -439,7 +469,6 @@ function App() {
               meetings={currentProjectMeetings}
               jobs={jobs}
               summaryJobs={summaryJobs}
-              query={query}
               projects={projects}
               onOpenMeeting={openMeeting}
               onRename={handleRename}
@@ -458,7 +487,7 @@ function App() {
             />
           )}
 
-          {screen === "meeting" && selectedRecording && (
+          {!searching && screen === "meeting" && selectedRecording && (
             <MeetingScreen
               key={selectedRecording.id}
               recording={selectedRecording}
@@ -475,15 +504,16 @@ function App() {
               projects={projects}
               currentProjectId={assignments[selectedRecording.id] ?? null}
               onAssign={(projectId) => assignMeeting(selectedRecording.id, projectId)}
-              breadcrumb={assignments[selectedRecording.id] ? (projects.find((p) => p.id === assignments[selectedRecording.id])?.name ?? "Project") : "Unassigned"}
-              onBreadcrumbClick={goToList}
+              openAtLine={openAtLine}
+              breadcrumb={query.trim() ? "Search results" : assignments[selectedRecording.id] ? (projects.find((p) => p.id === assignments[selectedRecording.id])?.name ?? "Project") : "Unassigned"}
+              onBreadcrumbClick={query.trim() ? showResults : goToList}
               onOpenChat={() => setChatOpen(true)}
               notesOpen={notesOpen}
               onToggleNotes={() => setNotesOpen((v) => !v)}
             />
           )}
 
-          {screen === "settings" && (
+          {!searching && screen === "settings" && (
             <SettingsScreen settings={settings} onUpdate={updateSettings} captureMode={captureMode} devices={devices} />
           )}
 
@@ -497,7 +527,7 @@ function App() {
           )}
         </div>
 
-        {screen === "project" && selectedProjectId !== null && (
+        {!searching && screen === "project" && selectedProjectId !== null && (
           <>
             {!chatOpen && (
               <button
@@ -526,7 +556,7 @@ function App() {
         )}
       </div>
 
-      {screen === "meeting" && selectedRecording && notesOpen && (
+      {!searching && screen === "meeting" && selectedRecording && notesOpen && (
         <ManualNotesPanel
           key={selectedRecording.id}
           recordingId={selectedRecording.id}
