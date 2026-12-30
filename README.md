@@ -73,6 +73,10 @@ summaries go in the app's Settings.
 For development, `backend/.env` can hold keys and overrides instead. See
 `backend/.env.example`. A key saved in Settings wins over one set there.
 
+The first time Scribe opens on a Mac with no meetings, a short guide tests the
+microphone and call audio, downloads the models and sets up summaries. Open it
+again from Settings > Setup guide.
+
 ## Running
 
 Run these from the repo root. Each one first installs dependencies that changed,
