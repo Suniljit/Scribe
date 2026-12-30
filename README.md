@@ -90,6 +90,10 @@ Quit the macOS app with Cmd+Q, which also stops everything the command started.
 Stop `make web` with Ctrl+C. Run only one of the three at a time, because they
 share ports. `make` on its own lists every command.
 
+While recording, the bar at the top shows how loud you and the call are, and says
+if one side has been silent. The menu bar shows the recording time and a Stop
+command. You can close the window: recording continues until you stop it or quit.
+
 When a Teams, Slack or Zoom call starts, the app asks whether to record it
 (macOS 14.2+), and stops that recording when the call ends. Scribe must be running, but its window can be closed. Calls in a
 browser tab aren't detected. Turn it off under Settings > Calls. See
@@ -132,6 +136,8 @@ every lint, type check and test yourself, use `make check`.
 - With Real-time transcription on in Settings (the default), text appears while
   you record and speakers are identified when you stop. See
   [ADR 0010](docs/adr/0010-live-transcription.md).
+- If Scribe quits or crashes while recording, it restores the audio so far the
+  next time it opens. With Real-time transcription on, it transcribes it too.
 - Whisper models are CPU-only (no MPS support in the underlying CTranslate2
   runtime), and large-v3 runs slower than real time. Their word alignment and
   speaker diarization run on plain PyTorch and default to MPS when

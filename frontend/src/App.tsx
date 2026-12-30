@@ -21,7 +21,7 @@ import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
-import type { BrowserCapture } from "@/lib/capture";
+import type { BrowserCapture, TrackLevels } from "@/lib/capture";
 import type { AudioDevice, LiveTranscript, RecordingMeta, SearchMatch, TranscriptJob, TranscriptResult } from "@/lib/api";
 
 type Screen = "home" | "project" | "meeting" | "settings";
@@ -37,7 +37,7 @@ function App() {
   const [recordings, setRecordings] = useState<RecordingMeta[]>([]);
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
   const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null);
-  const [elapsed, setElapsed] = useState(0);
+  const [levels, setLevels] = useState<TrackLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stoppingRef = useRef(false);
   // Recordings this page can no longer send audio to. The backend finishes them.
@@ -89,14 +89,6 @@ function App() {
     const interval = setInterval(() => void refreshRecordings().catch(() => {}), 3000);
     return () => clearInterval(interval);
   }, [unsettled, refreshRecordings]);
-
-  useEffect(() => {
-    if (recordingStartedAt === null) return;
-    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - recordingStartedAt) / 1000)));
-    tick();
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [recordingStartedAt]);
 
   // Reloading would end the capture. A browser asks first; the app just doesn't reload.
   useEffect(() => {
@@ -222,6 +214,7 @@ function App() {
           return;
         }
         browserCaptureRef.current = capture;
+        setLevels(capture.levels);
         if (!capture.hasSpeaker) {
           setSpeakerCaptureNote(
             captureMode === "browser-displaymedia"
@@ -252,6 +245,7 @@ function App() {
     browserCaptureRef.current = null;
     setActiveRecordingId(null);
     setRecordingStartedAt(null);
+    setLevels(null);
     setError("Recording stopped because Scribe's background process went away. The audio so far is safe and will be restored shortly.");
     refreshRecordings().catch(() => {});
   };
@@ -284,12 +278,13 @@ function App() {
       stoppingRef.current = false;
       setActiveRecordingId(null);
       setRecordingStartedAt(null);
+      setLevels(null);
       await refreshRecordings();
     }
   };
 
   // The call prompt (electron/src/call-prompt.js) sends these when the user picks
-  // Record, and when that call ends.
+  // Record, and when that call ends. The menu bar (recording-tray.js) sends the second.
   useEffect(() => {
     const onStartRequest = () => {
       if (activeRecordingId === null) void handleStart();
@@ -305,8 +300,8 @@ function App() {
 
   // After the listeners above: the first message tells the app this page is ready for those events.
   useEffect(() => {
-    window.scribeNative?.setCallPromptState({ enabled: settings.callPrompt, recording: activeRecordingId !== null });
-  }, [settings.callPrompt, activeRecordingId]);
+    window.scribeNative?.setRecordingState({ callPrompt: settings.callPrompt, recordingStartedAt });
+  }, [settings.callPrompt, recordingStartedAt]);
 
   const handleDelete = async (id: string) => {
     const recording = recordings.find((r) => r.id === id);
@@ -487,7 +482,9 @@ function App() {
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
-        {activeRecordingId !== null && <RecordingBanner elapsed={elapsed} onStop={handleStop} />}
+        {recordingStartedAt !== null && (
+          <RecordingBanner startedAt={recordingStartedAt} levels={levels} onStop={handleStop} />
+        )}
         {skippedMeeting && (
           <SkippedSummaryNotice
             meetingName={skippedMeeting.name}

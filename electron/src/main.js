@@ -3,6 +3,7 @@ const path = require("node:path");
 const { keepBackendRunning, waitForBackend } = require("./backend");
 const { createCallPrompt } = require("./call-prompt");
 const { PAGE_URL, registerPageScheme, servePage } = require("./page");
+const { createRecordingTray } = require("./recording-tray");
 const { setUpBackend } = require("./setup");
 
 registerPageScheme();
@@ -26,6 +27,36 @@ function enableSystemAudioCapture() {
   });
 }
 
+function setRecordingStartedAt(startedAt) {
+  recording = startedAt !== null;
+  callPrompt.setRecording(recording);
+  recordingTray.setStartedAt(startedAt);
+}
+
+function resetPageState() {
+  rendererReady = false;
+  setRecordingStartedAt(null);
+}
+
+function hideMainWindow() {
+  if (!mainWindow.isFullScreen()) {
+    mainWindow.hide();
+    return;
+  }
+  // Hiding a full-screen window on macOS leaves its empty space on screen.
+  mainWindow.once("leave-full-screen", () => mainWindow?.hide());
+  mainWindow.setFullScreen(false);
+}
+
+function showMainWindow() {
+  if (mainWindow) mainWindow.show();
+  else createWindow();
+}
+
+function stopRecording() {
+  mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:stop-recording"));');
+}
+
 async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -37,11 +68,15 @@ async function createWindow() {
     },
   });
 
+  // The page captures the audio, so closing the window mid-recording only hides it.
+  mainWindow.on("close", (event) => {
+    if (!recording || quitting) return;
+    event.preventDefault();
+    hideMainWindow();
+  });
   mainWindow.on("closed", () => {
     mainWindow = null;
-    rendererReady = false;
-    recording = false;
-    callPrompt.setRecording(false);
+    resetPageState();
   });
 
   // The page refuses to unload while it records, which stops a reload but must
@@ -52,11 +87,10 @@ async function createWindow() {
 
   // The backend finishes the recording that a crashed page was making.
   mainWindow.webContents.on("render-process-gone", (_event, { reason }) => {
-    if (quitting || !rendererReady || reason === "clean-exit") return;
-    rendererReady = false;
-    recording = false;
-    callPrompt.setRecording(false);
-    mainWindow.webContents.reload();
+    // One that crashes while loading would only do so again.
+    const reload = rendererReady && !quitting && reason !== "clean-exit";
+    resetPageState();
+    if (reload) mainWindow.webContents.reload();
   });
 
   // Links leave the app instead of opening a bare window inside it.
@@ -84,20 +118,15 @@ const callPrompt = createCallPrompt({
     recordWhenReady = true;
     if (!mainWindow) createWindow();
   },
-  stopRecording() {
-    mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:stop-recording"));');
-  },
-  showMainWindow() {
-    if (mainWindow) mainWindow.show();
-    else createWindow();
-  },
+  stopRecording,
+  showMainWindow,
 });
+const recordingTray = createRecordingTray({ stopRecording, showMainWindow });
 
-ipcMain.on("call-prompt:state", (event, { enabled, recording: nowRecording }) => {
+ipcMain.on("recording:state", (event, { callPrompt: enabled, recordingStartedAt }) => {
   if (event.sender !== mainWindow?.webContents) return;
   rendererReady = true;
-  recording = nowRecording;
-  callPrompt.setRecording(recording);
+  setRecordingStartedAt(recordingStartedAt);
   callPrompt.setEnabled(enabled);
   if (recordWhenReady) {
     recordWhenReady = false;
@@ -142,9 +171,7 @@ app.whenReady().then(async () => {
   await createWindow();
   setup?.closeWindow();
 
-  app.on("activate", () => {
-    if (!mainWindow) createWindow();
-  });
+  app.on("activate", showMainWindow);
 });
 
 app.on("window-all-closed", () => {
