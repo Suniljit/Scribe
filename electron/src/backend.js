@@ -1,6 +1,6 @@
+const { app } = require("electron");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
-const http = require("node:http");
 const os = require("node:os");
 
 const BACKEND_PORT = 8001;
@@ -11,27 +11,27 @@ function backendDir(isPackaged) {
   return isPackaged ? path.join(process.resourcesPath, "backend") : path.join(__dirname, "..", "..", "backend");
 }
 
-function checkHealth() {
-  return new Promise((resolve) => {
-    const req = http.get(HEALTH_URL, (res) => {
-      resolve(res.statusCode === 200);
-      res.resume();
-    });
-    req.on("error", () => resolve(false));
-    req.setTimeout(1000, () => {
-      req.destroy();
-      resolve(false);
-    });
-  });
+// Null while the backend isn't answering yet.
+async function checkHealth() {
+  try {
+    const res = await fetch(HEALTH_URL, { signal: AbortSignal.timeout(1000) });
+    if (res.ok) return { ready: true };
+    // It runs, but refuses to use the data folder, and says why.
+    if (res.status === 503) return { ready: false, problem: (await res.json()).detail };
+  } catch {
+    // Not started yet.
+  }
+  return null;
 }
 
 async function waitForBackend(timeoutMs = 120000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
-    if (await checkHealth()) return true;
+    const health = await checkHealth();
+    if (health) return health;
     await new Promise((r) => setTimeout(r, 500));
   }
-  return false;
+  return { ready: false };
 }
 
 // Apps opened from Finder don't get the shell's PATH, so add where uv, ffmpeg and
@@ -51,6 +51,7 @@ function packagedEnv(userData) {
     PATH: [process.env.PATH, ...TOOL_DIRS].join(path.delimiter),
     PYTHONPYCACHEPREFIX: path.join(userData, "pycache"),
     SCRIBE_ENV_FILE: path.join(userData, ".env"),
+    SCRIBE_VERSION: app.getVersion(),
     TRANSCRIBE_DATA_DIR: path.join(userData, "data"),
     UV_PROJECT_ENVIRONMENT: path.join(userData, "venv"),
   };

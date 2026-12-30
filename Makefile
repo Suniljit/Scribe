@@ -2,7 +2,7 @@
 # Must work with GNU Make 3.81, the version macOS ships.
 
 .DEFAULT_GOAL := help
-.PHONY: help setup app app-dev web install build package check hooks tools
+.PHONY: help setup app app-dev web install build package release check hooks tools
 
 FRONTEND_DEPS := frontend/node_modules/.package-lock.json
 ELECTRON_DEPS := electron/node_modules/.package-lock.json
@@ -39,8 +39,11 @@ install: tools $(FRONTEND_DEPS) $(ELECTRON_APP) ## Install or update all depende
 
 build: tools $(FRONTEND_BUILD) ## Build the front end
 
-package: tools $(FRONTEND_BUILD) $(ELECTRON_DEPS) ## Package the macOS app as a .dmg in electron/dist
-	cd electron && npm run dist
+package: $(FRONTEND_BUILD) $(ELECTRON_DEPS) ## Package the macOS app as a .dmg in electron/dist
+	version=$$(sh scripts/version.sh) && cd electron && npm run dist -- --publish never -c.extraMetadata.version=$$version
+
+release: ## Publish a new version on GitHub: make release VERSION=0.2.0
+	@sh scripts/release.sh "$(VERSION)"
 
 check: tools $(FRONTEND_DEPS) $(ELECTRON_DEPS) ## Run every lint, type check and test
 	cd backend && uv run ruff check . && uv run ty check . && uv run pytest

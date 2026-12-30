@@ -1,0 +1,85 @@
+"""Projects, which meetings are in them, and the page's options.
+
+The page used to keep these in the browser's own storage, so each browser and
+the app had a separate set, and a copy of the data folder didn't include them."""
+
+import logging
+import threading
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, TypeVar
+
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from app.config import DATA_DIR
+from app.storage import replace_text
+
+_log = logging.getLogger(__name__)
+_lock = threading.Lock()
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class Project(BaseModel):
+    # Fields from a newer version survive being saved by this one.
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str
+    description: str = ""
+    createdAt: str
+
+
+class Projects(BaseModel):
+    projects: list[Project] = []
+    # Meeting id to project id. A meeting without a project isn't listed.
+    assignments: dict[str, str] = {}
+
+
+class Preferences(BaseModel):
+    """What the user changed. The page knows the options and their defaults."""
+
+    values: dict[str, Any] = {}
+
+
+def _load(name: str, model: type[T]) -> T:
+    path = DATA_DIR / name
+    if not path.exists():
+        return model()
+    try:
+        return model.model_validate_json(path.read_text(encoding="utf-8"))
+    except (ValidationError, UnicodeDecodeError):
+        _set_aside(path)
+        return model()
+
+
+def _set_aside(path: Path) -> None:
+    # Kept, because the next save would otherwise overwrite it.
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    path.replace(path.with_name(f"{path.stem}.unreadable-{stamp}"))
+    _log.error("Couldn't read %s, so it was renamed", path)
+
+
+def _save(name: str, value: BaseModel) -> None:
+    replace_text(DATA_DIR / name, value.model_dump_json(indent=2))
+
+
+def load_projects() -> Projects:
+    with _lock:
+        return _load("projects.json", Projects)
+
+
+def save_projects(projects: Projects) -> None:
+    with _lock:
+        _save("projects.json", projects)
+
+
+def load_preferences() -> dict[str, Any]:
+    with _lock:
+        return _load("preferences.json", Preferences).values
+
+
+def update_preferences(changes: dict[str, Any]) -> None:
+    with _lock:
+        values = _load("preferences.json", Preferences).values | changes
+        _save("preferences.json", Preferences(values=values))

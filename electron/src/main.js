@@ -159,7 +159,12 @@ app.whenReady().then(async () => {
   if (setup && !setup.installed) return;
   backend = keepBackendRunning(app.isPackaged, app.getPath("userData"));
 
-  const ready = await waitForBackend();
+  const { ready, problem } = await waitForBackend();
+  if (problem) {
+    dialog.showErrorBox("Scribe can't open your data", problem);
+    app.quit();
+    return;
+  }
   if (!ready) {
     dialog.showErrorBox(
       "Backend failed to start",

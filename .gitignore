@@ -7,12 +7,11 @@ backend/uv.lock.bak
 backend/.env
 
 # Recorded audio and transcripts (local user data, never commit)
+backend/data/*
+!backend/data/recordings/
+!backend/data/transcripts/
 backend/data/recordings/*
 backend/data/transcripts/*
-backend/data/summaries/
-backend/data/todos/
-backend/data/summary-settings.*
-backend/data/hugging-face-token*
 !backend/data/recordings/.gitkeep
 !backend/data/transcripts/.gitkeep
 

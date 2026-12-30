@@ -1,0 +1,45 @@
+# Builds the macOS app on a Mac. For a version tag, which `make release` pushes, it
+# also publishes the .dmg as a GitHub release, where installed copies look for updates.
+name: Package
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  pull_request:
+    paths: ["electron/**", "scripts/version.sh", "Makefile", ".github/workflows/package.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # `make package` names the build after the latest tag.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: make package
+      - name: Check the app's version and signature
+        run: |
+          app=$(echo electron/dist/mac*/Scribe.app)
+          built=$(defaults read "$PWD/$app/Contents/Info.plist" CFBundleShortVersionString)
+          test "$built" = "$(sh scripts/version.sh)"
+          codesign --verify --deep --strict "$app"
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<'NOTES'
+          To install or update: quit Scribe, open the `.dmg` below and drag Scribe to Applications, choosing Replace. Your meetings and settings stay.
+
+          The first time you open this version, macOS may block it. Go to System Settings > Privacy & Security and click Open Anyway.
+          NOTES
+          gh release create "$TAG" electron/dist/*.dmg --title "Scribe ${TAG#v}" --notes-file notes.md --generate-notes
