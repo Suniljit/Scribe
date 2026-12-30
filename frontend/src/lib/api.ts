@@ -50,11 +50,12 @@ export interface TranscriptResult {
   segments: TranscriptSegment[];
 }
 
-/** The transcript so far of a recording in progress. Speakers are only
- * identified once it stops. */
+/** The transcript so far of a recording in progress. */
 export interface LiveTranscript {
   status: "loading" | "listening" | "failed";
   error: string | null;
+  /** False when segments have no speakers until the recording stops. */
+  labels_speakers: boolean;
   segments: TranscriptSegment[];
 }
 

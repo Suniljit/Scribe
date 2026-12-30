@@ -32,6 +32,7 @@ from app.models import (
     TranscriptResult,
     TranscriptSegment,
 )
+from app.voices import load_embedder
 
 _log = logging.getLogger(__name__)
 
@@ -310,7 +311,7 @@ def _transcribe_clip(audio: np.ndarray) -> list[dict]:
 def create_live_transcriber() -> LiveTranscriber:
     """Live transcription always uses the default model: a slower one picked in
     Settings may not keep up with speech."""
-    return LiveTranscriber(_transcribe_clip, _load_live_model)
+    return LiveTranscriber(_transcribe_clip, _load_live_model, load_embedder)
 
 
 def start_transcription(
@@ -396,7 +397,8 @@ def _finish_live(
             merged = _merge_tracks(mic, corrected)
             _save_transcript(meta.id, "en", merged)
 
-        # Saved before the slow, fallible speaker stage so the text is safe.
+        # Saved before the slow, fallible speaker stage so the text is safe, with
+        # the labels made during the recording.
         save()
         speaker_error = None
         try:
@@ -407,7 +409,10 @@ def _finish_live(
             save()
         except Exception as exc:  # noqa: BLE001
             _log.exception("Could not identify speakers in a live transcript")
-            speaker_error = f"Couldn't identify speakers: {exc}"
+            if any(seg.speaker for seg in mic + speaker):
+                speaker_error = f"Speaker labels may be less accurate: {exc}"
+            else:
+                speaker_error = f"Couldn't identify speakers: {exc}"
         _set_job(
             TranscriptJob(
                 recording_id=meta.id,
