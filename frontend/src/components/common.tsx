@@ -14,6 +14,7 @@ export function Spinner({ className }: { className?: string }) {
 
 const CHIP_VARIANTS: Record<MeetingState, string> = {
   recording: "bg-destructive/15 text-destructive",
+  paused: "bg-hairline text-foreground",
   recovering: "bg-brand-soft text-brand",
   none: "bg-hairline text-muted-foreground",
   transcribing: "bg-brand-soft text-brand",

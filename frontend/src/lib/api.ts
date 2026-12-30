@@ -29,6 +29,10 @@ export interface RecordingMeta {
   /** Ended without being stopped, so the end may be missing. */
   interrupted: boolean;
   live_transcription: boolean;
+  /** When the recording in progress was paused, or `null` while it is running. */
+  paused_at: string | null;
+  /** The length of its earlier pauses. */
+  paused_seconds: number;
   /** Moments the user flagged, in seconds from the start of the audio. */
   marks: number[];
 }
@@ -283,6 +287,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ capture_source: "browser-push", live_transcription: liveTranscription, name }),
     }),
+
+  pauseRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/pause`, { method: "POST" }),
+  resumeRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/resume`, { method: "POST" }),
 
   stopRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/stop`, { method: "POST" }),
 

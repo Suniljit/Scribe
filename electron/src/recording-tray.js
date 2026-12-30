@@ -9,12 +9,13 @@ function formatTime(ms) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-/** Shows the recording time and a Stop button in the macOS menu bar. It exists
+/** Shows the recording time, Pause and Stop in the macOS menu bar. It exists
  * only while recording, so it costs nothing the rest of the time. */
-function createRecordingTray({ stopRecording, showMainWindow, markMoment }) {
+function createRecordingTray({ stopRecording, showMainWindow, markMoment, togglePause }) {
   let tray = null;
   let timer = null;
   let startedAt = null;
+  let pausedAt = null;
   let shortcut = null; // The keys that mark a moment, if they could be set up.
   let isStopping = false;
 
@@ -24,7 +25,11 @@ function createRecordingTray({ stopRecording, showMainWindow, markMoment }) {
   }
 
   function tick() {
-    const elapsed = Math.max(0, Date.now() - startedAt);
+    const elapsed = Math.max(0, (pausedAt ?? Date.now()) - startedAt);
+    if (pausedAt !== null) {
+      setTitle(`Paused ${formatTime(elapsed)}`);
+      return;
+    }
     setTitle(formatTime(elapsed));
     timer = setTimeout(tick, 1000 - (elapsed % 1000));
   }
@@ -41,6 +46,7 @@ function createRecordingTray({ stopRecording, showMainWindow, markMoment }) {
           accelerator: shortcut ?? undefined,
           registerAccelerator: false,
         },
+        { label: pausedAt === null ? "Pause Recording" : "Resume Recording", enabled: !stopping, click: togglePause },
         { label: stopping ? "Stopping…" : "Stop Recording", enabled: !stopping, click: stop },
         { type: "separator" },
         { label: "Open Scribe", click: showMainWindow },
@@ -62,13 +68,15 @@ function createRecordingTray({ stopRecording, showMainWindow, markMoment }) {
       shortcut = next;
       if (tray) setMenu(isStopping);
     },
-    /** When the current recording started, or `null` when there is none. */
-    setStartedAt(next) {
-      if (next === startedAt) return;
+    /** When the current recording started, moved later by any pauses, or `null`
+     * when there is none. `nextPausedAt` is `null` unless it is paused. */
+    setTime(next, nextPausedAt) {
+      if (next === startedAt && nextPausedAt === pausedAt) return;
       startedAt = next;
+      pausedAt = nextPausedAt;
       clearTimeout(timer);
       if (startedAt === null) {
-        tray.destroy();
+        tray?.destroy();
         tray = null;
         return;
       }

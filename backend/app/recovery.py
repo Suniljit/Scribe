@@ -33,6 +33,7 @@ def finish_recording(recorder: Recorder, interrupted: bool = False) -> Recording
     meta = storage.update_meta(
         recorder.recording_id,
         status=RecordingStatus.STOPPED,
+        paused_at=None,
         interrupted=interrupted,
         duration_seconds=recorder.audio_seconds if interrupted else duration,
         audio_path=str(audio_path),

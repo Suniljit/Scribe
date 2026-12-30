@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { RecordingMeta, SummaryJob, TranscriptJob } from "@/lib/api";
 
-export type MeetingState = "recording" | "recovering" | "none" | "transcribing" | "failed" | "transcript-only" | "summarizing" | "ready";
+export type MeetingState = "recording" | "paused" | "recovering" | "none" | "transcribing" | "failed" | "transcript-only" | "summarizing" | "ready";
 
 /** Polls transcript status for a set of recordings so list screens can show live badges. */
 export function useMeetingStatuses(recordings: RecordingMeta[]) {
@@ -44,6 +44,7 @@ export function deriveMeetingState(
   job: TranscriptJob | undefined,
   summary: SummaryJob | undefined,
 ): MeetingState {
+  if (recording.status === "recording" && recording.paused_at) return "paused";
   if (recording.status !== "stopped") return recording.status;
   if (summary?.status === "running") return "summarizing";
   if (!job || job.status === "not_started") return "none";
@@ -56,6 +57,8 @@ export function meetingStatusLabel(state: MeetingState, job: TranscriptJob | und
   switch (state) {
     case "recording":
       return "Recording…";
+    case "paused":
+      return "Paused";
     case "recovering":
       return "Recovering…";
     case "none":

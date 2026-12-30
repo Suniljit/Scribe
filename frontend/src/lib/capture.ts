@@ -23,7 +23,7 @@ declare global {
   interface Window {
     scribeNative?: {
       isElectron: boolean;
-      setRecordingState: (state: { callPrompt: boolean; markShortcut: string; recordingStartedAt: number | null }) => void;
+      setRecordingState: (state: { callPrompt: boolean; markShortcut: string; recordingStartedAt: number | null; recordingPausedAt: number | null }) => void;
       /** `null` when the moment couldn't be saved. */
       momentMarked: (at: number | null) => void;
       openPrivacySettings: (permission: Permission) => void;
@@ -58,7 +58,7 @@ const SILENCE_PEAK = 0.003;
 /** How loud one track is, measured on the chunks already being sent to the
  * backend, so it costs no extra audio processing. */
 export class LevelMeter {
-  readonly startedAt = Date.now();
+  startedAt = Date.now();
   /** When the track last carried sound, or `null` if it never has. */
   lastSoundAt: number | null = null;
   private peak = 0;
@@ -68,6 +68,12 @@ export class LevelMeter {
     for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
     this.peak = Math.max(this.peak, peak);
     if (peak > SILENCE_PEAK) this.lastSoundAt = Date.now();
+  }
+
+  /** Counts silence from now, so that time paused isn't reported as silence. */
+  restart(): void {
+    this.startedAt = Date.now();
+    if (this.lastSoundAt !== null) this.lastSoundAt = this.startedAt;
   }
 
   /** The loudest sample (0 to 1) since the last call. */

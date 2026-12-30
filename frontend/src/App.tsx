@@ -40,7 +40,9 @@ function App() {
 
   const [recordings, setRecordings] = useState<RecordingListItem[]>([]);
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
+  // Moved later by each pause, so the time since then is the time recorded.
   const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null);
+  const [recordingPausedAt, setRecordingPausedAt] = useState<number | null>(null);
   const [levels, setLevels] = useState<TrackLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stoppingRef = useRef(false);
@@ -87,7 +89,8 @@ function App() {
     if (!browserCaptureRef.current) {
       const running = list.find((r) => r.status === "recording" && !lostRecordingsRef.current.has(r.id));
       setActiveRecordingId(running?.id ?? null);
-      setRecordingStartedAt((startedAt) => (running ? (startedAt ?? Date.parse(running.created_at)) : null));
+      setRecordingStartedAt(running ? Date.parse(running.created_at) + running.paused_seconds * 1000 : null);
+      setRecordingPausedAt(running?.paused_at ? Date.parse(running.paused_at) : null);
     }
     return list;
   }, []);
@@ -268,6 +271,7 @@ function App() {
     browserCaptureRef.current = null;
     setActiveRecordingId(null);
     setRecordingStartedAt(null);
+    setRecordingPausedAt(null);
     setLevels(null);
     setError("Recording stopped because Scribe's background process went away. The audio so far is safe and will be restored shortly.");
     refreshRecordings().catch(() => {});
@@ -301,8 +305,29 @@ function App() {
       stoppingRef.current = false;
       setActiveRecordingId(null);
       setRecordingStartedAt(null);
+      setRecordingPausedAt(null);
       setLevels(null);
       await refreshRecordings();
+    }
+  };
+
+  const handleTogglePause = async () => {
+    const id = activeRecordingId;
+    if (!id || stoppingRef.current) return;
+    const resuming = recordingPausedAt !== null;
+    try {
+      const meta = await (resuming ? api.resumeRecording(id) : api.pauseRecording(id));
+      if (resuming) {
+        levels?.mic.restart();
+        levels?.speaker?.restart();
+        setRecordingStartedAt((startedAt) => startedAt && startedAt + Date.now() - recordingPausedAt);
+        setRecordingPausedAt(null);
+      } else {
+        setRecordingPausedAt(Date.now());
+      }
+      setRecordings((list) => list.map((r) => (r.id === id ? { ...r, ...meta } : r)));
+    } catch (e) {
+      setError(`Couldn't ${resuming ? "resume" : "pause"} the recording. ${e}`);
     }
   };
 
@@ -329,7 +354,8 @@ function App() {
   };
 
   // The call prompt (electron/src/call-prompt.js) sends these when the user picks
-  // Record, and when that call ends. The menu bar (recording-tray.js) sends the second.
+  // Record, and when that call ends. The menu bar (recording-tray.js) sends the second
+  // and the pause one.
   // The menu bar and the mark shortcut (mark-moment.js) send the third.
   useEffect(() => {
     const onStartRequest = () => {
@@ -340,10 +366,13 @@ function App() {
     window.addEventListener("scribe:stop-recording", onStopRequest);
     const onMarkRequest = () => void handleMark();
     window.addEventListener("scribe:mark-moment", onMarkRequest);
+    const onPauseRequest = () => void handleTogglePause();
+    window.addEventListener("scribe:toggle-pause", onPauseRequest);
     return () => {
       window.removeEventListener("scribe:start-recording", onStartRequest);
       window.removeEventListener("scribe:stop-recording", onStopRequest);
       window.removeEventListener("scribe:mark-moment", onMarkRequest);
+      window.removeEventListener("scribe:toggle-pause", onPauseRequest);
     };
   });
 
@@ -353,8 +382,9 @@ function App() {
       callPrompt: settings.callPrompt,
       markShortcut: settings.markShortcut,
       recordingStartedAt,
+      recordingPausedAt,
     });
-  }, [settings.callPrompt, settings.markShortcut, recordingStartedAt]);
+  }, [settings.callPrompt, settings.markShortcut, recordingStartedAt, recordingPausedAt]);
 
   const handleDelete = async (id: string) => {
     const recording = recordings.find((r) => r.id === id);
@@ -583,9 +613,11 @@ function App() {
         {recordingStartedAt !== null && (
           <RecordingBanner
             startedAt={recordingStartedAt}
+            pausedAt={recordingPausedAt}
             levels={levels}
             marks={recordings.find((r) => r.id === activeRecordingId)?.marks ?? []}
             onMark={handleMark}
+            onTogglePause={handleTogglePause}
             onStop={handleStop}
           />
         )}
