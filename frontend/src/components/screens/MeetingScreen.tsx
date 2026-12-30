@@ -11,23 +11,24 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/common";
 import { AudioPlayer } from "@/components/AudioPlayer";
+import { LiveTranscriptView } from "@/components/LiveTranscriptView";
+import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { api } from "@/lib/api";
-import type { RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
-import type { MeetingNotes } from "@/lib/notes";
+import type { LiveTranscript, RecordingMeta, SummaryJob, TranscriptJob, TranscriptResult } from "@/lib/api";
 import type { Project } from "@/lib/projects";
 
 interface Props {
   recording: RecordingMeta;
   job: TranscriptJob | null;
   transcript: TranscriptResult | null;
-  notes: MeetingNotes | undefined;
-  isSummarizing: boolean;
+  liveTranscript: LiveTranscript | null;
+  summaryJob: SummaryJob | undefined;
   tab: "summary" | "transcript";
   onTabChange: (tab: "summary" | "transcript") => void;
   onTranscribe: () => void;
-  onGenerate: () => void;
+  onGenerate: (templateId: string) => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
   onRename: (name: string) => void;
   projects: Project[];
@@ -44,8 +45,8 @@ export function MeetingScreen({
   recording,
   job,
   transcript,
-  notes,
-  isSummarizing,
+  liveTranscript,
+  summaryJob,
   tab,
   onTabChange,
   onTranscribe,
@@ -64,7 +65,14 @@ export function MeetingScreen({
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftName, setDraftName] = useState(recording.name);
 
-  const state = deriveMeetingState(recording, job ?? undefined, !!notes, isSummarizing);
+  const jobState = deriveMeetingState(recording, job ?? undefined, summaryJob);
+  // Keep showing the transcript we have while it is redone, or if that fails.
+  const state =
+    transcript && (jobState === "transcribing" || jobState === "failed")
+      ? summaryJob?.has_summary
+        ? "ready"
+        : "transcript-only"
+      : jobState;
   const showTabs = state === "transcript-only" || state === "summarizing" || state === "ready";
   const chatDisabled = !showTabs;
 
@@ -136,13 +144,15 @@ export function MeetingScreen({
 
       {!showTabs ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-          {recording.status === "recording" ? (
+          {recording.status === "recording" && recording.live_transcription ? (
+            <LiveTranscriptView live={liveTranscript} />
+          ) : recording.status === "recording" ? (
             <p className="text-sm text-muted-foreground">Stop the recording before transcribing.</p>
           ) : state === "none" ? (
             <>
               <p className="mb-1 text-sm font-semibold">No transcript yet</p>
               <p className="mb-3 text-sm text-muted-foreground">
-                Transcribe this meeting to get a speaker-labeled transcript, then generate notes.
+                Transcribe this meeting to get a speaker-labeled transcript, then a summary.
               </p>
               <Button onClick={onTranscribe} className="bg-brand text-brand-foreground hover:bg-brand/90">
                 Transcribe
@@ -169,44 +179,14 @@ export function MeetingScreen({
           </TabsList>
 
           <TabsContent value="summary">
-            {state === "transcript-only" ? (
-              <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-                <p className="mb-1 text-sm font-semibold">Transcript ready</p>
-                <p className="mb-3 text-sm text-muted-foreground">
-                  Generate structured notes: summary, action items, and topics.
-                </p>
-                <Button onClick={onGenerate} className="bg-brand text-brand-foreground hover:bg-brand/90">
-                  Generate Summary
-                </Button>
-              </div>
-            ) : state === "summarizing" ? (
-              <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-                <div className="flex items-center gap-2.5">
-                  <Spinner />
-                  <span className="text-sm font-semibold">Generating notes…</span>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Summary</p>
-                  <p className="text-sm leading-relaxed">{notes?.summary}</p>
-                </div>
-                <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Action Items</p>
-                  {notes && notes.actionItems.length > 0 ? (
-                    notes.actionItems.map((a, i) => (
-                      <div key={i} className="flex gap-2 py-0.5 text-sm">
-                        <span className="mt-1.5 size-3.5 shrink-0 rounded-[5px] border-[1.5px] border-muted-foreground" />
-                        {a}
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-sm text-muted-foreground">No action items detected.</p>
-                  )}
-                </div>
-              </div>
-            )}
+            <SummaryView
+              key={recording.id}
+              recordingId={recording.id}
+              title={recording.name}
+              job={summaryJob}
+              transcribing={jobState === "transcribing"}
+              onGenerate={onGenerate}
+            />
           </TabsContent>
 
           <TabsContent value="transcript">

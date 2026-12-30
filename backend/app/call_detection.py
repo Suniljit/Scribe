@@ -1,4 +1,4 @@
-"""Notices when a call app starts or stops using the microphone (ADR 0010).
+"""Notices when a call app starts or stops using the microphone (ADR 0012).
 
 Reads only which apps have audio running, never the audio itself, so it needs
 no macOS permission. CoreAudio calls back when that changes, so nothing polls.

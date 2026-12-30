@@ -1,7 +1,8 @@
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DeviceSelector } from "@/components/DeviceSelector";
-import { TRANSCRIPTION_MODELS, type ModelLocation, type Settings } from "@/lib/settings";
+import { SummarySettingsCard } from "@/components/SummarySettingsCard";
+import { TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
 
@@ -39,27 +40,45 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
 
       <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Models</p>
-        <ModelRow label="Notes generation" value={settings.notesModel} onChange={(v) => onUpdate({ notesModel: v })} />
         <ModelRow label="Chat" value={settings.chatModel} onChange={(v) => onUpdate({ chatModel: v })} />
         <div className="flex items-center justify-between py-2">
           <span className="text-sm">Default transcription model</span>
           <Select
-            value={settings.defaultTranscriptionModel}
-            onValueChange={(v) => onUpdate({ defaultTranscriptionModel: v as string })}
+            value={settings.transcriptionQuality}
+            onValueChange={(v) => onUpdate({ transcriptionQuality: v as TranscriptionQuality })}
           >
             <SelectTrigger className="w-56">
-              <SelectValue />
+              <SelectValue>{TRANSCRIPTION_OPTIONS[settings.transcriptionQuality].label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {TRANSCRIPTION_MODELS.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {m}
+              {Object.entries(TRANSCRIPTION_OPTIONS).map(([key, { label }]) => (
+                <SelectItem key={key} value={key}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
       </div>
+
+      <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Transcription</p>
+        <label className="flex items-center justify-between gap-4 py-2">
+          <span>
+            <span className="block text-sm">Real-time transcription</span>
+            <span className="block text-xs text-muted-foreground">
+              Transcribe with the fast model while you record. When off, click Transcribe after the meeting. Applies to
+              new recordings.
+            </span>
+          </span>
+          <Switch
+            checked={settings.liveTranscription}
+            onCheckedChange={(checked) => onUpdate({ liveTranscription: checked })}
+          />
+        </label>
+      </div>
+
+      <SummarySettingsCard />
 
       <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Default Devices</p>

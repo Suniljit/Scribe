@@ -8,6 +8,7 @@ import soundfile as sf
 from scipy.signal import correlate, resample
 
 from app.config import DRIFT_RESYNC_WINDOW_SECONDS, RECORDINGS_DIR, SAMPLE_RATE
+from app.live import LiveTranscriber
 
 # Bleed-detection tuning: a cross-correlation peak within this lag window and
 # above this threshold indicates the speaker track is likely leaking into the
@@ -49,11 +50,13 @@ class Recorder:
         mic_device_index: int | None,
         speaker_device_index: int | None = None,
         capture_source: str = "coreaudio",
+        live: LiveTranscriber | None = None,
     ):
         self.recording_id = recording_id
         self.mic_device_index = mic_device_index
         self.speaker_device_index = speaker_device_index
         self.capture_source = capture_source
+        self.live = live
 
         self._mic_path = RECORDINGS_DIR / f"{recording_id}.mic.tmp.wav"
         self._speaker_path = RECORDINGS_DIR / f"{recording_id}.speaker.tmp.wav"
@@ -147,8 +150,10 @@ class Recorder:
         above and by the browser-push WebSocket ingestion route."""
         with self._lock:
             if track == "mic":
-                if self._mic_file is not None:
-                    self._mic_file.write(samples)
+                if self._mic_file is None:
+                    return
+                self._mic_file.write(samples)
+                rate = self._mic_file.samplerate
             elif track == "speaker":
                 if self._speaker_file is None:
                     self._speaker_file = sf.SoundFile(
@@ -159,6 +164,11 @@ class Recorder:
                         subtype="FLOAT",
                     )
                 self._speaker_file.write(samples)
+                rate = self._speaker_file.samplerate
+            else:
+                return
+            if self.live is not None:
+                self.live.feed(track, samples, rate)
 
     def stop(self) -> tuple[Path, float]:
         duration = time.monotonic() - (self._start_time or time.monotonic())

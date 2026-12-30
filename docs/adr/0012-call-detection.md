@@ -1,7 +1,7 @@
-# ADR 0010: Detect calls from which app is using the microphone
+# ADR 0012: Detect calls from which app is using the microphone
 
 ## Status
-Proposed. ADR 0009 is taken by another open pull request.
+Proposed.
 
 ## Context
 Recording depends on remembering to press Record. Scribe should ask when a

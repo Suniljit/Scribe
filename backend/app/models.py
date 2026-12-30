@@ -18,6 +18,7 @@ class StartRecordingRequest(BaseModel):
     speaker_device_index: int | None = None
     capture_source: Literal["coreaudio", "browser-push"] = "coreaudio"
     name: str | None = None
+    live_transcription: bool = False
 
     @model_validator(mode="after")
     def _require_mic_device_for_coreaudio(self) -> "StartRecordingRequest":
@@ -67,6 +68,7 @@ class RecordingMeta(BaseModel):
     speaker_audio_path: str | None = None
     drift_offsets: list[tuple[float, float]] | None = None
     bleed_detected: bool = False
+    live_transcription: bool = False
 
 
 class TranscriptionStatus(str, Enum):
@@ -85,11 +87,25 @@ class TranscriptSegment(BaseModel):
     avg_logprob: float | None = None
 
 
+class TranscribeRequest(BaseModel):
+    # None means the backend's default (config.TRANSCRIPTION_MODEL).
+    model: Literal["parakeet", "large-v3-turbo", "large-v3"] | None = None
+
+
 class TranscriptJob(BaseModel):
     recording_id: str
     status: TranscriptionStatus
     progress: str = ""
     error: str | None = None
+
+
+class LiveTranscript(BaseModel):
+    """The transcript so far of a recording in progress."""
+
+    status: Literal["loading", "listening", "failed"]
+    error: str | None = None
+    # Speakers are only identified once the recording stops.
+    segments: list[TranscriptSegment]
 
 
 class TranscriptResult(BaseModel):
@@ -101,3 +117,54 @@ class TranscriptResult(BaseModel):
 class SpeakerRenameRequest(BaseModel):
     old_label: str
     new_name: str
+
+
+class SummaryStatus(str, Enum):
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    # Not run automatically, for the reason in `error`.
+    SKIPPED = "skipped"
+
+
+class SummaryJob(BaseModel):
+    status: SummaryStatus
+    error: str | None = None
+    # Tells one attempt from the next, so the UI announces each only once.
+    started_at: str = ""
+    # Can be true for any status, when an earlier attempt worked.
+    has_summary: bool = False
+
+
+class SummaryTodo(BaseModel):
+    task: str
+    owner: str | None = None
+    due: str | None = None
+
+
+class SummarySection(BaseModel):
+    title: str
+    kind: Literal["text", "list", "todos"]
+    always_show: bool = False
+    text: str = ""
+    items: list[str] = []
+    todos: list[SummaryTodo] = []
+
+
+class SummaryResult(BaseModel):
+    template_id: str
+    template_name: str
+    provider: str
+    model: str
+    created_at: str
+    # Of the transcript and the user's notes.
+    source_fingerprint: str
+    # Share of the transcript's text that cleaning removed, 0 to 1.
+    trimmed: float
+    sections: list[SummarySection]
+    # The transcript or the user's notes changed after this was written.
+    outdated: bool = False
+
+
+class SummarizeRequest(BaseModel):
+    template_id: str

@@ -3,6 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
 import { RecordingBanner } from "@/components/layout/RecordingBanner";
+import { SkippedSummaryNotice } from "@/components/layout/SkippedSummaryNotice";
 import { NewRecordingModal } from "@/components/NewRecordingModal";
 import { ProjectDialog, type ProjectDraft } from "@/components/ProjectDialog";
 import { ChatPanel } from "@/components/ChatPanel";
@@ -13,14 +14,14 @@ import { MeetingScreen } from "@/components/screens/MeetingScreen";
 import { SettingsScreen } from "@/components/screens/SettingsScreen";
 import { api } from "@/lib/api";
 import { useProjects } from "@/lib/projects";
-import { useNotes } from "@/lib/notes";
+import { useSummaryJobs } from "@/lib/summaries";
+import { TRANSCRIPTION_OPTIONS, useSettings } from "@/lib/settings";
 import { discardManualNote } from "@/lib/manualNotes";
-import { useSettings } from "@/lib/settings";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture } from "@/lib/capture";
-import type { AudioDevice, RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { AudioDevice, LiveTranscript, RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
 
 type Screen = "home" | "project" | "meeting" | "settings";
 
@@ -40,6 +41,7 @@ function App() {
 
   const [job, setJob] = useState<TranscriptJob | null>(null);
   const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
+  const [liveTranscript, setLiveTranscript] = useState<LiveTranscript | null>(null);
 
   const [screen, setScreen] = useState<Screen>("home");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -53,11 +55,11 @@ function App() {
   const [chatOpen, setChatOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(true);
   const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>({});
-  const [summarizingIds, setSummarizingIds] = useState<Set<string>>(new Set());
+  const [dismissedNotices, setDismissedNotices] = useState<Set<string>>(new Set());
 
   const { projects, assignments, createProject, renameProject, deleteProject, assignMeeting, meetingCount } =
     useProjects();
-  const { notes, generate: generateNotes } = useNotes();
+  const { jobs: summaryJobs, start: startSummary } = useSummaryJobs();
   const { settings, update: updateSettings } = useSettings();
   const jobs = useMeetingStatuses(recordings);
 
@@ -85,6 +87,10 @@ function App() {
   }, [captureMode, refreshRecordings]);
 
   const selectedRecording = recordings.find((r) => r.id === selectedMeetingId) ?? null;
+  const selectedMeetingIdRef = useRef(selectedMeetingId);
+  useEffect(() => {
+    selectedMeetingIdRef.current = selectedMeetingId;
+  }, [selectedMeetingId]);
 
   useEffect(() => {
     setJob(null);
@@ -114,6 +120,28 @@ function App() {
     return () => clearInterval(interval);
   }, [job, selectedMeetingId]);
 
+  const liveRecordingId =
+    selectedRecording?.live_transcription && selectedRecording.id === activeRecordingId ? activeRecordingId : null;
+
+  useEffect(() => {
+    setLiveTranscript(null);
+    if (!liveRecordingId) return;
+    let cancelled = false;
+    const refresh = () =>
+      api
+        .getLiveTranscript(liveRecordingId)
+        .then((live) => {
+          if (!cancelled) setLiveTranscript(live);
+        })
+        .catch(() => {});
+    refresh();
+    const interval = setInterval(refresh, 1500);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [liveRecordingId]);
+
   const handleStart = async () => {
     setError(null);
     setSpeakerCaptureNote(null);
@@ -122,7 +150,7 @@ function App() {
     if (captureMode === "coreaudio-manual") {
       if (micIndex === null) return;
       try {
-        const meta = await api.startRecording(micIndex, speakerIndex);
+        const meta = await api.startRecording(micIndex, speakerIndex, settings.liveTranscription);
         setActiveRecordingId(meta.id);
         setSelectedMeetingId(meta.id);
         setScreen("meeting");
@@ -136,7 +164,7 @@ function App() {
     }
 
     try {
-      const meta = await api.startBrowserRecording();
+      const meta = await api.startBrowserRecording(settings.liveTranscription);
       try {
         const capture = await startBrowserCapture(meta.id);
         browserCaptureRef.current = capture;
@@ -186,7 +214,19 @@ function App() {
         await browserCaptureRef.current.stop();
         browserCaptureRef.current = null;
       }
-      await api.stopRecording(activeRecordingId);
+      const live = await api.getLiveTranscript(activeRecordingId).catch(() => null);
+      const stopped = await api.stopRecording(activeRecordingId);
+      if (stopped.live_transcription) {
+        const status = await api.getTranscriptStatus(stopped.id);
+        if (selectedMeetingIdRef.current === stopped.id) {
+          // Keep the live text on screen while the backend finishes the transcript.
+          if (live?.segments.length) {
+            setTranscript({ recording_id: stopped.id, language: null, segments: live.segments });
+          }
+          setJob(status);
+          setTab("transcript");
+        }
+      }
     } catch (e) {
       setError(String(e));
     } finally {
@@ -222,24 +262,24 @@ function App() {
   const handleTranscribe = async () => {
     if (!selectedMeetingId) return;
     try {
-      const j = await api.startTranscription(selectedMeetingId);
+      const j = await api.startTranscription(
+        selectedMeetingId,
+        TRANSCRIPTION_OPTIONS[settings.transcriptionQuality].model,
+      );
       setJob(j);
     } catch (e) {
       setError(String(e));
     }
   };
 
-  const handleGenerate = () => {
-    if (!selectedMeetingId || !transcript) return;
-    setSummarizingIds((prev) => new Set(prev).add(selectedMeetingId));
-    setTimeout(() => {
-      generateNotes(selectedMeetingId, transcript.segments);
-      setSummarizingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(selectedMeetingId);
-        return next;
-      });
-    }, 1200);
+  const handleGenerate = async (templateId: string) => {
+    if (!selectedMeetingId) return;
+    setError(null);
+    try {
+      await startSummary(selectedMeetingId, templateId);
+    } catch (e) {
+      setError(String(e));
+    }
   };
 
   const handleRenameSpeaker = async (oldLabel: string, newName: string) => {
@@ -296,6 +336,16 @@ function App() {
     screen === "project" ? (selectedProjectId === null ? !assignments[r.id] : assignments[r.id] === selectedProjectId) : false,
   );
 
+  // The meeting's own Summary tab already says this.
+  const viewingSummaryOf = screen === "meeting" && tab === "summary" ? selectedMeetingId : null;
+  // Recordings are newest first, so this is the latest one skipped.
+  const skippedMeeting = recordings.find((r) => {
+    const summaryJob = summaryJobs[r.id];
+    return (
+      summaryJob?.status === "skipped" && r.id !== viewingSummaryOf && !dismissedNotices.has(summaryJob.started_at)
+    );
+  });
+
   const title =
     screen === "home"
       ? "Projects"
@@ -338,6 +388,16 @@ function App() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
         {activeRecordingId !== null && <RecordingBanner elapsed={elapsed} onStop={handleStop} />}
+        {skippedMeeting && (
+          <SkippedSummaryNotice
+            meetingName={skippedMeeting.name}
+            reason={summaryJobs[skippedMeeting.id].error ?? ""}
+            onOpen={() => openMeeting(skippedMeeting.id)}
+            onDismiss={() =>
+              setDismissedNotices((prev) => new Set(prev).add(summaryJobs[skippedMeeting.id].started_at))
+            }
+          />
+        )}
 
         <div className="relative flex-1 overflow-y-auto p-6">
           {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
@@ -368,8 +428,7 @@ function App() {
               }
               meetings={currentProjectMeetings}
               jobs={jobs}
-              hasNotes={(id) => !!notes[id]}
-              summarizingIds={summarizingIds}
+              summaryJobs={summaryJobs}
               query={query}
               projects={projects}
               onOpenMeeting={openMeeting}
@@ -394,8 +453,8 @@ function App() {
               recording={selectedRecording}
               job={job}
               transcript={transcript}
-              notes={notes[selectedRecording.id]}
-              isSummarizing={summarizingIds.has(selectedRecording.id)}
+              liveTranscript={liveTranscript}
+              summaryJob={summaryJobs[selectedRecording.id]}
               tab={tab}
               onTabChange={setTab}
               onTranscribe={handleTranscribe}

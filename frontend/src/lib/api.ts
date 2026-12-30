@@ -23,9 +23,12 @@ export interface RecordingMeta {
   capture_source: CaptureSource;
   audio_path: string | null;
   bleed_detected: boolean;
+  live_transcription: boolean;
 }
 
 export type TranscriptionStatus = "not_started" | "queued" | "running" | "done" | "failed";
+
+export type TranscriptionModel = "parakeet" | "large-v3-turbo" | "large-v3";
 
 export interface TranscriptJob {
   recording_id: string;
@@ -47,6 +50,72 @@ export interface TranscriptResult {
   segments: TranscriptSegment[];
 }
 
+/** The transcript so far of a recording in progress. Speakers are only
+ * identified once it stops. */
+export interface LiveTranscript {
+  status: "loading" | "listening" | "failed";
+  error: string | null;
+  segments: TranscriptSegment[];
+}
+
+export interface SummaryJob {
+  status: "running" | "done" | "failed" | "skipped";
+  /** Why it failed, or why it wasn't run automatically. */
+  error: string | null;
+  started_at: string;
+  has_summary: boolean;
+}
+
+export interface SummarySection {
+  title: string;
+  kind: "text" | "list" | "todos";
+  always_show: boolean;
+  text: string;
+  items: string[];
+  todos: { task: string; owner: string | null; due: string | null }[];
+}
+
+export type SummaryProvider = "local" | "openai" | "anthropic" | "openrouter";
+
+export interface SummaryResult {
+  template_id: string;
+  template_name: string;
+  provider: SummaryProvider;
+  model: string;
+  created_at: string;
+  sections: SummarySection[];
+  outdated: boolean;
+}
+
+export interface SummaryTemplate {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface SummarySettings {
+  provider: SummaryProvider;
+  auto: boolean;
+  template_id: string;
+  providers: Record<SummaryProvider, { model: string; default_model: string; has_key: boolean }>;
+}
+
+export interface SummarySettingsPatch {
+  provider?: SummaryProvider;
+  auto?: boolean;
+  template_id?: string;
+  /** The provider `model` and `api_key` belong to. */
+  target?: SummaryProvider;
+  model?: string;
+  api_key?: string;
+}
+
+export interface LocalModelStatus {
+  installed: boolean;
+  model_ready: boolean;
+  download: { active: boolean; percent: number; error: string | null } | null;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
@@ -64,21 +133,22 @@ export const api = {
 
   listRecordings: () => request<RecordingMeta[]>("/api/recordings"),
 
-  startRecording: (micDeviceIndex: number, speakerDeviceIndex: number | null, name?: string) =>
+  startRecording: (micDeviceIndex: number, speakerDeviceIndex: number | null, liveTranscription: boolean, name?: string) =>
     request<RecordingMeta>("/api/recordings/start", {
       method: "POST",
       body: JSON.stringify({
         mic_device_index: micDeviceIndex,
         speaker_device_index: speakerDeviceIndex,
         capture_source: "coreaudio",
+        live_transcription: liveTranscription,
         name,
       }),
     }),
 
-  startBrowserRecording: (name?: string) =>
+  startBrowserRecording: (liveTranscription: boolean, name?: string) =>
     request<RecordingMeta>("/api/recordings/start", {
       method: "POST",
-      body: JSON.stringify({ capture_source: "browser-push", name }),
+      body: JSON.stringify({ capture_source: "browser-push", live_transcription: liveTranscription, name }),
     }),
 
   stopRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/stop`, { method: "POST" }),
@@ -111,11 +181,39 @@ export const api = {
 
   transcriptVttUrl: (id: string) => `${API_BASE}/api/recordings/${id}/transcript/vtt`,
 
-  startTranscription: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript`, { method: "POST" }),
+  // Without a model, the backend picks the fastest one for the machine.
+  startTranscription: (id: string, model?: TranscriptionModel) =>
+    request<TranscriptJob>(`/api/recordings/${id}/transcript`, {
+      method: "POST",
+      body: JSON.stringify({ model: model ?? null }),
+    }),
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
 
+  getLiveTranscript: (id: string) => request<LiveTranscript>(`/api/recordings/${id}/live-transcript`),
+
   getTranscript: (id: string) => request<TranscriptResult>(`/api/recordings/${id}/transcript`),
+
+  listSummaryTemplates: () => request<SummaryTemplate[]>("/api/summary/templates"),
+
+  getSummarySettings: () => request<SummarySettings>("/api/summary/settings"),
+
+  updateSummarySettings: (patch: SummarySettingsPatch) =>
+    request<SummarySettings>("/api/summary/settings", { method: "PATCH", body: JSON.stringify(patch) }),
+
+  getLocalModelStatus: () => request<LocalModelStatus>("/api/summary/local"),
+
+  downloadLocalModel: () => request<LocalModelStatus>("/api/summary/local/download", { method: "POST" }),
+
+  listSummaryJobs: () => request<Record<string, SummaryJob>>("/api/summary/jobs"),
+
+  startSummary: (id: string, templateId: string) =>
+    request<SummaryJob>(`/api/recordings/${id}/summary`, {
+      method: "POST",
+      body: JSON.stringify({ template_id: templateId }),
+    }),
+
+  getSummary: (id: string) => request<SummaryResult>(`/api/recordings/${id}/summary`),
 
   renameSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<TranscriptResult>(`/api/recordings/${id}/transcript/speakers`, {

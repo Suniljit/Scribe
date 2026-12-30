@@ -2,7 +2,12 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
 from app import storage
-from app.models import SpeakerRenameRequest, TranscriptJob, TranscriptResult
+from app.models import (
+    SpeakerRenameRequest,
+    TranscribeRequest,
+    TranscriptJob,
+    TranscriptResult,
+)
 from app.transcription import (
     get_job,
     get_result,
@@ -17,7 +22,9 @@ router = APIRouter(
 
 
 @router.post("", response_model=TranscriptJob)
-def transcribe(recording_id: str) -> TranscriptJob:
+def transcribe(
+    recording_id: str, body: TranscribeRequest | None = None
+) -> TranscriptJob:
     meta = storage.load_meta(recording_id)
     if meta is None or not meta.audio_path:
         raise HTTPException(status_code=404, detail="Recording audio not found")
@@ -27,6 +34,7 @@ def transcribe(recording_id: str) -> TranscriptJob:
         mic_audio_path=meta.mic_audio_path,
         speaker_audio_path=meta.speaker_audio_path,
         drift_offsets=meta.drift_offsets,
+        model=body.model if body else None,
     )
 
 

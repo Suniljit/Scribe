@@ -12,7 +12,7 @@ const WIDTH = 380;
 const HEIGHT = 124;
 const MARGIN = 16;
 
-/** Asks whether to record when the backend sees a call start (ADR 0010).
+/** Asks whether to record when the backend sees a call start (ADR 0012).
  * `startRecording` asks the main window to record; `showMainWindow` brings it
  * forward so the user can see why a recording didn't start. */
 function createCallPrompt({ startRecording, showMainWindow }) {

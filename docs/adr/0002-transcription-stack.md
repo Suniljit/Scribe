@@ -1,7 +1,8 @@
 # ADR 0002: Transcription stack — whisperx (faster-whisper large-v3 + pyannote)
 
 ## Status
-Accepted
+Accepted. The default model is amended by
+[ADR 0009](0009-parakeet-default-model.md).
 
 ## Context
 Requirements: fully local transcription, accuracy prioritized over speed,
@@ -31,7 +32,7 @@ audio ever leaves the machine.
 - Transcription is CPU-bound and slower than real-time, which is an accepted
   tradeoff given the stated preference for accuracy over speed.
 - Swapping to a smaller Whisper model later only requires changing the
-  `TRANSCRIBE_WHISPER_MODEL`/`TRANSCRIBE_WHISPER_COMPUTE` env vars. The
+  `TRANSCRIBE_MODEL`/`TRANSCRIBE_WHISPER_COMPUTE` env vars. The
   whisper stage itself stays on CPU as long as it runs on CTranslate2 — see
   [ADR 0006](0006-mps-alignment-diarization.md) for the alignment/diarization
   stages, which are plain-PyTorch and do use MPS.

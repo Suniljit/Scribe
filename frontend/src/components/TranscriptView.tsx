@@ -67,6 +67,7 @@ export function TranscriptView({ recording, job, result, onTranscribe, onRenameS
 
   return (
     <ScrollArea className="h-full pr-4">
+      {job?.error && <p className="mb-3 text-sm text-destructive">{job.error}</p>}
       {speakers.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-3 border-b pb-3">
           {speakers.map((speaker) => (
@@ -75,6 +76,7 @@ export function TranscriptView({ recording, job, result, onTranscribe, onRenameS
               <input
                 className="w-32 rounded border bg-transparent px-1.5 py-0.5 text-xs"
                 defaultValue={speaker}
+                disabled={isBusy}
                 onBlur={(e) => {
                   const value = e.target.value.trim();
                   if (value && value !== speaker) onRenameSpeaker(speaker, value);
@@ -89,15 +91,16 @@ export function TranscriptView({ recording, job, result, onTranscribe, onRenameS
         </div>
       )}
       <div className="flex flex-col gap-4">
-        <a
-          href={api.transcriptVttUrl(recording.id)}
-          download={`${recording.name}.vtt`}
-          className="self-start"
-        >
-          <Button variant="outline" size="sm">
-            Download .vtt
+        <div className="flex gap-2">
+          <a href={api.transcriptVttUrl(recording.id)} download={`${recording.name}.vtt`}>
+            <Button variant="outline" size="sm">
+              Download .vtt
+            </Button>
+          </a>
+          <Button variant="outline" size="sm" onClick={onTranscribe} disabled={isBusy}>
+            {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
           </Button>
-        </a>
+        </div>
         {result.segments.map((seg, i) => (
           <div key={i} className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
