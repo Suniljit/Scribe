@@ -7,8 +7,8 @@ machine unless you choose a hosted model for summaries. The packaged app asks
 GitHub whether a newer version is out, and sends nothing about you.
 
 - Backend: Python / FastAPI, `sounddevice` for recording, NVIDIA Parakeet
-  (via `parakeet-mlx`) or Whisper (via `whisperx`) for transcription, and
-  NVIDIA Nemotron or pyannote for speaker diarization
+  (via `parakeet-mlx`) for transcription, and NVIDIA Nemotron or pyannote for
+  speaker diarization
 - Frontend: Vite + React + TypeScript + shadcn/ui + Tailwind
 - macOS app: Electron shell that spawns the same backend and loads the same
   frontend
@@ -18,6 +18,8 @@ GitHub whether a newer version is out, and sends nothing about you.
 To run Scribe from this repo. The [packaged app](#packaging-the-macos-app) needs
 no other installs.
 
+- A Mac with Apple Silicon. Transcription runs on MLX, so it works nowhere else,
+  and only for English.
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
 - No account for the models. Speaker labels while recording, and a backup for
@@ -27,9 +29,7 @@ no other installs.
 
   | Model | Parameters | Disk size |
   | --- | --- | --- |
-  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | ~0.6B | ~2.5 GB |
-  | Whisper `large-v3-turbo` (default on other machines) | ~0.8B | ~1.6 GB |
-  | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3) | ~1.55B | ~3.1 GB |
+  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (transcription) | ~0.6B | ~2.5 GB |
   | [`mlx-community/Nemotron-3-Diarization`](https://huggingface.co/mlx-community/Nemotron-3-Diarization) (speaker labels after a recording, on Apple Silicon) | ~0.1B | ~200 MB |
 
 - **Speaker audio** (e.g. Teams call audio) is captured automatically, no
@@ -159,11 +159,8 @@ every lint, type check and test yourself, use `make check`.
 
 - The first transcription downloads the speech model weights
   (over 2.5 GB) — this can take a while depending on your connection.
-- On Apple Silicon, transcription defaults to Parakeet (English only) on the
-  GPU. Other machines default to Whisper large-v3-turbo on the CPU. Pick
-  Whisper large-v3 in Settings, or set `TRANSCRIBE_MODEL` in `backend/.env`
-  to change the default. See
-  [ADR 0009](docs/adr/0009-parakeet-default-model.md).
+- Transcription uses Parakeet on the GPU (English only). See
+  [ADR 0021](docs/adr/0021-remove-whisper.md).
 - On Apple Silicon, NVIDIA's Nemotron model tells speakers apart after a recording.
   If it can't be downloaded, or there may be more than its limit of 8 people, the
   bundled pyannote model does it. Set `TRANSCRIBE_SPEAKER_MODEL=community-1` in
@@ -185,10 +182,7 @@ every lint, type check and test yourself, use `make check`.
   [ADR 0020](docs/adr/0020-smaller-recordings.md).
 - If Scribe quits or crashes while recording, it restores the audio so far the
   next time it opens. With Real-time transcription on, it transcribes it too.
-- Whisper models are CPU-only (no MPS support in the underlying CTranslate2
-  runtime), and large-v3 runs slower than real time. Their word alignment and
-  speaker diarization run on plain PyTorch and default to MPS when
-  available; set `TRANSCRIBE_AUX_DEVICE=cpu` to force them back to CPU. See
-  [ADR 0006](docs/adr/0006-mps-alignment-diarization.md).
+- The pyannote speaker model uses the GPU (MPS) when available. Set
+  `TRANSCRIBE_AUX_DEVICE=cpu` in `backend/.env` to force it to the CPU.
 - Recordings, transcripts, summaries, to-dos, projects and options are stored under `backend/data/` and are never
   committed to git.

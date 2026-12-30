@@ -11,7 +11,7 @@ phrases during beam search, but not during its default greedy decoding.
 ## Decision
 - With an empty list, nothing changes.
 - Otherwise, Parakeet uses beam search (beam 3, patience 3.5) and boosts the terms by
-  4.0 in log-probability. Whisper models get the terms as `hotwords`.
+  4.0 in log-probability.
 - Afterwards, each term heard is given the user's capitals, since boosting ignores
   case. Terms that are also everyday words ("IT", "US") are left as heard.
 
