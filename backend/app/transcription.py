@@ -1,5 +1,6 @@
 import bisect
 import gc
+import re
 import threading
 from difflib import SequenceMatcher
 
@@ -44,7 +45,10 @@ def get_result(recording_id: str) -> TranscriptResult | None:
     path = _transcript_path(recording_id)
     if not path.exists():
         return None
-    return TranscriptResult.model_validate_json(path.read_text())
+    result = TranscriptResult.model_validate_json(path.read_text())
+    # Transcripts saved before speakers were numbered still hold raw labels.
+    result.segments = _number_speakers(result.segments)
+    return result
 
 
 def rename_speaker(
@@ -135,7 +139,9 @@ def _run_pipeline(
             )
 
         transcript = TranscriptResult(
-            recording_id=recording_id, language=language, segments=segments
+            recording_id=recording_id,
+            language=language,
+            segments=_number_speakers(segments),
         )
         _transcript_path(recording_id).write_text(transcript.model_dump_json(indent=2))
 
@@ -263,6 +269,32 @@ def _namespace_speaker(speaker: str | None, track: str | None) -> str | None:
     if speaker is None or track is None:
         return speaker
     return f"{track}:{speaker}"
+
+
+_RAW_SPEAKER_LABEL = re.compile(r"(?:(?:mic|speaker):)?SPEAKER_\d+")
+
+
+def _number_speakers(segments: list[TranscriptSegment]) -> list[TranscriptSegment]:
+    """Replace raw diarization labels (`mic:SPEAKER_00`) with "Speaker 1",
+    "Speaker 2", ... in order of first appearance, so labels don't reveal which
+    track a voice came from. Names the user has already set are kept, and their
+    numbers are never reused for someone else.
+    """
+    taken = {seg.speaker for seg in segments}
+    names: dict[str, str] = {}
+    numbered = []
+    next_number = 1
+    for seg in segments:
+        label = seg.speaker
+        if label is not None and _RAW_SPEAKER_LABEL.fullmatch(label):
+            if label not in names:
+                while f"Speaker {next_number}" in taken:
+                    next_number += 1
+                names[label] = f"Speaker {next_number}"
+                next_number += 1
+            seg = seg.model_copy(update={"speaker": names[label]})
+        numbered.append(seg)
+    return numbered
 
 
 def _apply_drift_correction(
