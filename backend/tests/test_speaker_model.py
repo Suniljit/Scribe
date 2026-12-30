@@ -5,7 +5,7 @@ from pathlib import Path
 import huggingface_hub.constants
 import numpy as np
 
-from app import transcription
+from app import transcription, voices
 from app.config import SAMPLE_RATE, SPEAKER_MODEL_DIR
 
 
@@ -28,3 +28,10 @@ def test_speakers_are_labelled_without_a_token_or_network(monkeypatch):
         noise.astype(np.float32), {"segments": [segment]}
     )
     assert result["segments"][0]["text"] == "hello"
+
+
+def test_live_labels_use_the_bundled_model_without_a_network(monkeypatch):
+    monkeypatch.setattr(huggingface_hub.constants, "HF_HUB_OFFLINE", True)
+    embed = voices.load_embedder()
+    noise = np.random.default_rng(0).normal(0, 0.01, SAMPLE_RATE)
+    assert embed(noise).shape == (256,)

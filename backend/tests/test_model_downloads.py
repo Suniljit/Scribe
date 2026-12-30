@@ -11,6 +11,9 @@ def hub(monkeypatch, tmp_path):
     fetched: set[tuple[str, str]] = set()
     monkeypatch.setattr(model_downloads.constants, "HF_HUB_CACHE", str(tmp_path))
     monkeypatch.setattr(model_downloads, "_download", None)
+    # An Apple Silicon Mac's models, wherever the tests run.
+    monkeypatch.setattr(model_downloads, "TRANSCRIPTION_MODEL", model_downloads.PARAKEET)
+    monkeypatch.setattr(model_downloads, "SPEAKER_MODEL", model_downloads.NEMOTRON)
     monkeypatch.setattr(
         model_downloads,
         "try_to_load_from_cache",

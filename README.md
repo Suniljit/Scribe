@@ -20,7 +20,8 @@ no other installs.
 
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
-- No account for the models. A backup for telling speakers apart comes with Scribe
+- No account for the models. Speaker labels while recording, and a backup for
+  labels afterwards, come with Scribe
   ([ADR 0015](docs/adr/0015-bundled-speaker-model.md)). These are downloaded when
   first used:
 
@@ -30,7 +31,6 @@ no other installs.
   | Whisper `large-v3-turbo` (default on other machines) | ~0.8B | ~1.6 GB |
   | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3) | ~1.55B | ~3.1 GB |
   | [`mlx-community/Nemotron-3-Diarization`](https://huggingface.co/mlx-community/Nemotron-3-Diarization) (speaker labels after a recording, on Apple Silicon) | ~0.1B | ~200 MB |
-  | [`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (speaker labels while recording) | ~6.6M | ~27 MB |
 
 - **Speaker audio** (e.g. Teams call audio) is captured automatically, no
   setup required — Scribe uses native OS capture (see
