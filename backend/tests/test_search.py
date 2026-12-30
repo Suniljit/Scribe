@@ -155,6 +155,24 @@ def test_finds_named_speakers_but_not_numbered_ones(data):
     assert ids("speaker") == []
 
 
+def test_finds_summaries_by_the_new_name_of_a_renamed_speaker(data):
+    owned = SummarySection(title="Decisions", kind="list", items=["Speaker 1 ships it"])
+    add_meeting(data, "a", said=[("Speaker 1", "Hello.")], summary=[owned])
+    path = data / "summaries" / "a.json"
+    summary = SummaryResult.model_validate_json(path.read_text())
+    transcript = transcription.get_result("a")
+    assert transcript is not None
+    summary.source_fingerprint = summarization._fingerprint(transcript, "")
+    summary.transcript_fingerprint = summary.source_fingerprint
+    summary.source_speakers = ["Speaker 1"]
+    path.write_text(summary.model_dump_json())
+    assert ids("priya") == []
+
+    transcription.rename_speaker("a", "Speaker 1", "Priya")
+
+    assert shown("priya ships") == ["[Priya] [ships] it"]
+
+
 def test_long_text_is_cut_around_the_match(data):
     add_meeting(data, "a", notes="word " * 200 + "budget " + "more " * 200)
     [text] = shown("budget")
