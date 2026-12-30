@@ -43,6 +43,16 @@ def patch_preferences(changes: dict[str, Any]) -> dict[str, Any]:
     return library.load_preferences()
 
 
+@router.get("/vocabulary", response_model=library.Vocabulary)
+def get_vocabulary() -> library.Vocabulary:
+    return library.Vocabulary(terms=library.load_vocabulary())
+
+
+@router.put("/vocabulary", response_model=library.Vocabulary)
+def put_vocabulary(vocabulary: library.Vocabulary) -> library.Vocabulary:
+    return library.Vocabulary(terms=library.save_vocabulary(vocabulary.terms))
+
+
 @router.get("/app", response_model=AppInfo)
 def app_info() -> AppInfo:
     return AppInfo(

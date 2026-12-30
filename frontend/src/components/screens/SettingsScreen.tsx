@@ -5,6 +5,7 @@ import { AboutCard } from "@/components/AboutCard";
 import { DeviceSelector } from "@/components/DeviceSelector";
 import { SavedVoicesCard } from "@/components/SavedVoicesCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
+import { VocabularyCard } from "@/components/VocabularyCard";
 import { CHAT_ENABLED } from "@/lib/chat";
 import { MARK_SHORTCUTS, TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
@@ -84,6 +85,8 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
           />
         </label>
       </div>
+
+      <VocabularyCard />
 
       <SummarySettingsCard />
 

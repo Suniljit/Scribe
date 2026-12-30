@@ -238,6 +238,11 @@ export const api = {
 
   findUpdate: () => request<AppUpdate | null>("/api/app/update"),
 
+  getVocabulary: () => request<{ terms: string[] }>("/api/vocabulary"),
+
+  saveVocabulary: (terms: string[]) =>
+    request<{ terms: string[] }>("/api/vocabulary", { method: "PUT", body: JSON.stringify({ terms }) }),
+
   getSetupModels: () => request<SetupModels>("/api/setup/models"),
 
   downloadSetupModels: () => request<SetupModels>("/api/setup/models/download", { method: "POST" }),
