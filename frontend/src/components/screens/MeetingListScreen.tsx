@@ -1,48 +1,30 @@
-import { useState } from "react";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { StatusChip, EmptyState } from "@/components/common";
-import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
-import type { RecordingMeta, SummaryJob, TranscriptJob } from "@/lib/api";
-import type { Project } from "@/lib/projects";
+import { EmptyState } from "@/components/common";
+import { MeetingRow, type MeetingRowActions } from "@/components/MeetingRow";
+import { formatDay, formatDuration, formatTimeOfDay } from "@/lib/dates";
+import type { RecordingListItem } from "@/lib/api";
 
-interface Props {
+interface Props extends MeetingRowActions {
   title: string;
   description: string;
-  meetings: RecordingMeta[];
-  jobs: Record<string, TranscriptJob>;
-  summaryJobs: Record<string, SummaryJob>;
-  projects: Project[];
-  onOpenMeeting: (id: string) => void;
-  onRename: (id: string, name: string) => void;
-  onDelete: (id: string) => void;
-  onAssign: (meetingId: string, projectId: string | null) => void;
+  meetings: RecordingListItem[];
   onEditProject?: () => void;
 }
 
-export function MeetingListScreen({
-  title,
-  description,
-  meetings,
-  jobs,
-  summaryJobs,
-  projects,
-  onOpenMeeting,
-  onRename,
-  onDelete,
-  onAssign,
-  onEditProject,
-}: Props) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draftName, setDraftName] = useState("");
+/** Keeps the order, which is newest first. */
+function groupByDay(meetings: RecordingListItem[]) {
+  const days: { day: string; meetings: RecordingListItem[] }[] = [];
+  for (const meeting of meetings) {
+    const day = formatDay(meeting.created_at);
+    const last = days.at(-1);
+    if (last?.day === day) last.meetings.push(meeting);
+    else days.push({ day, meetings: [meeting] });
+  }
+  return days;
+}
 
+export function MeetingListScreen({ title, description, meetings, onEditProject, ...rowActions }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -60,76 +42,24 @@ export function MeetingListScreen({
       {meetings.length === 0 ? (
         <EmptyState title="No meetings here yet" description="Record a meeting or move one in from another list." />
       ) : (
-        <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">
-          {meetings.map((m) => {
-            const state = deriveMeetingState(m, jobs[m.id], summaryJobs[m.id]);
-            return (
-              <div
-                key={m.id}
-                className="group flex items-center gap-3 border-b border-hairline px-4 py-3 last:border-b-0"
-              >
-                {editingId === m.id ? (
-                  <input
-                    autoFocus
-                    value={draftName}
-                    onChange={(e) => setDraftName(e.target.value)}
-                    onBlur={() => {
-                      const trimmed = draftName.trim();
-                      if (trimmed && trimmed !== m.name) onRename(m.id, trimmed);
-                      setEditingId(null);
-                    }}
-                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                    className="min-w-0 flex-1 rounded border border-input bg-background px-1.5 py-0.5 text-sm font-semibold outline-none"
-                  />
-                ) : (
-                  <button className="min-w-0 flex-1 text-left" onClick={() => onOpenMeeting(m.id)}>
-                    <p className="truncate text-sm font-semibold">{m.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(m.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-                    </p>
-                  </button>
-                )}
-
-                <StatusChip state={state} label={meetingStatusLabel(state, jobs[m.id])} />
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button variant="ghost" size="icon-xs" className="opacity-0 group-hover:opacity-100" />
-                    }
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setEditingId(m.id);
-                        setDraftName(m.name);
-                      }}
-                    >
-                      <Pencil className="size-3.5" /> Rename
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => onAssign(m.id, null)}>Move to Unassigned</DropdownMenuItem>
-                    {projects.map((p) => (
-                      <DropdownMenuItem key={p.id} onClick={() => onAssign(m.id, p.id)}>
-                        Move to {p.name}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={m.status !== "stopped"}
-                      onClick={() => onDelete(m.id)}
-                    >
-                      <Trash2 className="size-3.5" /> Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            );
-          })}
-        </div>
+        groupByDay(meetings).map(({ day, meetings }) => (
+          <section key={day}>
+            <h2 className="mb-1.5 px-1 text-xs font-semibold text-muted-foreground">{day}</h2>
+            <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">
+              {meetings.map((m) => (
+                <MeetingRow
+                  key={m.id}
+                  meeting={m}
+                  details={[
+                    formatTimeOfDay(m.created_at),
+                    ...(m.duration_seconds === null ? [] : [formatDuration(m.duration_seconds)]),
+                  ]}
+                  {...rowActions}
+                />
+              ))}
+            </div>
+          </section>
+        ))
       )}
     </div>
   );

@@ -29,24 +29,20 @@ def recovering_ids() -> set[str]:
 def finish_recording(recorder: Recorder, interrupted: bool = False) -> RecordingMeta:
     """Mixes down a recording's audio and saves it as stopped."""
     audio_path, duration = recorder.stop()
-    # Read after the mixdown, which takes a while on a long recording, so that a
-    # rename made in the meantime is kept.
-    meta = storage.load_meta(recorder.recording_id)
+    mic, speaker = recorder.mic_audio_path, recorder.speaker_audio_path
+    meta = storage.update_meta(
+        recorder.recording_id,
+        status=RecordingStatus.STOPPED,
+        interrupted=interrupted,
+        duration_seconds=recorder.audio_seconds if interrupted else duration,
+        audio_path=str(audio_path),
+        mic_audio_path=str(mic) if mic else None,
+        speaker_audio_path=str(speaker) if speaker else None,
+        drift_offsets=recorder.drift_offsets or None,
+        bleed_detected=recorder.bleed_detected,
+    )
     if meta is None:
         raise FileNotFoundError("Recording metadata not found")
-    meta.status = RecordingStatus.STOPPED
-    meta.interrupted = interrupted
-    meta.duration_seconds = recorder.audio_seconds if interrupted else duration
-    meta.audio_path = str(audio_path)
-    meta.mic_audio_path = (
-        str(recorder.mic_audio_path) if recorder.mic_audio_path else None
-    )
-    meta.speaker_audio_path = (
-        str(recorder.speaker_audio_path) if recorder.speaker_audio_path else None
-    )
-    meta.drift_offsets = recorder.drift_offsets or None
-    meta.bleed_detected = recorder.bleed_detected
-    storage.save_meta(meta)
     recorder.delete_temp_files()
     return meta
 
@@ -71,8 +67,7 @@ def _recover(pending: list[str]) -> None:
     metas = [m for m in map(storage.load_meta, pending) if m and _needs_recovery(m)]
     _recovering.update(m.id for m in metas)
     for meta in metas:
-        meta.status = RecordingStatus.RECOVERING
-        storage.save_meta(meta)
+        storage.update_meta(meta.id, status=RecordingStatus.RECOVERING)
     recovered = [meta for m in metas if (meta := _recover_one(m))]
 
     # One at a time, because each transcription needs a lot of memory.
@@ -102,11 +97,7 @@ def _recover_one(meta: RecordingMeta) -> RecordingMeta | None:
     except Exception:  # noqa: BLE001
         _log.exception("Could not recover recording %s", meta.id)
         # Not left as recovering, so that it can be deleted.
-        current = storage.load_meta(meta.id)
-        if current is not None:
-            current.status = RecordingStatus.STOPPED
-            current.interrupted = True
-            storage.save_meta(current)
+        storage.update_meta(meta.id, status=RecordingStatus.STOPPED, interrupted=True)
         return None
     finally:
         _recovering.discard(meta.id)

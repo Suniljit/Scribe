@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import Enum
 from typing import Literal
 
@@ -56,9 +57,17 @@ class RecordingStatus(str, Enum):
     STOPPED = "stopped"
 
 
+def default_name(created_at: str) -> str:
+    # Stored in UTC; the backend runs on the user's computer, so this is their time.
+    when = datetime.fromisoformat(created_at).astimezone()
+    return f"Recording {when.day} {when:%b %Y, %H:%M}"
+
+
 class RecordingMeta(BaseModel):
     id: str
     name: str
+    # Who chose the name. A name the user typed is never replaced.
+    named_by: Literal["default", "summary", "user"] | None = None
     created_at: str
     status: RecordingStatus
     duration_seconds: float | None = None
@@ -74,6 +83,23 @@ class RecordingMeta(BaseModel):
     interrupted: bool = False
     bleed_detected: bool = False
     live_transcription: bool = False
+
+    @model_validator(mode="after")
+    def _tell_default_names_apart(self) -> "RecordingMeta":
+        """Recordings made before `named_by` existed have default names in UTC."""
+        if self.named_by is None:
+            created = datetime.fromisoformat(self.created_at)
+            if self.name == created.strftime("Recording %Y-%m-%d %H:%M:%S"):
+                self.name = default_name(self.created_at)
+                self.named_by = "default"
+            else:
+                self.named_by = "user"
+        return self
+
+
+class RecordingListItem(RecordingMeta):
+    # The opening text of the meeting's summary.
+    overview: str | None = None
 
 
 class TranscriptionStatus(str, Enum):
@@ -170,6 +196,8 @@ class SummaryResult(BaseModel):
     source_speakers: list[str | None] = []
     # Share of the transcript's text that cleaning removed, 0 to 1.
     trimmed: float
+    # A name for the meeting, or "" if the model gave none that's usable.
+    title: str = ""
     sections: list[SummarySection]
     # The transcript or the user's notes changed after this was written.
     outdated: bool = False
@@ -177,3 +205,30 @@ class SummaryResult(BaseModel):
 
 class SummarizeRequest(BaseModel):
     template_id: str
+
+
+class TodoStatus(str, Enum):
+    OPEN = "open"
+    DONE = "done"
+    DELETED = "deleted"
+    # Was open, but a newer summary of the meeting no longer lists it.
+    REPLACED = "replaced"
+
+
+class Todo(BaseModel):
+    id: str
+    recording_id: str
+    task: str
+    owner: str | None = None
+    due: str | None = None
+    status: TodoStatus = TodoStatus.OPEN
+    # When the status last changed. None for one that has always been open.
+    changed_at: str | None = None
+    # Its place among the to-dos of the meeting's current summary, or None when
+    # that summary doesn't list it.
+    position: int | None = None
+
+
+class UpdateTodosRequest(BaseModel):
+    ids: list[str] = Field(min_length=1)
+    status: Literal[TodoStatus.OPEN, TodoStatus.DONE, TodoStatus.DELETED]

@@ -1,9 +1,14 @@
 import os
 import threading
 from pathlib import Path
+from typing import Any
 
 from app.config import RECORDINGS_DIR
 from app.models import RecordingMeta
+
+# Held while a recording's details are read, changed and saved, so a rename
+# and another change made at the same time can't overwrite each other.
+_meta_lock = threading.Lock()
 
 
 def _meta_path(recording_id: str) -> Path:
@@ -11,11 +16,41 @@ def _meta_path(recording_id: str) -> Path:
 
 
 def save_meta(meta: RecordingMeta) -> None:
-    # Swapped into place, as one half-written file would break the whole list.
+    # Swapped into place, since the recordings list can be read at any moment,
+    # and one half-written file would break all of it.
     path = _meta_path(meta.id)
     tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
     tmp.write_text(meta.model_dump_json(indent=2))
     tmp.replace(path)
+
+
+def update_meta(recording_id: str, **changes: Any) -> RecordingMeta | None:
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is None:
+            return None
+        meta = meta.model_copy(update=changes)
+        save_meta(meta)
+        return meta
+
+
+def rename(recording_id: str, name: str) -> RecordingMeta | None:
+    """Saves a name the user typed."""
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is not None:
+            meta.name, meta.named_by = name, "user"
+            save_meta(meta)
+        return meta
+
+
+def name_from_summary(recording_id: str, title: str) -> None:
+    """Leaves a name the user typed alone."""
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is not None and meta.named_by != "user":
+            meta.name, meta.named_by = title, "summary"
+            save_meta(meta)
 
 
 def load_meta(recording_id: str) -> RecordingMeta | None:
@@ -61,7 +96,8 @@ def load_note(recording_id: str) -> str:
 
 
 def delete_recording(recording_id: str) -> None:
-    _meta_path(recording_id).unlink(missing_ok=True)
+    with _meta_lock:
+        _meta_path(recording_id).unlink(missing_ok=True)
     _note_path(recording_id).unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.mic.wav").unlink(missing_ok=True)

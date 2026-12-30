@@ -143,5 +143,5 @@ every lint, type check and test yourself, use `make check`.
   speaker diarization run on plain PyTorch and default to MPS when
   available; set `TRANSCRIBE_AUX_DEVICE=cpu` to force them back to CPU. See
   [ADR 0006](docs/adr/0006-mps-alignment-diarization.md).
-- Recordings, transcripts and summaries are stored under `backend/data/` and are never
+- Recordings, transcripts, summaries and to-dos are stored under `backend/data/` and are never
   committed to git.

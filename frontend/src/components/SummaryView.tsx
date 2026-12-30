@@ -1,21 +1,69 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/common";
 import { DownloadMenu } from "@/components/DownloadMenu";
-import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate, type Todo } from "@/lib/api";
 
 interface Props {
   recordingId: string;
   title: string;
   job: SummaryJob | undefined;
+  /** This meeting's to-dos, for what the user did to each. */
+  todos: Todo[];
+  highlightedTodoId: string | null;
   /** The transcript is being redone, so summarizing it now would be wasted. */
   transcribing: boolean;
   onGenerate: (templateId: string) => void;
 }
 
-function Section({ section }: { section: SummarySection }) {
+function TodoItem({
+  todo,
+  state,
+  highlighted,
+}: {
+  todo: SummarySection["todos"][number];
+  state: Todo | undefined;
+  highlighted: boolean;
+}) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView({ block: "center" });
+  }, [highlighted]);
+
+  return (
+    <li
+      ref={ref}
+      aria-current={highlighted || undefined}
+      className={cn(
+        "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-1.5",
+        highlighted && "-mx-2 rounded-lg bg-brand-soft px-2",
+      )}
+    >
+      <span className={cn("min-w-0 flex-1 basis-60", state?.status === "done" && "text-muted-foreground line-through")}>
+        {todo.task}
+      </span>
+      <span className="text-xs text-muted-foreground">
+        <span className={todo.owner ? "font-semibold text-foreground" : "italic"}>{todo.owner ?? "No owner"}</span>
+        {todo.due && ` · ${todo.due}`}
+        {state?.status === "done" && " · Done"}
+        {state?.status === "deleted" && " · Deleted from To-dos"}
+      </span>
+    </li>
+  );
+}
+
+function Section({
+  section,
+  todos,
+  highlightedTodoId,
+}: {
+  section: SummarySection;
+  todos: Todo[];
+  highlightedTodoId: string | null;
+}) {
   const empty = section.kind === "text" ? !section.text : section.items.length + section.todos.length === 0;
   if (empty && !section.always_show) return null;
   return (
@@ -33,22 +81,19 @@ function Section({ section }: { section: SummarySection }) {
         </ul>
       ) : (
         <ul className="flex flex-col divide-y divide-hairline text-sm">
-          {section.todos.map((todo, i) => (
-            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-1.5">
-              <span className="min-w-0 flex-1 basis-60">{todo.task}</span>
-              <span className="text-xs text-muted-foreground">
-                <span className={todo.owner ? "font-semibold text-foreground" : "italic"}>{todo.owner ?? "No owner"}</span>
-                {todo.due && ` · ${todo.due}`}
-              </span>
-            </li>
-          ))}
+          {section.todos.map((todo, i) => {
+            const state = todos.find((t) => t.position === i);
+            return (
+              <TodoItem key={i} todo={todo} state={state} highlighted={!!state && state.id === highlightedTodoId} />
+            );
+          })}
         </ul>
       )}
     </section>
   );
 }
 
-export function SummaryView({ recordingId, title, job, transcribing, onGenerate }: Props) {
+export function SummaryView({ recordingId, title, job, todos, highlightedTodoId, transcribing, onGenerate }: Props) {
   const [summary, setSummary] = useState<SummaryResult | null>(null);
   const [templates, setTemplates] = useState<SummaryTemplate[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -184,7 +229,7 @@ export function SummaryView({ recordingId, title, job, transcribing, onGenerate 
         </p>
       )}
       {summary.sections.map((s) => (
-        <Section key={s.title} section={s} />
+        <Section key={s.title} section={s} todos={todos} highlightedTodoId={highlightedTodoId} />
       ))}
       <p className="text-xs text-muted-foreground">
         {summary.template_name} template, written by {summary.model}
