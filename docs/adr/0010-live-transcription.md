@@ -1,7 +1,8 @@
 # ADR 0010: Live transcription in pause-bounded clips
 
 ## Status
-Accepted. Builds on [ADR 0004](0004-per-track-transcription.md) and
+Accepted. Speaker labels are amended by
+[ADR 0013](0013-live-speaker-labels.md). Builds on [ADR 0004](0004-per-track-transcription.md) and
 [ADR 0009](0009-parakeet-default-model.md).
 
 ## Context

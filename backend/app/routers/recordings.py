@@ -7,17 +7,22 @@ from fastapi.responses import FileResponse
 
 from app import storage
 from app.data_format import delete_from_backups
+from app.live import LiveTranscriber
 from app.models import (
     LiveTranscript,
     ManualNote,
+    RecordingListItem,
     RecordingMeta,
     RecordingStatus,
     RenameRecordingRequest,
+    SpeakerRenameRequest,
     StartRecordingRequest,
     TrackOffsetRequest,
+    default_name,
 )
 from app.recorder import Recorder
-from app.summarization import delete_summary
+from app.summarization import delete_summary, get_overview
+from app.todos import delete_todos
 from app.transcription import (
     create_live_transcriber,
     delete_job,
@@ -34,9 +39,12 @@ def active_recording_ids() -> set[str]:
     return set(_active_recorders)
 
 
-@router.get("", response_model=list[RecordingMeta])
-def list_recordings() -> list[RecordingMeta]:
-    return storage.list_meta()
+@router.get("", response_model=list[RecordingListItem])
+def list_recordings() -> list[RecordingListItem]:
+    return [
+        RecordingListItem(**meta.model_dump(), overview=get_overview(meta.id))
+        for meta in storage.list_meta()
+    ]
 
 
 @router.post("/start", response_model=RecordingMeta)
@@ -59,11 +67,12 @@ def start_recording(req: StartRecordingRequest) -> RecordingMeta:
     if recorder.live is not None:
         recorder.live.start()
     _active_recorders[recording_id] = recorder
-    now = datetime.now(UTC)
+    created_at = datetime.now(UTC).isoformat()
     meta = RecordingMeta(
         id=recording_id,
-        name=req.name or now.strftime("Recording %Y-%m-%d %H:%M:%S"),
-        created_at=now.isoformat(),
+        name=req.name or default_name(created_at),
+        named_by="user" if req.name else "default",
+        created_at=created_at,
         status=RecordingStatus.RECORDING,
         mic_device_index=req.mic_device_index,
         speaker_device_index=req.speaker_device_index,
@@ -146,17 +155,30 @@ def stop_recording(recording_id: str) -> RecordingMeta:
     return meta
 
 
-@router.get("/{recording_id}/live-transcript", response_model=LiveTranscript)
-def get_live_transcript(recording_id: str) -> LiveTranscript:
+def _live_recorder(recording_id: str) -> tuple[Recorder, LiveTranscriber]:
     recorder = _active_recorders.get(recording_id)
     if recorder is None or recorder.live is None:
         raise HTTPException(
             status_code=404, detail="No live transcription for this recording"
         )
-    return recorder.live.snapshot(
+    return recorder, recorder.live
+
+
+@router.patch("/{recording_id}/live-transcript/speakers", response_model=LiveTranscript)
+def rename_live_speaker(recording_id: str, body: SpeakerRenameRequest) -> LiveTranscript:
+    _, live = _live_recorder(recording_id)
+    if not live.rename_speaker(body.old_label, body.new_name):
+        raise HTTPException(status_code=404, detail="Speaker not found")
+    return get_live_transcript(recording_id)
+
+
+@router.get("/{recording_id}/live-transcript", response_model=LiveTranscript)
+def get_live_transcript(recording_id: str) -> LiveTranscript:
+    recorder, live = _live_recorder(recording_id)
+    return live.snapshot(
         merge_live_segments(
-            recorder.live.segments("mic"),
-            recorder.live.segments("speaker"),
+            live.segments("mic"),
+            live.segments("speaker"),
             recorder.speaker_start_offset_ms,
         )
     )
@@ -180,11 +202,9 @@ def get_recording_audio(recording_id: str) -> FileResponse:
 
 @router.patch("/{recording_id}", response_model=RecordingMeta)
 def rename_recording(recording_id: str, req: RenameRecordingRequest) -> RecordingMeta:
-    meta = storage.load_meta(recording_id)
+    meta = storage.rename(recording_id, req.name)
     if meta is None:
         raise HTTPException(status_code=404, detail="Recording not found")
-    meta.name = req.name
-    storage.save_meta(meta)
     return meta
 
 
@@ -215,4 +235,5 @@ def delete_recording(recording_id: str) -> dict:
     delete_job(recording_id)
     delete_summary(recording_id)
     delete_from_backups(recording_id)
+    delete_todos(recording_id)
     return {"deleted": recording_id}

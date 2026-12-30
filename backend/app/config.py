@@ -8,14 +8,18 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 # The packaged app keeps its settings outside the app bundle (ADR 0003).
 load_dotenv(os.environ.get("SCRIBE_ENV_FILE", BACKEND_DIR / ".env"))
+# pyannote reports usage to its maker by default, but nothing should leave the machine.
+os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")
 DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).resolve()
 RECORDINGS_DIR = DATA_DIR / "recordings"
 TRANSCRIPTS_DIR = DATA_DIR / "transcripts"
 SUMMARIES_DIR = DATA_DIR / "summaries"
+TODOS_DIR = DATA_DIR / "todos"
 
 RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
 TRANSCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
 SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
+TODOS_DIR.mkdir(parents=True, exist_ok=True)
 
 SAMPLE_RATE = 16000
 CHANNELS = 1

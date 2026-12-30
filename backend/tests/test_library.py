@@ -2,7 +2,16 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import library, main, storage, updates
+from app import (
+    library,
+    main,
+    storage,
+    summarization,
+    todos,
+    transcription,
+    updates,
+)
+from app.models import RecordingMeta, RecordingStatus
 
 PROJECT = {"id": "p1", "name": "Acme", "description": "", "createdAt": "2026-12-30"}
 
@@ -53,6 +62,32 @@ def test_damaged_meeting_is_reported_and_the_rest_listed(client, tmp_path):
     assert sorted(unreadable) == ["cut", "newer"]
     # Copied from another Mac, where the data folder had a different path.
     assert client.get("/api/recordings/good/audio").content == b"audio"
+
+
+def test_damaged_summary_transcript_or_todos_leave_the_lists_working(
+    client, tmp_path, monkeypatch
+):
+    folders = {
+        "summaries": (summarization, "SUMMARIES_DIR"),
+        "transcripts": (transcription, "TRANSCRIPTS_DIR"),
+        "todos": (todos, "TODOS_DIR"),
+    }
+    for name, (module, setting) in folders.items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "a.json").write_text("{")
+        monkeypatch.setattr(module, setting, tmp_path / name)
+    storage.save_meta(
+        RecordingMeta(
+            id="a",
+            name="x",
+            created_at="2026-12-30T00:00:00+00:00",
+            status=RecordingStatus.STOPPED,
+        )
+    )
+    assert [m["id"] for m in client.get("/api/recordings").json()] == ["a"]
+    assert client.get("/api/todos").json() == []
+    assert client.get("/api/recordings/a/summary").status_code == 404
+    assert (tmp_path / "todos/a.json").read_text() == "{"
 
 
 def answer(monkeypatch, status, body=None):

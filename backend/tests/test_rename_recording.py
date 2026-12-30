@@ -1,3 +1,4 @@
+import time
 from datetime import UTC, datetime
 
 import pytest
@@ -58,3 +59,27 @@ def test_rename_with_blank_name_is_rejected(client):
 
     assert res.status_code == 422
     assert _load_meta("abc123").name == "Old Name"
+
+
+def test_old_default_names_are_shown_in_local_time(client, monkeypatch):
+    monkeypatch.setenv("TZ", "Asia/Singapore")
+    time.tzset()
+    try:
+        for name in ("Recording 2026-01-01 20:30:00", "Recording 7"):
+            meta = RecordingMeta(
+                id="abc123",
+                name=name,
+                created_at="2026-01-01T20:30:00.123456+00:00",
+                status=RecordingStatus.STOPPED,
+            )
+            storage.save_meta(meta)
+            is_default = name != "Recording 7"
+            assert meta.name == (
+                "Recording 2 Jan 2026, 04:30" if is_default else "Recording 7"
+            )
+            assert meta.named_by == ("default" if is_default else "user")
+            # The same after a round trip through the file.
+            assert _load_meta("abc123") == meta
+    finally:
+        monkeypatch.undo()
+        time.tzset()

@@ -1,4 +1,4 @@
-# ADR 0013: Numbered data format, and releases on GitHub
+# ADR 0014: Numbered data format, and releases on GitHub
 
 ## Status
 Accepted.

@@ -1,13 +1,21 @@
 import logging
 import os
+import threading
 from pathlib import Path
+from typing import TypeVar
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.config import RECORDINGS_DIR
 from app.models import RecordingMeta
 
 _log = logging.getLogger(__name__)
+
+T = TypeVar("T", bound=BaseModel)
+
+# Held while a recording's details are read, changed and saved, so a rename by
+# the user and one from a summary can't overwrite each other.
+_meta_lock = threading.Lock()
 
 
 def _meta_path(recording_id: str) -> Path:
@@ -15,7 +23,27 @@ def _meta_path(recording_id: str) -> Path:
 
 
 def save_meta(meta: RecordingMeta) -> None:
-    _meta_path(meta.id).write_text(meta.model_dump_json(indent=2))
+    # Swapped into place, since the recordings list can be read at any moment.
+    replace_text(_meta_path(meta.id), meta.model_dump_json(indent=2))
+
+
+def rename(recording_id: str, name: str) -> RecordingMeta | None:
+    """Saves a name the user typed."""
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is not None:
+            meta.name, meta.named_by = name, "user"
+            save_meta(meta)
+        return meta
+
+
+def name_from_summary(recording_id: str, title: str) -> None:
+    """Leaves a name the user typed alone."""
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is not None and meta.named_by != "user":
+            meta.name, meta.named_by = title, "summary"
+            save_meta(meta)
 
 
 def load_meta(recording_id: str) -> RecordingMeta | None:
@@ -40,12 +68,18 @@ def unreadable_ids() -> list[str]:
     ]
 
 
-def _read_meta(path: Path) -> RecordingMeta | None:
-    """None if the file is damaged, so one meeting can't take down the whole list."""
+def read_model(path: Path, model: type[T]) -> T | None:
+    """None if the file is damaged, so one meeting can't take down a whole list."""
     try:
-        meta = RecordingMeta.model_validate_json(path.read_bytes())
+        return model.model_validate_json(path.read_bytes())
     except (OSError, ValidationError) as exc:
         _log.warning("Couldn't read %s: %s", path, exc)
+        return None
+
+
+def _read_meta(path: Path) -> RecordingMeta | None:
+    meta = read_model(path, RecordingMeta)
+    if meta is None:
         return None
     # Saved as full paths, which are wrong once the data folder is copied to
     # another Mac. The audio is always beside the details.
@@ -86,7 +120,8 @@ def load_note(recording_id: str) -> str:
 
 
 def delete_recording(recording_id: str) -> None:
-    _meta_path(recording_id).unlink(missing_ok=True)
+    with _meta_lock:
+        _meta_path(recording_id).unlink(missing_ok=True)
     _note_path(recording_id).unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.mic.wav").unlink(missing_ok=True)

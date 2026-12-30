@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from app import storage
 from app.config import (
     AUX_DEVICE,
     PARAKEET,
@@ -32,6 +33,7 @@ from app.models import (
     TranscriptResult,
     TranscriptSegment,
 )
+from app.voices import keep_live_labels, load_embedder
 
 _log = logging.getLogger(__name__)
 
@@ -66,7 +68,9 @@ def get_result(recording_id: str) -> TranscriptResult | None:
     path = _transcript_path(recording_id)
     if not path.exists():
         return None
-    result = TranscriptResult.model_validate_json(path.read_text())
+    result = storage.read_model(path, TranscriptResult)
+    if result is None:
+        return None
     # Transcripts saved before speakers were numbered still hold raw labels.
     result.segments = _number_speakers(result.segments)
     return result
@@ -310,7 +314,7 @@ def _transcribe_clip(audio: np.ndarray) -> list[dict]:
 def create_live_transcriber() -> LiveTranscriber:
     """Live transcription always uses the default model: a slower one picked in
     Settings may not keep up with speech."""
-    return LiveTranscriber(_transcribe_clip, _load_live_model)
+    return LiveTranscriber(_transcribe_clip, _load_live_model, load_embedder)
 
 
 def start_transcription(
@@ -367,6 +371,13 @@ def _finish_live(
     meta: RecordingMeta, live: LiveTranscriber, speaker_start_offset_ms: float
 ) -> None:
     segments = live.finish()
+
+    def keep_labels(final: list[TranscriptSegment]) -> list[TranscriptSegment]:
+        heard_live = merge_live_segments(
+            segments["mic"], segments["speaker"], speaker_start_offset_ms
+        )
+        return keep_live_labels(final, heard_live, live.speaker_names)
+
     if live.error is not None:
         _log.warning("Live transcription failed, starting over: %s", live.error)
         assert meta.audio_path is not None
@@ -377,6 +388,7 @@ def _finish_live(
             meta.speaker_audio_path,
             meta.drift_offsets,
             TRANSCRIPTION_MODEL,
+            keep_labels,
         )
         return
 
@@ -394,9 +406,10 @@ def _finish_live(
         def save() -> None:
             corrected = _apply_drift_correction(speaker, meta.drift_offsets or [])
             merged = _merge_tracks(mic, corrected)
-            _save_transcript(meta.id, "en", merged)
+            _save_transcript(meta.id, "en", keep_labels(merged))
 
-        # Saved before the slow, fallible speaker stage so the text is safe.
+        # Saved before the slow, fallible speaker stage so the text is safe, with
+        # the labels made during the recording.
         save()
         speaker_error = None
         try:
@@ -407,7 +420,10 @@ def _finish_live(
             save()
         except Exception as exc:  # noqa: BLE001
             _log.exception("Could not identify speakers in a live transcript")
-            speaker_error = f"Couldn't identify speakers: {exc}"
+            if any(seg.speaker for seg in mic + speaker):
+                speaker_error = f"Speaker labels may be less accurate: {exc}"
+            else:
+                speaker_error = f"Couldn't identify speakers: {exc}"
         _set_job(
             TranscriptJob(
                 recording_id=meta.id,
@@ -502,6 +518,7 @@ def _run_pipeline(
     speaker_audio_path: str | None,
     drift_offsets: list[tuple[float, float]] | None,
     model_name: str,
+    relabel: Callable[[list[TranscriptSegment]], list[TranscriptSegment]] | None = None,
 ) -> None:
     try:
         if mic_audio_path and speaker_audio_path:
@@ -517,6 +534,8 @@ def _run_pipeline(
                 recording_id, audio_path, track=None, model_name=model_name
             )
 
+        if relabel is not None:
+            segments = relabel(segments)
         _save_transcript(recording_id, language, segments)
 
         _set_job(
