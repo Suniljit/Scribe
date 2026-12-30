@@ -8,7 +8,7 @@ import asyncio
 import ctypes
 import sys
 import time
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncGenerator, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -280,7 +280,7 @@ class CallDetectionUnavailable(Exception):
     pass
 
 
-async def watch_calls() -> AsyncIterator[CallEvent]:
+async def watch_calls() -> AsyncGenerator[CallEvent, None]:
     """Yields calls starting and ending, including one already in progress.
 
     Raises CallDetectionUnavailable where the system can't report them.
