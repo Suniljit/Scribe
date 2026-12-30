@@ -159,11 +159,18 @@ app.whenReady().then(async () => {
   if (setup && !setup.installed) return;
   backend = keepBackendRunning(app.isPackaged, app.getPath("userData"));
 
-  const ready = await waitForBackend();
+  const { ready, problem } = await waitForBackend();
+  if (problem) {
+    dialog.showErrorBox("Scribe can't open your data", problem);
+    app.quit();
+    return;
+  }
   if (!ready) {
     dialog.showErrorBox(
-      "Backend failed to start",
-      "The local transcription backend did not respond. Make sure 'uv' is installed and on your PATH, then restart the app.",
+      "Scribe could not start",
+      app.isPackaged
+        ? "The part of Scribe that records and transcribes did not start. Quit Scribe and open it again."
+        : "The local transcription backend did not respond. Make sure 'uv' is installed and on your PATH, then restart the app.",
     );
   }
 

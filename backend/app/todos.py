@@ -43,10 +43,11 @@ def _path(recording_id: str) -> Path:
     return TODOS_DIR / f"{recording_id}.json"
 
 
-def _load(path: Path) -> _MeetingTodos:
+def _load(path: Path) -> _MeetingTodos | None:
+    """None if the file is damaged. It must not be saved over then."""
     if not path.exists():
         return _MeetingTodos()
-    return _MeetingTodos.model_validate_json(path.read_text(encoding="utf-8"))
+    return storage.read_model(path, _MeetingTodos)
 
 
 def _save(path: Path, meeting: _MeetingTodos) -> None:
@@ -68,6 +69,8 @@ def set_status(ids: list[str], status: TodoStatus) -> list[Todo]:
     with _lock:
         for path in TODOS_DIR.glob("*.json"):
             meeting = _load(path)
+            if meeting is None:
+                continue
             matches = [t for t in meeting.todos if t.id in wanted]
             for todo in matches:
                 if todo.status != status:
@@ -91,6 +94,8 @@ def _now() -> str:
 def _synced(recording_id: str) -> list[Todo]:
     path = _path(recording_id)
     meeting = _load(path)
+    if meeting is None:
+        return []
     summary = get_summary(recording_id)
     if summary is None:
         return meeting.todos

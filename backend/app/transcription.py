@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from app import storage
 from app.audio import load_audio
 from app.config import (
     AUX_DEVICE,
@@ -68,7 +69,9 @@ def get_result(recording_id: str) -> TranscriptResult | None:
     path = _transcript_path(recording_id)
     if not path.exists():
         return None
-    result = TranscriptResult.model_validate_json(path.read_text())
+    result = storage.read_model(path, TranscriptResult)
+    if result is None:
+        return None
     # Transcripts saved before speakers were numbered still hold raw labels.
     result.segments = _number_speakers(result.segments)
     return result

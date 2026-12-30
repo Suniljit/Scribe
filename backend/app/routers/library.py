@@ -1,0 +1,57 @@
+from typing import Any
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from app import library, storage, updates
+from app.config import DATA_DIR
+
+router = APIRouter(prefix="/api", tags=["library"])
+
+
+class Library(library.Projects):
+    preferences: dict[str, Any]
+
+
+class AppInfo(BaseModel):
+    # None when running from the repo.
+    version: str | None
+    data_dir: str
+    # Meetings whose details can't be read, which are left out of the list.
+    unreadable_recordings: list[str]
+
+
+@router.get("/library", response_model=Library)
+def get_library() -> Library:
+    projects = library.load_projects()
+    return Library(
+        projects=projects.projects,
+        assignments=projects.assignments,
+        preferences=library.load_preferences(),
+    )
+
+
+@router.put("/library/projects", response_model=library.Projects)
+def put_projects(projects: library.Projects) -> library.Projects:
+    library.save_projects(projects)
+    return projects
+
+
+@router.patch("/library/preferences")
+def patch_preferences(changes: dict[str, Any]) -> dict[str, Any]:
+    library.update_preferences(changes)
+    return library.load_preferences()
+
+
+@router.get("/app", response_model=AppInfo)
+def app_info() -> AppInfo:
+    return AppInfo(
+        version=updates.VERSION,
+        data_dir=str(DATA_DIR),
+        unreadable_recordings=storage.unreadable_ids(),
+    )
+
+
+@router.get("/app/update", response_model=updates.Update | None)
+def available_update() -> updates.Update | None:
+    return updates.find_update()

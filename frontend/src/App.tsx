@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle } from "lucide-react";
+import { AppNotices } from "@/components/layout/AppNotices";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
 import { RecordingBanner } from "@/components/layout/RecordingBanner";
@@ -529,6 +530,7 @@ function App() {
         {recordingStartedAt !== null && (
           <RecordingBanner startedAt={recordingStartedAt} levels={levels} onStop={handleStop} />
         )}
+        <AppNotices />
         {skippedMeeting && (
           <SkippedSummaryNotice
             meetingName={skippedMeeting.name}

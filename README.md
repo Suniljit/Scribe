@@ -3,7 +3,8 @@
 A fully local meeting recorder and transcriber: record your microphone plus
 speaker audio (e.g. Microsoft Teams calls), then transcribe with a local
 speech model and speaker diarization — nothing leaves your
-machine unless you choose a hosted model for summaries.
+machine unless you choose a hosted model for summaries. The packaged app asks
+GitHub whether a newer version is out, and sends nothing about you.
 
 - Backend: Python / FastAPI, `sounddevice` for recording, NVIDIA Parakeet
   (via `parakeet-mlx`) or Whisper (via `whisperx`) for transcription, and
@@ -25,7 +26,7 @@ no other installs.
 
   | Model                                                                                                                                                                         | Gated?        | Parameters                                   | Disk size  |
   | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------- | ---------- |
-  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | No | ~0.6B | ~1.2 GB |
+  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | No | ~0.6B | ~2.5 GB |
   | Whisper `large-v3-turbo` (default on other machines) | No | ~0.8B | ~1.6 GB |
   | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3)                                                                                  | No            | ~1.55B                                       | ~3.1 GB    |
   | [`pyannote/speaker-diarization-3.1`](https://huggingface.co/pyannote/speaker-diarization-3.1)                                                                                | **Yes** | pipeline config (wraps the two models below) | negligible |
@@ -116,11 +117,27 @@ which can take several minutes.
 The packaged app keeps its recordings, transcripts and settings in
 `~/Library/Application Support/Scribe`, separate from `backend/data/`. Add your
 Hugging Face token in its Settings, even if you already did when running from the
-repo.
+repo. To move to another Mac, quit Scribe and copy its `data` folder across.
 
 The app isn't signed with an Apple certificate, so macOS blocks it on other Macs,
 and may ask for microphone and system-audio permission again after you install a
-new build.
+new build. To allow it, try to open it, then click Open Anyway in System Settings >
+Privacy & Security.
+
+## Releasing a new version
+
+```bash
+make release VERSION=0.2.0
+```
+
+This tags the latest `main` on GitHub, which builds the `.dmg` and publishes it under
+[Releases](https://github.com/Suniljit/Scribe/releases) a few minutes later. Local
+changes aren't included. The installed apps then show that a new version is available.
+To update a Mac, download the `.dmg`, quit Scribe, and drag the new one to
+Applications, replacing the old one. Recordings and settings stay.
+
+If a change means that older saved files can't be read as they are, add a conversion.
+See [ADR 0014](docs/adr/0014-data-format-and-releases.md).
 
 ## Development setup
 
@@ -131,7 +148,7 @@ every lint, type check and test yourself, use `make check`.
 ## Notes
 
 - The first transcription downloads the speech and pyannote model weights
-  (over 1 GB) — this can take a while depending on your connection.
+  (over 2.5 GB) — this can take a while depending on your connection.
 - On Apple Silicon, transcription defaults to Parakeet (English only) on the
   GPU. Other machines default to Whisper large-v3-turbo on the CPU. Pick
   Whisper large-v3 in Settings, or set `TRANSCRIBE_MODEL` in `backend/.env`
@@ -148,5 +165,5 @@ every lint, type check and test yourself, use `make check`.
   speaker diarization run on plain PyTorch and default to MPS when
   available; set `TRANSCRIBE_AUX_DEVICE=cpu` to force them back to CPU. See
   [ADR 0006](docs/adr/0006-mps-alignment-diarization.md).
-- Recordings, transcripts, summaries and to-dos are stored under `backend/data/` and are never
+- Recordings, transcripts, summaries, to-dos, projects and options are stored under `backend/data/` and are never
   committed to git.

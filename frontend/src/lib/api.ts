@@ -1,3 +1,5 @@
+import type { Assignments, Project } from "@/lib/projects";
+
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8001";
 
 export interface AudioDevice {
@@ -167,6 +169,27 @@ export interface LocalModelStatus {
   download: { active: boolean; step: "ollama" | "model"; percent: number; error: string | null } | null;
 }
 
+/** Everything the page stores that isn't about one meeting. */
+export interface Library {
+  projects: Project[];
+  assignments: Assignments;
+  /** Only what the user changed, by option. See `Settings` for the options. */
+  preferences: Record<string, unknown>;
+}
+
+export interface AppInfo {
+  /** Null when running from the repo. */
+  version: string | null;
+  data_dir: string;
+  /** Meetings left out of the list because their details can't be read. */
+  unreadable_recordings: string[];
+}
+
+export interface AppUpdate {
+  version: string;
+  url: string;
+}
+
 /** "clean" is the shortened text that summaries are made from. */
 export type TranscriptFormat = "txt" | "clean" | "docx" | "srt" | "vtt";
 export type SummaryFormat = "docx" | "md" | "txt";
@@ -188,6 +211,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getLibrary: () => request<Library>("/api/library"),
+
+  saveProjects: (projects: Project[], assignments: Assignments) =>
+    request<unknown>("/api/library/projects", { method: "PUT", body: JSON.stringify({ projects, assignments }) }),
+
+  savePreferences: (changes: Record<string, unknown>) =>
+    request<unknown>("/api/library/preferences", { method: "PATCH", body: JSON.stringify(changes) }),
+
+  getAppInfo: () => request<AppInfo>("/api/app"),
+
+  findUpdate: () => request<AppUpdate | null>("/api/app/update"),
+
   listDevices: () => request<AudioDevice[]>("/api/devices"),
 
   listRecordings: () => request<RecordingListItem[]>("/api/recordings"),

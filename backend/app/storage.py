@@ -1,10 +1,17 @@
+import logging
 import os
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
+
+from pydantic import BaseModel, ValidationError
 
 from app.config import RECORDINGS_DIR
 from app.models import RecordingMeta
+
+_log = logging.getLogger(__name__)
+
+T = TypeVar("T", bound=BaseModel)
 
 # Held while a recording's details are read, changed and saved, so a rename
 # and another change made at the same time can't overwrite each other.
@@ -16,12 +23,8 @@ def _meta_path(recording_id: str) -> Path:
 
 
 def save_meta(meta: RecordingMeta) -> None:
-    # Swapped into place, since the recordings list can be read at any moment,
-    # and one half-written file would break all of it.
-    path = _meta_path(meta.id)
-    tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
-    tmp.write_text(meta.model_dump_json(indent=2))
-    tmp.replace(path)
+    # Swapped into place, since the recordings list can be read at any moment.
+    replace_text(_meta_path(meta.id), meta.model_dump_json(indent=2))
 
 
 def update_meta(recording_id: str, **changes: Any) -> RecordingMeta | None:
@@ -57,15 +60,51 @@ def load_meta(recording_id: str) -> RecordingMeta | None:
     path = _meta_path(recording_id)
     if not path.exists():
         return None
-    return RecordingMeta.model_validate_json(path.read_text())
+    return _read_meta(path)
 
 
 def list_meta() -> list[RecordingMeta]:
-    metas = [
-        RecordingMeta.model_validate_json(p.read_text())
-        for p in RECORDINGS_DIR.glob("*.meta.json")
+    metas = [_read_meta(p) for p in RECORDINGS_DIR.glob("*.meta.json")]
+    return sorted(
+        (m for m in metas if m is not None), key=lambda m: m.created_at, reverse=True
+    )
+
+
+def unreadable_ids() -> list[str]:
+    return [
+        path.name.removesuffix(".meta.json")
+        for path in RECORDINGS_DIR.glob("*.meta.json")
+        if _read_meta(path) is None
     ]
-    return sorted(metas, key=lambda m: m.created_at, reverse=True)
+
+
+def read_model(path: Path, model: type[T]) -> T | None:
+    """None if the file is damaged, so one meeting can't take down a whole list."""
+    try:
+        return model.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError) as exc:
+        _log.warning("Couldn't read %s: %s", path, exc)
+        return None
+
+
+def _read_meta(path: Path) -> RecordingMeta | None:
+    meta = read_model(path, RecordingMeta)
+    if meta is None:
+        return None
+    # Saved as full paths, which are wrong once the data folder is copied to
+    # another Mac. The audio is always beside the details.
+    for field in ("audio_path", "mic_audio_path", "speaker_audio_path"):
+        if saved := getattr(meta, field):
+            setattr(meta, field, str(path.parent / Path(saved).name))
+    return meta
+
+
+def replace_text(path: Path, text: str) -> None:
+    """Swapped into place, so a crash mid-write can't leave half a file."""
+    # Named after the thread, as two can save the same file at once.
+    tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
+    tmp.write_text(text, encoding="utf-8", newline="")
+    tmp.replace(path)
 
 
 def write_private(path: Path, text: str) -> None:
@@ -83,11 +122,7 @@ def _note_path(recording_id: str) -> Path:
 
 
 def save_note(recording_id: str, text: str) -> None:
-    # Swapped into place so a crash mid-write can't truncate the user's notes.
-    path = _note_path(recording_id)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(text, encoding="utf-8", newline="")
-    tmp.replace(path)
+    replace_text(_note_path(recording_id), text)
 
 
 def load_note(recording_id: str) -> str:

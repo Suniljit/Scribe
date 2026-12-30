@@ -78,7 +78,9 @@ def get_summary(recording_id: str) -> SummaryResult | None:
     path = _path(recording_id)
     if not path.exists():
         return None
-    summary = SummaryResult.model_validate_json(path.read_text(encoding="utf-8"))
+    summary = storage.read_model(path, SummaryResult)
+    if summary is None:
+        return None
     transcript = get_result(recording_id)
     if transcript is None:
         return summary
