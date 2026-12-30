@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from app.config import RECORDINGS_DIR
@@ -25,6 +26,16 @@ def list_meta() -> list[RecordingMeta]:
         for p in RECORDINGS_DIR.glob("*.meta.json")
     ]
     return sorted(metas, key=lambda m: m.created_at, reverse=True)
+
+
+def write_private(path: Path, text: str) -> None:
+    """For secrets: the file is created readable by this user only."""
+    tmp = path.with_suffix(".tmp")
+    tmp.unlink(missing_ok=True)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    tmp.replace(path)
 
 
 def _note_path(recording_id: str) -> Path:

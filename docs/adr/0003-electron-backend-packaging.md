@@ -27,3 +27,13 @@ backend directly for local development.
   non-technical distribution is needed later.
 - Electron and the browser frontend hit the exact same local API, so there is
   no behavioral drift between the two frontends.
+
+## Amendment (2026-12-30): what the packaged app reads and writes
+- The packaged app installs its Python packages on launch with `uv sync` and
+  writes nothing inside its bundle. The venv, recordings and settings live in
+  `~/Library/Application Support/Scribe`, so an update doesn't delete them and
+  the bundle's signature stays valid.
+- Only the backend's code and lockfile are packaged. `backend/.env` and
+  `backend/data/` hold tokens, API keys and meetings, and are left out.
+- The page is served from `scribe://app`, which the backend accepts requests
+  from. A `file://` page can't load its assets or call the backend.

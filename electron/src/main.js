@@ -2,6 +2,10 @@ const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electro
 const path = require("node:path");
 const { startBackend, waitForBackend } = require("./backend");
 const { createCallPrompt } = require("./call-prompt");
+const { PAGE_URL, registerPageScheme, servePage } = require("./page");
+const { setUpBackend } = require("./setup");
+
+registerPageScheme();
 
 let backendProcess = null;
 let mainWindow = null;
@@ -43,7 +47,7 @@ async function createWindow() {
     return { action: "deny" };
   });
 
-  const startUrl = process.env.ELECTRON_START_URL || `file://${path.join(__dirname, "..", "..", "frontend", "dist", "index.html")}`;
+  const startUrl = process.env.ELECTRON_START_URL || PAGE_URL;
   await mainWindow.loadURL(startUrl);
 }
 
@@ -83,7 +87,10 @@ ipcMain.on("call-prompt:state", (event, { enabled, recording }) => {
 });
 
 app.whenReady().then(async () => {
-  backendProcess = startBackend(app.isPackaged);
+  servePage();
+  const setup = app.isPackaged ? await setUpBackend() : null;
+  if (setup && !setup.installed) return;
+  backendProcess = startBackend(app.isPackaged, app.getPath("userData"));
 
   const ready = await waitForBackend();
   if (!ready) {
@@ -95,6 +102,7 @@ app.whenReady().then(async () => {
 
   enableSystemAudioCapture();
   await createWindow();
+  setup?.closeWindow();
 
   app.on("activate", () => {
     if (!mainWindow) createWindow();

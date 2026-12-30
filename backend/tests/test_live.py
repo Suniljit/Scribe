@@ -82,7 +82,7 @@ def client(tmp_path, monkeypatch, whisperx_imported):
         "_transcribe_clip",
         lambda audio: [{"start": 0.0, "end": 1.0, "text": " hello "}],
     )
-    monkeypatch.setattr(transcription, "HF_TOKEN", None)
+    monkeypatch.setattr(transcription, "get_token", lambda: None)
     return TestClient(app)
 
 
@@ -128,9 +128,9 @@ def test_text_is_available_while_recording_and_saved_on_stop(client):
 
     client.post(f"/api/recordings/{rec_id}/stop")
     job = _finished_job(client, rec_id)
-    # No HF_TOKEN: the text is kept and the missing speakers are explained.
+    # No Hugging Face token: the text is kept and the missing speakers are explained.
     assert job["status"] == "done"
-    assert "HF_TOKEN" in job["error"]
+    assert "Hugging Face token" in job["error"]
     saved = client.get(f"/api/recordings/{rec_id}/transcript").json()
     assert [s["text"] for s in saved["segments"]] == ["hello"]
 

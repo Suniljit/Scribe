@@ -6,7 +6,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BACKEND_DIR / ".env")
+# The packaged app keeps its settings outside the app bundle (ADR 0003).
+load_dotenv(os.environ.get("SCRIBE_ENV_FILE", BACKEND_DIR / ".env"))
 DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).resolve()
 RECORDINGS_DIR = DATA_DIR / "recordings"
 TRANSCRIPTS_DIR = DATA_DIR / "transcripts"
@@ -60,8 +61,10 @@ def _default_aux_device() -> str:
 # specific device (e.g. "cpu" to work around an MPS op gap).
 AUX_DEVICE = os.environ.get("TRANSCRIBE_AUX_DEVICE") or _default_aux_device()
 
-# Required for pyannote speaker-diarization-3.1 (gated model on Hugging Face).
-HF_TOKEN = os.environ.get("HF_TOKEN")
+# Earlier versions of .env.example set this placeholder. The Hugging Face library
+# reads HF_TOKEN by itself and would send it, failing downloads that need no token.
+if os.environ.get("HF_TOKEN") == "hf_xxx":
+    del os.environ["HF_TOKEN"]
 
 # Where Ollama listens, and the model it summarizes with unless Settings names
 # another (ADR 0011).
