@@ -1,5 +1,6 @@
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AboutCard } from "@/components/AboutCard";
 import { DeviceSelector } from "@/components/DeviceSelector";
 import { SpeakerSettingsCard } from "@/components/SpeakerSettingsCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
@@ -132,6 +133,8 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
           </div>
         </div>
       )}
+
+      <AboutCard />
     </div>
   );
 }

@@ -4,6 +4,7 @@
   "description": "Local-first meeting transcriber (macOS app shell)",
   "main": "src/main.js",
   "private": true,
+  "repository": "github:Suniljit/Scribe",
   "scripts": {
     "start": "sh scripts/launch.sh",
     "dev": "ELECTRON_START_URL=http://localhost:5174 sh scripts/launch.sh",

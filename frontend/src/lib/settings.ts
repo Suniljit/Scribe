@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import type { TranscriptionModel } from "@/lib/api";
+import { useCallback, useState } from "react";
+import { api, type TranscriptionModel } from "@/lib/api";
+import { getLibrary, save } from "@/lib/library";
 
 export type ModelLocation = "local" | "cloud";
 export type TranscriptionQuality = "fast" | "large";
@@ -18,8 +19,6 @@ export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string
   large: { label: "Whisper large-v3 (slow)", model: "large-v3" },
 };
 
-const SETTINGS_KEY = "scribe-settings";
-
 const DEFAULTS: Settings = {
   chatModel: "cloud",
   transcriptionQuality: "fast",
@@ -29,24 +28,12 @@ const DEFAULTS: Settings = {
   callPrompt: true,
 };
 
-function load(): Settings {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
-  } catch {
-    return DEFAULTS;
-  }
-}
-
 export function useSettings() {
-  const [settings, setSettings] = useState<Settings>(load);
-
-  useEffect(() => {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  }, [settings]);
+  const [settings, setSettings] = useState<Settings>(() => ({ ...DEFAULTS, ...getLibrary().preferences }));
 
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
+    save(() => api.savePreferences(patch));
   }, []);
 
   return { settings, update };

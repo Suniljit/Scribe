@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api";
+import { getLibrary, save } from "@/lib/library";
 
 export interface Project {
   id: string;
@@ -7,31 +9,19 @@ export interface Project {
   createdAt: string;
 }
 
-const PROJECTS_KEY = "scribe-projects";
-const ASSIGNMENTS_KEY = "scribe-meeting-projects";
-
-function load<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function save<T>(key: string, value: T) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
-
 /** Meeting id -> project id. Absent entry means unassigned. */
-type Assignments = Record<string, string>;
+export type Assignments = Record<string, string>;
 
 export function useProjects() {
-  const [projects, setProjects] = useState<Project[]>(() => load(PROJECTS_KEY, []));
-  const [assignments, setAssignments] = useState<Assignments>(() => load(ASSIGNMENTS_KEY, {}));
+  const [projects, setProjects] = useState<Project[]>(() => getLibrary().projects);
+  const [assignments, setAssignments] = useState<Assignments>(() => getLibrary().assignments);
 
-  useEffect(() => save(PROJECTS_KEY, projects), [projects]);
-  useEffect(() => save(ASSIGNMENTS_KEY, assignments), [assignments]);
+  const saved = useRef({ projects, assignments });
+  useEffect(() => {
+    if (saved.current.projects === projects && saved.current.assignments === assignments) return;
+    saved.current = { projects, assignments };
+    save(() => api.saveProjects(projects, assignments));
+  }, [projects, assignments]);
 
   const createProject = useCallback((name: string, description: string) => {
     const project: Project = {

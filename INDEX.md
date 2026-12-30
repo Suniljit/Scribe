@@ -11,18 +11,19 @@ High-level map of this repo — what each top-level folder and root file covers.
 
 - `.claude/` — Claude Code project config; `launch.json` defines the `frontend` dev-server preview target.
 - `backend/` — Python/FastAPI service: recording, transcription (whisperx), diarization, and the HTTP/WS API.
-  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio_devices.py`, `storage.py`, `exports.py` (files to download), `search.py` (words in all meetings), `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `speaker_names.py` (puts renamed speakers into saved summaries), `llm.py` (model providers), `ollama.py` (starts and stops Ollama). `hugging_face.py` holds the token for the speaker models.
-    - `routers/` — API route modules: `calls.py`, `devices.py`, `hugging_face.py`, `recordings.py`, `search.py`, `transcripts.py`, `summaries.py`.
+  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio_devices.py`, `storage.py`, `data_format.py` (converts older saved files), `library.py` (projects and options), `updates.py` (checks for a newer version), `exports.py` (files to download), `search.py` (words in all meetings), `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `speaker_names.py` (puts renamed speakers into saved summaries), `llm.py` (model providers), `ollama.py` (starts and stops Ollama). `hugging_face.py` holds the token for the speaker models.
+    - `routers/` — API route modules: `calls.py`, `devices.py`, `hugging_face.py`, `library.py`, `recordings.py`, `search.py`, `transcripts.py`, `summaries.py`.
   - `tests/` — pytest suite covering drift correction, bleed dedup, downloads, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
 - `docs/` — project documentation: PRD, ADRs, and research notes (see sections below).
 - `electron/` — Electron shell (`src/main.js`, `preload.js`, `backend.js`, `setup.js` for the packaged app's first launch, `page.js` which serves the frontend build) that spawns the Python backend and loads the frontend build as a macOS app. `call-prompt*` is the floating "record this call?" window.
 - `frontend/` — Vite + React + TypeScript UI (shadcn/ui + Tailwind). App shell: sidebar (projects/unassigned/settings nav) + topbar + screen router in `App.tsx`, glassmorphic theme tokens in `index.css`.
-  - `src/components/` — `AudioPlayer`, `DeviceSelector`, `NewRecordingModal`, `ProjectDialog`, `ChatPanel`, `DownloadMenu` (format choice for transcripts and summaries), `SpeakerSettingsCard`, `SummarySettingsCard`, `SecretField` (write-only key input), `NameSpeakersDialog` (asks who spoke before a summary), `ManualNotesPanel` (notes typed by the user, docked beside a meeting), `common.tsx` (Spinner/StatusChip/EmptyState), plus `ui/` (shadcn primitives) and:
-    - `layout/` — `AppSidebar`, `AppTopbar`, `RecordingBanner`.
+  - `src/components/` — `AudioPlayer`, `DeviceSelector`, `NewRecordingModal`, `ProjectDialog`, `ChatPanel`, `DownloadMenu` (format choice for transcripts and summaries), `SpeakerSettingsCard`, `SummarySettingsCard`, `SecretField` (write-only key input), `NameSpeakersDialog` (asks who spoke before a summary), `ManualNotesPanel` (notes typed by the user, docked beside a meeting), `LibraryGate` (loads projects and options before the app shows), `AboutCard`, `common.tsx` (Spinner/StatusChip/EmptyState), plus `ui/` (shadcn primitives) and:
+    - `layout/` — `AppNotices` (updates and unreadable meetings), `AppSidebar`, `AppTopbar`, `RecordingBanner`.
     - `screens/` — `HomeScreen`, `MeetingListScreen` (project detail/unassigned), `MeetingScreen`, `SearchScreen` (results while the sidebar search box has text), `SettingsScreen`.
-  - `src/lib/` — `api.ts` (backend client), `capture.ts` (browser audio capture), `utils.ts`, `theme.tsx` (light/dark), `manualNotes.ts` (autosaves typed notes to the backend), `summaries.ts` (summary jobs), `projects.ts`/`settings.ts`/`chat.ts` (localStorage-backed, frontend-only until FR-05/06 land server-side — see `meetingStatus.ts` for derived meeting state).
-- `scripts/` — `run-together.sh`, which the Makefile uses to run two processes and stop both together.
+  - `src/lib/` — `api.ts` (backend client), `capture.ts` (browser audio capture), `utils.ts`, `theme.tsx` (light/dark), `manualNotes.ts` (autosaves typed notes to the backend), `summaries.ts` (summary jobs), `library.ts` (loads and saves projects and options), `projects.ts`/`settings.ts`, `chat.ts` (frontend-only — see `meetingStatus.ts` for derived meeting state).
+- `scripts/` — `run-together.sh`, which the Makefile uses to run two processes and stop both together. `version.sh` names a build and `release.sh` publishes one.
+- `.github/workflows/` — `package.yml` builds the macOS app on GitHub and publishes releases.
 
 ## Root files
 
@@ -60,6 +61,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 | [ADR-0010](docs/adr/0010-live-transcription.md) | accepted | Live transcription in pause-bounded clips |
 | [ADR-0011](docs/adr/0011-ai-summaries.md) | accepted | Meeting summaries with a local model through Ollama, or a hosted one |
 | [ADR-0012](docs/adr/0012-call-detection.md) | proposed | Detect calls from which app is using the microphone |
+| [ADR-0013](docs/adr/0013-data-format-and-releases.md) | accepted | Numbered data format with backups, and releases on GitHub |
 
 ## Research
 

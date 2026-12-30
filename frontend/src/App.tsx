@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle } from "lucide-react";
+import { AppNotices } from "@/components/layout/AppNotices";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
 import { RecordingBanner } from "@/components/layout/RecordingBanner";
@@ -432,6 +433,7 @@ function App() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
         {activeRecordingId !== null && <RecordingBanner elapsed={elapsed} onStop={handleStop} />}
+        <AppNotices />
         {skippedMeeting && (
           <SkippedSummaryNotice
             meetingName={skippedMeeting.name}

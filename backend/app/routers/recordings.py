@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 from app import storage
+from app.data_format import delete_from_backups
 from app.models import (
     LiveTranscript,
     ManualNote,
@@ -213,4 +214,5 @@ def delete_recording(recording_id: str) -> dict:
     storage.delete_recording(recording_id)
     delete_job(recording_id)
     delete_summary(recording_id)
+    delete_from_backups(recording_id)
     return {"deleted": recording_id}
