@@ -20,6 +20,7 @@ interface Props {
   result: TranscriptResult | null;
   onTranscribe: () => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
+  speakerSuggestions: Record<string, string>;
   onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
   currentLine: CurrentLine | null;
   marks: number[];
@@ -34,6 +35,7 @@ export function TranscriptView({
   result,
   onTranscribe,
   onRenameSpeaker,
+  speakerSuggestions,
   onEditLine,
   currentLine,
   marks,
@@ -85,7 +87,12 @@ export function TranscriptView({
   return (
     <ScrollArea className="h-full pr-4">
       {job?.error && <p className="mb-3 text-sm text-destructive">{job.error}</p>}
-      <SpeakerNames segments={result.segments} disabled={isBusy} onRename={onRenameSpeaker} />
+      <SpeakerNames
+        segments={result.segments}
+        disabled={isBusy}
+        suggestions={speakerSuggestions}
+        onRename={onRenameSpeaker}
+      />
       <div className="flex flex-col gap-2 px-2">
         <div className="-mx-2 mb-1 flex gap-2">
           <DownloadMenu

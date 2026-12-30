@@ -265,3 +265,12 @@ class Todo(BaseModel):
 class UpdateTodosRequest(BaseModel):
     ids: list[str] = Field(min_length=1)
     status: Literal[TodoStatus.OPEN, TodoStatus.DONE, TodoStatus.DELETED]
+
+
+class SavedVoice(BaseModel):
+    """A person whose voice is remembered."""
+
+    name: str
+    meetings: int
+    # When the latest of those meetings was recorded.
+    last_heard_at: str
