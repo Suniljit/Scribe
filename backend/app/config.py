@@ -6,7 +6,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BACKEND_DIR / ".env")
+# The packaged app keeps its settings outside the app bundle (ADR 0003).
+load_dotenv(os.environ.get("SCRIBE_ENV_FILE", BACKEND_DIR / ".env"))
 DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).resolve()
 RECORDINGS_DIR = DATA_DIR / "recordings"
 TRANSCRIPTS_DIR = DATA_DIR / "transcripts"

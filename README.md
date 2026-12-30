@@ -92,6 +92,29 @@ When a Teams, Slack or Zoom call starts, the app asks whether to record it
 browser tab aren't detected. Turn it off under Settings > Calls. See
 [ADR 0012](docs/adr/0012-call-detection.md).
 
+## Packaging the macOS app
+
+```bash
+make package
+```
+
+This writes a `.dmg` to `electron/dist/`. Open it and drag Scribe to
+Applications. The app still needs `uv` and `ffmpeg` on the Mac. The first launch
+downloads the Python packages, which can take several minutes.
+
+The packaged app keeps its recordings, transcripts and settings in
+`~/Library/Application Support/Scribe`, separate from `backend/data/`. It doesn't
+include your `backend/.env`, so copy that over once for speaker labels to work:
+
+```bash
+mkdir -p ~/Library/Application\ Support/Scribe
+cp backend/.env ~/Library/Application\ Support/Scribe/.env
+```
+
+The app isn't signed with an Apple certificate, so macOS blocks it on other Macs,
+and may ask for microphone and system-audio permission again after you install a
+new build.
+
 ## Development setup
 
 This repo uses [pre-commit](https://pre-commit.com) for lint hooks on commit
