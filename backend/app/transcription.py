@@ -43,6 +43,9 @@ _log = logging.getLogger(__name__)
 
 _jobs: dict[str, TranscriptJob] = {}
 _jobs_lock = threading.Lock()
+# Held while a saved transcript is read, changed and saved, so two changes made
+# at the same time can't overwrite each other.
+_transcript_lock = threading.Lock()
 _whisper_model = None
 _whisper_model_name: str | None = None
 _model_lock = threading.Lock()
@@ -83,14 +86,57 @@ def get_result(recording_id: str) -> TranscriptResult | None:
 def rename_speaker(
     recording_id: str, old_label: str, new_name: str
 ) -> TranscriptResult | None:
-    result = get_result(recording_id)
-    if result is None:
-        return None
-    for segment in result.segments:
-        if segment.speaker == old_label:
-            segment.speaker = new_name
-    _transcript_path(recording_id).write_text(result.model_dump_json(indent=2))
-    return result
+    with _transcript_lock:
+        result = get_result(recording_id)
+        if result is None:
+            return None
+        for segment in result.segments:
+            if segment.speaker == old_label:
+                segment.speaker = new_name
+        _write_transcript(result)
+        return result
+
+
+class LineChanged(Exception):
+    """The line to correct is no longer what the user saw."""
+
+
+def edit_line(
+    recording_id: str,
+    index: int,
+    expected: TranscriptSegment,
+    text: str | None = None,
+    speaker: str | None = None,
+) -> TranscriptResult | None:
+    """Corrects the words of one line, or who said them."""
+    with _transcript_lock:
+        result = get_result(recording_id)
+        if result is None:
+            return None
+        if not 0 <= index < len(result.segments):
+            raise LineChanged
+        line = result.segments[index]
+        if (line.start, line.text, line.speaker) != (
+            expected.start,
+            expected.text,
+            expected.speaker,
+        ):
+            raise LineChanged
+        changes = {"text": text, "speaker": speaker}
+        changed = line.model_copy(
+            update={k: v for k, v in changes.items() if v is not None}
+        )
+        if changed != line:
+            result.segments[index] = changed
+            result.edited = True
+            _write_transcript(result)
+        return result
+
+
+def _write_transcript(result: TranscriptResult) -> None:
+    storage.replace_text(
+        _transcript_path(result.recording_id), result.model_dump_json(indent=2)
+    )
 
 
 def _set_job(job: TranscriptJob) -> None:

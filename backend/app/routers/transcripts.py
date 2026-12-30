@@ -4,12 +4,17 @@ from fastapi.responses import Response
 from app import storage
 from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
+    LineEditRequest,
     SpeakerRenameRequest,
     TranscribeRequest,
+    TranscriptionStatus,
     TranscriptJob,
     TranscriptResult,
 )
+from app.summarization import keeping_names
 from app.transcription import (
+    LineChanged,
+    edit_line,
     get_job,
     get_result,
     rename_speaker,
@@ -68,6 +73,33 @@ def rename_transcript_speaker(
     recording_id: str, body: SpeakerRenameRequest
 ) -> TranscriptResult:
     result = rename_speaker(recording_id, body.old_label, body.new_name)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Transcript not found")
+    return result
+
+
+@router.patch("/lines/{index}", response_model=TranscriptResult)
+def edit_transcript_line(
+    recording_id: str, index: int, body: LineEditRequest
+) -> TranscriptResult:
+    # A transcription saves over the transcript when it finishes.
+    if get_job(recording_id).status in (
+        TranscriptionStatus.QUEUED,
+        TranscriptionStatus.RUNNING,
+    ):
+        raise HTTPException(
+            status_code=409, detail="Wait for the transcript to finish first."
+        )
+    try:
+        with keeping_names(recording_id):
+            result = edit_line(
+                recording_id, index, body.expected, body.text, body.speaker
+            )
+    except LineChanged as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="This line changed since you opened it. Reopen the meeting.",
+        ) from exc
     if result is None:
         raise HTTPException(status_code=404, detail="Transcript not found")
     return result

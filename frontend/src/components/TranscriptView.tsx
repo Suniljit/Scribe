@@ -1,14 +1,12 @@
 import { useEffect, useRef } from "react";
-import { Flag, Pause, Play } from "lucide-react";
 import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { SpeakerNames } from "@/components/SpeakerNames";
+import { TranscriptLine } from "@/components/TranscriptLine";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { api } from "@/lib/api";
-import { speakerColor } from "@/lib/speakers";
-import { formatTime } from "@/lib/utils";
-import type { RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { RecordingMeta, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
 
 /** The line at the player's position. `jumped` is true if the user moved there. */
 export interface CurrentLine {
@@ -22,6 +20,7 @@ interface Props {
   result: TranscriptResult | null;
   onTranscribe: () => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
+  onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
   currentLine: CurrentLine | null;
   marks: number[];
   playingClip: Clip | null;
@@ -35,6 +34,7 @@ export function TranscriptView({
   result,
   onTranscribe,
   onRenameSpeaker,
+  onEditLine,
   currentLine,
   marks,
   playingClip,
@@ -76,6 +76,12 @@ export function TranscriptView({
     );
   }
 
+  const speakers = Array.from(new Set(result.segments.map((seg) => seg.speaker).filter((s): s is string => !!s)));
+  const retranscribe = () => {
+    if (result.edited && !window.confirm("Transcribe again? Your corrections to this transcript will be lost.")) return;
+    onTranscribe();
+  };
+
   return (
     <ScrollArea className="h-full pr-4">
       {job?.error && <p className="mb-3 text-sm text-destructive">{job.error}</p>}
@@ -92,45 +98,29 @@ export function TranscriptView({
               { label: "Web subtitles (.vtt)", hint: "For video on web pages", filename: `${recording.name}.vtt`, load: () => api.exportTranscript(recording.id, "vtt") },
             ]}
           />
-          <Button variant="outline" size="sm" onClick={onTranscribe} disabled={isBusy}>
+          <Button variant="outline" size="sm" onClick={retranscribe} disabled={isBusy}>
             {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
           </Button>
         </div>
         <div ref={linesRef} className="flex flex-col gap-2">
           {result.segments.map((seg, i) => {
             const isPlaying = playingClip?.start === seg.start && playingClip.end === seg.end;
-            const isCurrent = playingClip ? isPlaying : currentLine?.index === i;
             return (
-              <div
-                key={i}
-                aria-current={isCurrent || undefined}
-                className={`-mx-2 flex scroll-mt-24 scroll-mb-12 flex-col gap-0.5 rounded-lg px-2 py-1 transition-colors ${isCurrent ? "bg-muted" : ""}`}
-              >
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className={speakerColor(seg.speaker)}>{seg.speaker ?? "Unknown speaker"}</span>
-                  {recording.audio_path ? (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="tabular-nums"
-                      aria-label={`${isPlaying ? "Pause" : "Play"} line at ${formatTime(seg.start)}`}
-                      onClick={() => (isPlaying ? onPauseClip() : onPlayClip({ start: seg.start, end: seg.end }))}
-                    >
-                      {isPlaying ? <Pause /> : <Play />}
-                      {formatTime(seg.start)}
-                    </Button>
-                  ) : (
-                    <span>{formatTime(seg.start)}</span>
-                  )}
-                  {markedLines.has(i) && (
-                    <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
-                      <Flag className="size-3" />
-                      Marked
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm leading-relaxed">{seg.text}</p>
-              </div>
+              <TranscriptLine
+                key={`${recording.id}-${i}`}
+                segment={seg}
+                speakers={speakers}
+                isCurrent={playingClip ? isPlaying : currentLine?.index === i}
+                isPlaying={isPlaying}
+                isMarked={markedLines.has(i)}
+                onTogglePlay={
+                  recording.audio_path
+                    ? () => (isPlaying ? onPauseClip() : onPlayClip({ start: seg.start, end: seg.end }))
+                    : undefined
+                }
+                disabled={isBusy}
+                onEdit={(expected, changes) => onEditLine(i, expected, changes)}
+              />
             );
           })}
         </div>

@@ -28,3 +28,10 @@ export function speakerColor(speaker: string | null): string {
 export function speakerDotColor(speaker: string): string {
   return SPEAKER_DOT_COLORS[speakerIndex(speaker)];
 }
+
+/** The lowest "Speaker N" that no line has. */
+export function nextSpeakerLabel(speakers: string[]): string {
+  let n = 1;
+  while (speakers.includes(`Speaker ${n}`)) n++;
+  return `Speaker ${n}`;
+}
