@@ -11,6 +11,7 @@ dependencies = [
     "numpy>=2.1",
     "soundfile>=0.12",
     "whisperx>=3.3.1",
+    "parakeet-mlx>=0.8.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "pydantic>=2.9",
     "python-multipart>=0.0.12",
     "python-dotenv>=1.0",

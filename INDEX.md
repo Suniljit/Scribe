@@ -11,7 +11,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 
 - `.claude/` — Claude Code project config; `launch.json` defines the `frontend` dev-server preview target.
 - `backend/` — Python/FastAPI service: recording, transcription (whisperx), diarization, and the HTTP/WS API.
-  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (whisperx pipeline), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`.
+  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (Parakeet/whisperx pipeline), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`.
     - `routers/` — API route modules: `devices.py`, `recordings.py`, `transcripts.py`.
   - `tests/` — pytest suite covering drift correction, bleed dedup, VTT export, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
@@ -47,13 +47,14 @@ High-level map of this repo — what each top-level folder and root file covers.
 | ADR | Status | Description |
 |---|---|---|
 | [ADR-0001](docs/adr/0001-system-audio-capture.md) | superseded by 0007 | System audio capture via loopback device (BlackHole) |
-| [ADR-0002](docs/adr/0002-transcription-stack.md) | accepted | Transcription stack — whisperx (faster-whisper large-v3 + pyannote) |
+| [ADR-0002](docs/adr/0002-transcription-stack.md) | amended by 0009 | Transcription stack — whisperx (faster-whisper large-v3 + pyannote) |
 | [ADR-0003](docs/adr/0003-electron-backend-packaging.md) | accepted | Electron shells out to a uv-managed Python backend |
 | [ADR-0004](docs/adr/0004-per-track-transcription.md) | accepted | Per-track transcription with independent diarization |
 | [ADR-0005](docs/adr/0005-bleed-transcript-dedup.md) | accepted | Post-hoc transcript-level dedup for mic/speaker bleed |
 | [ADR-0006](docs/adr/0006-mps-alignment-diarization.md) | accepted | Use MPS for word alignment and speaker diarization |
 | [ADR-0007](docs/adr/0007-native-audio-capture.md) | accepted | Native OS audio capture, replacing BlackHole (supersedes ADR-0001) |
 | [ADR-0008](docs/adr/0008-system-wide-echo-cancellation.md) | proposed | Live system-wide echo cancellation on Electron 39 (amends ADR-0005, ADR-0007) |
+| [ADR-0009](docs/adr/0009-parakeet-default-model.md) | accepted | Parakeet as the default transcription model on Apple Silicon (amends ADR-0002) |
 
 ## Research
 

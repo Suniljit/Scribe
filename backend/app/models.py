@@ -85,6 +85,11 @@ class TranscriptSegment(BaseModel):
     avg_logprob: float | None = None
 
 
+class TranscribeRequest(BaseModel):
+    # None means the backend's default (config.TRANSCRIPTION_MODEL).
+    model: Literal["parakeet", "large-v3-turbo", "large-v3"] | None = None
+
+
 class TranscriptJob(BaseModel):
     recording_id: str
     status: TranscriptionStatus

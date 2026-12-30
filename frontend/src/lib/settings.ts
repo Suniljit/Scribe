@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
+import type { TranscriptionModel } from "@/lib/api";
 
 export type ModelLocation = "local" | "cloud";
+export type TranscriptionQuality = "fast" | "large";
 
 export interface Settings {
   notesModel: ModelLocation;
   chatModel: ModelLocation;
-  defaultTranscriptionModel: string;
+  transcriptionQuality: TranscriptionQuality;
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
 }
 
-export const TRANSCRIPTION_MODELS = ["Whisper large-v3", "Whisper large-v3 (faster)", "Whisper small"];
+export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
+  fast: { label: "Fast (recommended)" },
+  large: { label: "Whisper large-v3 (slow)", model: "large-v3" },
+};
 
 const SETTINGS_KEY = "scribe-settings";
 
 const DEFAULTS: Settings = {
   notesModel: "cloud",
   chatModel: "cloud",
-  defaultTranscriptionModel: TRANSCRIPTION_MODELS[0],
+  transcriptionQuality: "fast",
   defaultMicIndex: null,
   defaultSpeakerIndex: null,
 };

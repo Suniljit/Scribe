@@ -1,7 +1,7 @@
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DeviceSelector } from "@/components/DeviceSelector";
-import { TRANSCRIPTION_MODELS, type ModelLocation, type Settings } from "@/lib/settings";
+import { TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
 
@@ -44,16 +44,16 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
         <div className="flex items-center justify-between py-2">
           <span className="text-sm">Default transcription model</span>
           <Select
-            value={settings.defaultTranscriptionModel}
-            onValueChange={(v) => onUpdate({ defaultTranscriptionModel: v as string })}
+            value={settings.transcriptionQuality}
+            onValueChange={(v) => onUpdate({ transcriptionQuality: v as TranscriptionQuality })}
           >
             <SelectTrigger className="w-56">
-              <SelectValue />
+              <SelectValue>{TRANSCRIPTION_OPTIONS[settings.transcriptionQuality].label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {TRANSCRIPTION_MODELS.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {m}
+              {Object.entries(TRANSCRIPTION_OPTIONS).map(([key, { label }]) => (
+                <SelectItem key={key} value={key}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>

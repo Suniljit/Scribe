@@ -2,10 +2,11 @@
 
 A fully local meeting recorder and transcriber: record your microphone plus
 speaker audio (e.g. Microsoft Teams calls), then transcribe with a local
-Whisper model and speaker diarization — nothing leaves your machine.
+speech model and speaker diarization — nothing leaves your machine.
 
-- Backend: Python / FastAPI, `sounddevice` for recording, `whisperx`
-  (faster-whisper large-v3 + pyannote diarization) for transcription
+- Backend: Python / FastAPI, `sounddevice` for recording, NVIDIA Parakeet
+  (via `parakeet-mlx`) or Whisper (via `whisperx`) for transcription, and
+  pyannote for speaker diarization
 - Frontend: Vite + React + TypeScript + shadcn/ui + Tailwind
 - macOS app: Electron shell that spawns the same backend and loads the same
   frontend
@@ -14,6 +15,7 @@ Whisper model and speaker diarization — nothing leaves your machine.
 
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
+- [`ffmpeg`](https://ffmpeg.org/), used to read audio for transcription (`brew install ffmpeg`)
 - A Hugging Face account with access accepted for
   [`pyannote/speaker-diarization-3.1`](https://huggingface.co/pyannote/speaker-diarization-3.1)
   and [`pyannote/segmentation-3.0`](https://huggingface.co/pyannote/segmentation-3.0),
@@ -21,6 +23,8 @@ Whisper model and speaker diarization — nothing leaves your machine.
 
   | Model                                                                                                                                                                         | Gated?        | Parameters                                   | Disk size  |
   | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------- | ---------- |
+  | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (default on Apple Silicon) | No | ~0.6B | ~1.2 GB |
+  | Whisper `large-v3-turbo` (default on other machines) | No | ~0.8B | ~1.6 GB |
   | [`Systran/faster-whisper-large-v3`](https://huggingface.co/Systran/faster-whisper-large-v3)                                                                                  | No            | ~1.55B                                       | ~3.1 GB    |
   | [`pyannote/speaker-diarization-3.1`](https://huggingface.co/pyannote/speaker-diarization-3.1)                                                                                | **Yes** | pipeline config (wraps the two models below) | negligible |
   | [`pyannote/segmentation-3.0`](https://huggingface.co/pyannote/segmentation-3.0)                                                                                              | **Yes** | ~1.5M                                        | ~6 MB      |
@@ -101,12 +105,15 @@ uv run pre-commit install --hook-type pre-commit --hook-type pre-push
 
 ## Notes
 
-- First transcription run downloads the Whisper large-v3 and pyannote model
-  weights (several GB) — this can take a while depending on your connection.
-- The whisper transcription stage is CPU-only (no MPS support in the
-  underlying CTranslate2 runtime) and runs slower than real time by design —
-  accuracy was prioritized over speed. See
-  [ADR 0002](docs/adr/0002-transcription-stack.md). Word alignment and
+- The first transcription downloads the speech and pyannote model weights
+  (over 1 GB) — this can take a while depending on your connection.
+- On Apple Silicon, transcription defaults to Parakeet (English only) on the
+  GPU. Other machines default to Whisper large-v3-turbo on the CPU. Pick
+  Whisper large-v3 in Settings, or set `TRANSCRIBE_MODEL` in `backend/.env`
+  to change the default. See
+  [ADR 0009](docs/adr/0009-parakeet-default-model.md).
+- Whisper models are CPU-only (no MPS support in the underlying CTranslate2
+  runtime), and large-v3 runs slower than real time. Their word alignment and
   speaker diarization run on plain PyTorch and default to MPS when
   available; set `TRANSCRIBE_AUX_DEVICE=cpu` to force them back to CPU. See
   [ADR 0006](docs/adr/0006-mps-alignment-diarization.md).

@@ -14,8 +14,8 @@ import { SettingsScreen } from "@/components/screens/SettingsScreen";
 import { api } from "@/lib/api";
 import { useProjects } from "@/lib/projects";
 import { useNotes } from "@/lib/notes";
+import { TRANSCRIPTION_OPTIONS, useSettings } from "@/lib/settings";
 import { discardManualNote } from "@/lib/manualNotes";
-import { useSettings } from "@/lib/settings";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
@@ -208,7 +208,10 @@ function App() {
   const handleTranscribe = async () => {
     if (!selectedMeetingId) return;
     try {
-      const j = await api.startTranscription(selectedMeetingId);
+      const j = await api.startTranscription(
+        selectedMeetingId,
+        TRANSCRIPTION_OPTIONS[settings.transcriptionQuality].model,
+      );
       setJob(j);
     } catch (e) {
       setError(String(e));
