@@ -88,6 +88,11 @@ npm run start
 `npm run dev` (in `electron/`) instead points the window at the Vite dev
 server for hot-reload during development.
 
+When a Teams, Slack or Zoom call starts, the app asks whether to record it
+(macOS 14.2+). Scribe must be running, but its window can be closed. Calls in a
+browser tab aren't detected. Turn it off under Settings > Calls. See
+[ADR 0010](docs/adr/0010-call-detection.md).
+
 ## Development setup
 
 This repo uses [pre-commit](https://pre-commit.com) for lint hooks on commit

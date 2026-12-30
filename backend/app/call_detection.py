@@ -17,7 +17,8 @@ from typing import Any, Literal
 # reconnects, which would otherwise prompt again mid-call.
 START_DELAY_SECONDS = 2.0
 END_DELAY_SECONDS = 10.0
-# Joining a call changes several properties at once; read them together.
+# Joining a call changes several properties at once, and the running state can
+# lag the callback slightly (60 ms measured).
 SETTLE_SECONDS = 0.2
 
 
@@ -108,10 +109,8 @@ class _Address(ctypes.Structure):
     ]
 
 
-def _address(selector: bytes) -> _Address:
-    return _Address(
-        int.from_bytes(selector, "big"), int.from_bytes(b"glob", "big"), 0
-    )
+def _address(selector: bytes, scope: bytes = b"glob") -> _Address:
+    return _Address(int.from_bytes(selector, "big"), int.from_bytes(scope, "big"), 0)
 
 
 # Selectors from CoreAudio/AudioHardware.h.
@@ -121,6 +120,10 @@ _PROCESS_PID = _address(b"ppid")
 _PROCESS_BUNDLE_ID = _address(b"pbid")
 _INPUT_RUNNING = _address(b"piri")
 _OUTPUT_RUNNING = _address(b"piro")
+# Listen to these instead of the two above: macOS 27.3 accepts listeners on
+# those but never calls them. The devices a process uses change along with them.
+_INPUT_DEVICES = _address(b"pdv#", b"inpt")
+_OUTPUT_DEVICES = _address(b"pdv#", b"outp")
 
 _Listener = ctypes.CFUNCTYPE(
     ctypes.c_int32,
@@ -201,8 +204,8 @@ class CoreAudioProcesses:
             if app is None:
                 continue
             # Listen before reading, so a change in between isn't lost.
-            self._listen(object_id, _INPUT_RUNNING)
-            self._listen(object_id, _OUTPUT_RUNNING)
+            self._listen(object_id, _INPUT_DEVICES)
+            self._listen(object_id, _OUTPUT_DEVICES)
             self._watched[object_id] = app
         return [
             AudioProcess(
@@ -225,8 +228,8 @@ class CoreAudioProcesses:
         )
 
     def _unwatch(self, object_id: int) -> None:
-        self._unlisten(object_id, _INPUT_RUNNING)
-        self._unlisten(object_id, _OUTPUT_RUNNING)
+        self._unlisten(object_id, _INPUT_DEVICES)
+        self._unlisten(object_id, _OUTPUT_DEVICES)
 
     def _process_ids(self) -> list[int]:
         size = ctypes.c_uint32()

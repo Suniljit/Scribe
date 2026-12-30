@@ -11,12 +11,12 @@ High-level map of this repo — what each top-level folder and root file covers.
 
 - `.claude/` — Claude Code project config; `launch.json` defines the `frontend` dev-server preview target.
 - `backend/` — Python/FastAPI service: recording, transcription (whisperx), diarization, and the HTTP/WS API.
-  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (whisperx pipeline), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`.
-    - `routers/` — API route modules: `devices.py`, `recordings.py`, `transcripts.py`.
+  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (whisperx pipeline), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`.
+    - `routers/` — API route modules: `calls.py`, `devices.py`, `recordings.py`, `transcripts.py`.
   - `tests/` — pytest suite covering drift correction, bleed dedup, VTT export, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
 - `docs/` — project documentation: PRD, ADRs, and research notes (see sections below).
-- `electron/` — Electron shell (`src/main.js`, `preload.js`, `backend.js`) that spawns the Python backend and loads the frontend build as a macOS app.
+- `electron/` — Electron shell (`src/main.js`, `preload.js`, `backend.js`) that spawns the Python backend and loads the frontend build as a macOS app. `call-prompt*` is the floating "record this call?" window.
 - `frontend/` — Vite + React + TypeScript UI (shadcn/ui + Tailwind). App shell: sidebar (projects/unassigned/settings nav) + topbar + screen router in `App.tsx`, glassmorphic theme tokens in `index.css`.
   - `src/components/` — `AudioPlayer`, `DeviceSelector`, `NewRecordingModal`, `ProjectDialog`, `ChatPanel`, `common.tsx` (Spinner/StatusChip/EmptyState), plus `ui/` (shadcn primitives) and:
     - `layout/` — `AppSidebar`, `AppTopbar`, `RecordingBanner`.
@@ -54,6 +54,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 | [ADR-0006](docs/adr/0006-mps-alignment-diarization.md) | accepted | Use MPS for word alignment and speaker diarization |
 | [ADR-0007](docs/adr/0007-native-audio-capture.md) | accepted | Native OS audio capture, replacing BlackHole (supersedes ADR-0001) |
 | [ADR-0008](docs/adr/0008-system-wide-echo-cancellation.md) | proposed | Live system-wide echo cancellation on Electron 39 (amends ADR-0005, ADR-0007) |
+| [ADR-0010](docs/adr/0010-call-detection.md) | proposed | Detect calls from which app is using the microphone |
 
 ## Research
 
