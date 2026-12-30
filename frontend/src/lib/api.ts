@@ -339,8 +339,8 @@ export const api = {
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
 
-  getRecap: (id: string, minutes: number) =>
-    request<Recap>(`/api/recordings/${id}/recap?minutes=${minutes}`, { method: "POST" }),
+  getRecap: (id: string) =>
+    request<Recap>(`/api/recordings/${id}/recap`, { method: "POST" }),
 
   renameLiveSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<LiveTranscript>(`/api/recordings/${id}/live-transcript/speakers`, {

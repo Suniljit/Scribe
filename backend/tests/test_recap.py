@@ -28,7 +28,7 @@ def prompts(monkeypatch, tmp_path):
 
 def test_only_the_last_few_minutes_are_summed_up(prompts):
     result = recap.recap(
-        [segment(10, "We picked the venue."), segment(600, "Move the launch.")], 5
+        [segment(10, "We picked the venue."), segment(600, "Move the launch.")]
     )
 
     assert "Move the launch." in prompts[0]
@@ -40,18 +40,18 @@ def test_only_the_last_few_minutes_are_summed_up(prompts):
 
 def test_nothing_transcribed_yet(prompts):
     with pytest.raises(LLMError, match="Nothing has been transcribed"):
-        recap.recap([], 5)
+        recap.recap([])
 
 
 def test_does_not_wait_for_a_summary(prompts, monkeypatch):
     monkeypatch.setattr(local_model, "is_busy", lambda: True)
 
     with pytest.raises(LLMError, match="summary is being written"):
-        recap.recap([segment(0, "Move the launch.")], 5)
+        recap.recap([segment(0, "Move the launch.")])
     assert prompts == []
     # The lock is free again for the next try.
     monkeypatch.setattr(local_model, "is_busy", lambda: False)
-    assert recap.recap([segment(0, "Move the launch.")], 5).points
+    assert recap.recap([segment(0, "Move the launch.")]).points
 
 
 def test_a_hosted_provider_needs_its_key(prompts, monkeypatch):
@@ -59,4 +59,4 @@ def test_a_hosted_provider_needs_its_key(prompts, monkeypatch):
     summary_settings.save_settings(summary_settings.SummarySettings(provider="openai"))
 
     with pytest.raises(LLMError, match="API key"):
-        recap.recap([segment(0, "Move the launch.")], 5)
+        recap.recap([segment(0, "Move the launch.")])

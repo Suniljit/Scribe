@@ -5,20 +5,17 @@ import { Spinner } from "@/components/common";
 import { api, type Recap } from "@/lib/api";
 import { formatTime } from "@/lib/utils";
 
-const MINUTES = 5;
-const MORE_MINUTES = 15;
-
 /** A recap of the last few minutes of a meeting being recorded. */
 export function CatchUp({ recordingId }: { recordingId: string }) {
-  const [recap, setRecap] = useState<(Recap & { minutes: number }) | null>(null);
+  const [recap, setRecap] = useState<Recap | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const ask = async (minutes: number) => {
+  const ask = async () => {
     setBusy(true);
     setError(null);
     try {
-      setRecap({ ...(await api.getRecap(recordingId, minutes)), minutes });
+      setRecap(await api.getRecap(recordingId));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -29,7 +26,7 @@ export function CatchUp({ recordingId }: { recordingId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2.5">
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => ask(MINUTES)}>
+        <Button size="sm" variant="outline" disabled={busy} onClick={ask}>
           <History />
           Catch me up
         </Button>
@@ -62,11 +59,6 @@ export function CatchUp({ recordingId }: { recordingId: string }) {
               <li key={i}>{point}</li>
             ))}
           </ul>
-          {recap.minutes < MORE_MINUTES && (
-            <Button size="xs" variant="link" className="mt-1 px-0" disabled={busy} onClick={() => ask(MORE_MINUTES)}>
-              Look back {MORE_MINUTES} minutes
-            </Button>
-          )}
         </div>
       )}
     </div>

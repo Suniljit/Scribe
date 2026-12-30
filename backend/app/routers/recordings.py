@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 from app import audio_files, storage
@@ -94,9 +94,7 @@ def start_recording(req: StartRecordingRequest) -> RecordingMeta:
 
 
 @router.post("/{recording_id}/track-offset", response_model=RecordingMeta)
-def set_track_start_offset(
-    recording_id: str, req: TrackOffsetRequest
-) -> RecordingMeta:
+def set_track_start_offset(recording_id: str, req: TrackOffsetRequest) -> RecordingMeta:
     """Records how much later (ms) the speaker track's browser-push capture
     pipeline became ready relative to the mic track's, so `Recorder.stop()`
     can pad the lagging track with leading silence and align both tracks'
@@ -244,7 +242,9 @@ def _live_recorder(recording_id: str) -> tuple[Recorder, LiveTranscriber]:
 
 
 @router.patch("/{recording_id}/live-transcript/speakers", response_model=LiveTranscript)
-def rename_live_speaker(recording_id: str, body: SpeakerRenameRequest) -> LiveTranscript:
+def rename_live_speaker(
+    recording_id: str, body: SpeakerRenameRequest
+) -> LiveTranscript:
     _, live = _live_recorder(recording_id)
     if not live.rename_speaker(body.old_label, body.new_name):
         raise HTTPException(status_code=404, detail="Speaker not found")
@@ -264,10 +264,10 @@ def get_live_transcript(recording_id: str) -> LiveTranscript:
 
 
 @router.post("/{recording_id}/recap", response_model=Recap)
-def recap_recording(recording_id: str, minutes: int = Query(5, ge=1, le=30)) -> Recap:
+def recap_recording(recording_id: str) -> Recap:
     """Sums up what was just said in a recording in progress."""
     try:
-        return recap(get_live_transcript(recording_id).segments, minutes)
+        return recap(get_live_transcript(recording_id).segments)
     except LLMError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 

@@ -107,8 +107,7 @@ if one side has been silent. **Pause** leaves out everything until you click
 the recording time, with Pause and Stop commands. You can close the window: recording continues until you stop it or quit.
 
 Lost track during a call? With Real-time transcription on, **Catch me up** above
-the live transcript says what is being talked about and sums up the last 5 minutes,
-or 15. It uses the model chosen for summaries. The one on your Mac takes 15 to 35
+the live transcript says what is being talked about and sums up the last 5 minutes. It uses the model chosen for summaries. The one on your Mac takes 15 to 35
 seconds and about 7 GB of memory while it writes. See
 [ADR 0022](docs/adr/0022-catch-me-up.md).
 

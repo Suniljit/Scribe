@@ -13,13 +13,12 @@ Mac with 16 GB of memory.
   memory until it is clicked.
 - **The summary model and provider.** No second model to download. The local model
   is loaded for one recap and then quit, as for summaries (ADR 0019).
-- **Last 5 minutes, or 15.** Taken from the live transcript, so it needs
-  Real-time transcription.
+- **Last 5 minutes.** Taken from the live transcript, so it needs Real-time
+  transcription. A 15 minute recap was tried and dropped: asked for 6 to 10
+  points the model wrote 18, and capped at 8 it lost the end of the meeting.
 - **The end is given twice.** Asked only for a summary, the model often left out
   what was being talked about last. It now gets the last minute on its own as
   well, and answers it in a field of its own.
-- **Capped length.** The local model wrote 18 points for 15 minutes when asked
-  for 6 to 10, so its answer format allows 5 points, or 8 for 15 minutes.
 - **Never waits for a summary.** It says one is being written instead.
 - **Not saved.** A recap is stale within minutes.
 
@@ -27,7 +26,7 @@ No free-memory check: the click is the user's choice, as with the summary button
 
 ## Measurements
 M3 Pro, 18 GB, gemma-4-E4B QAT 4-bit, made-up talk, first version of the prompt,
-Teams and Slack closed.
+Teams and Slack closed. The final prompt took 37 s for a first recap.
 
 | | 5 minutes | 15 minutes |
 |---|---|---|
