@@ -21,10 +21,10 @@ import { useTodos } from "@/lib/todos";
 import { TRANSCRIPTION_OPTIONS, useSettings } from "@/lib/settings";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
-import { placeholderReply, type ChatMessage } from "@/lib/chat";
+import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture } from "@/lib/capture";
-import type { AudioDevice, LiveTranscript, RecordingMeta, SearchMatch, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult } from "@/lib/api";
 
 type Screen = "home" | "todos" | "project" | "meeting" | "settings";
 
@@ -36,7 +36,7 @@ function App() {
   const [speakerCaptureNote, setSpeakerCaptureNote] = useState<string | null>(null);
   const browserCaptureRef = useRef<BrowserCapture | null>(null);
 
-  const [recordings, setRecordings] = useState<RecordingMeta[]>([]);
+  const [recordings, setRecordings] = useState<RecordingListItem[]>([]);
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +94,16 @@ function App() {
     }
     refreshRecordings().catch((e) => setError(String(e)));
   }, [captureMode, refreshRecordings]);
+
+  // A finished summary can name its meeting and adds a line to the lists.
+  const finishedSummaries = Object.entries(summaryJobs)
+    .filter(([, summaryJob]) => summaryJob.status === "done")
+    .map(([id, summaryJob]) => `${id} ${summaryJob.started_at}`)
+    .sort()
+    .join();
+  useEffect(() => {
+    refreshRecordings().catch(() => {});
+  }, [finishedSummaries, screen, refreshRecordings]);
 
   const selectedRecording = recordings.find((r) => r.id === selectedMeetingId) ?? null;
   const selectedMeetingIdRef = useRef(selectedMeetingId);
@@ -379,6 +389,16 @@ function App() {
     setQuery("");
   };
 
+  const rowActions = {
+    jobs,
+    summaryJobs,
+    projects,
+    onOpenMeeting: openMeeting,
+    onRename: handleRename,
+    onDelete: handleDelete,
+    onAssign: assignMeeting,
+  };
+
   const chatScopeKey = screen === "meeting" && selectedMeetingId ? `meeting:${selectedMeetingId}` : `project:${selectedProjectId}`;
   const sendChatMessage = (text: string) => {
     setChatMessages((prev) => {
@@ -404,7 +424,7 @@ function App() {
   const title = searching
     ? "Search"
     : screen === "home"
-      ? "Projects"
+      ? "Home"
       : screen === "todos"
         ? "To-dos"
       : screen === "settings"
@@ -480,7 +500,9 @@ function App() {
 
           {!searching && screen === "home" && (
             <HomeScreen
-              projects={projects}
+              meetings={recordings}
+              assignments={assignments}
+              {...rowActions}
               meetingCount={meetingCount}
               unassignedCount={recordings.filter((r) => !assignments[r.id]).length}
               onOpenProject={goProject}
@@ -512,13 +534,7 @@ function App() {
                   : (projects.find((p) => p.id === selectedProjectId)?.description ?? "")
               }
               meetings={currentProjectMeetings}
-              jobs={jobs}
-              summaryJobs={summaryJobs}
-              projects={projects}
-              onOpenMeeting={openMeeting}
-              onRename={handleRename}
-              onDelete={handleDelete}
-              onAssign={assignMeeting}
+              {...rowActions}
               onEditProject={
                 selectedProjectId === null
                   ? undefined
@@ -565,7 +581,7 @@ function App() {
             <SettingsScreen settings={settings} onUpdate={updateSettings} captureMode={captureMode} devices={devices} />
           )}
 
-          {chatOpen && (
+          {CHAT_ENABLED && chatOpen && (
             <ChatPanel
               title={screen === "meeting" ? `Chat · ${selectedRecording?.name ?? ""}` : `Chat · ${title}`}
               messages={chatMessages[chatScopeKey] ?? []}
@@ -577,7 +593,7 @@ function App() {
 
         {!searching && screen === "project" && selectedProjectId !== null && (
           <>
-            {!chatOpen && (
+            {CHAT_ENABLED && !chatOpen && (
               <button
                 title="Chat about this project"
                 onClick={() => setChatOpen(true)}

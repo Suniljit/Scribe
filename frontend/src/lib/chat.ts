@@ -1,3 +1,6 @@
+/** Chat is hidden until it can really answer. Set this to true to work on it. */
+export const CHAT_ENABLED: boolean = false;
+
 export interface ChatMessage {
   role: "user" | "assistant";
   text: string;
