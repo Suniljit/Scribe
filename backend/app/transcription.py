@@ -1,13 +1,17 @@
 import bisect
 import gc
+import logging
 import math
 import re
+import tempfile
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
+from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
 from app.config import (
     AUX_DEVICE,
@@ -20,12 +24,16 @@ from app.config import (
     WHISPER_COMPUTE_TYPE,
     WHISPER_DEVICE,
 )
+from app.live import LiveTranscriber
 from app.models import (
+    RecordingMeta,
     TranscriptionStatus,
     TranscriptJob,
     TranscriptResult,
     TranscriptSegment,
 )
+
+_log = logging.getLogger(__name__)
 
 _jobs: dict[str, TranscriptJob] = {}
 _jobs_lock = threading.Lock()
@@ -254,6 +262,29 @@ def _parakeet_segments(sentences) -> list[dict]:
     return segments
 
 
+def _load_live_model() -> None:
+    if TRANSCRIPTION_MODEL == PARAKEET:
+        _parakeet_executor.submit(_get_parakeet_model).result()
+    else:
+        _get_whisper_model(TRANSCRIPTION_MODEL)
+
+
+def _transcribe_clip(audio: np.ndarray) -> list[dict]:
+    if TRANSCRIPTION_MODEL != PARAKEET:
+        model = _get_whisper_model(TRANSCRIPTION_MODEL)
+        return model.transcribe(audio, batch_size=8, language="en")["segments"]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "clip.wav"
+        sf.write(str(path), audio, SAMPLE_RATE, subtype="PCM_16")
+        return _transcribe_parakeet(str(path))
+
+
+def create_live_transcriber() -> LiveTranscriber:
+    """Live transcription always uses the default model: a slower one picked in
+    Settings may not keep up with speech."""
+    return LiveTranscriber(_transcribe_clip, _load_live_model)
+
+
 def start_transcription(
     recording_id: str,
     audio_path: str,
@@ -287,6 +318,154 @@ def start_transcription(
     return job
 
 
+def finish_live_transcription(
+    meta: RecordingMeta, live: LiveTranscriber, speaker_start_offset_ms: float
+) -> None:
+    """Turn a stopped recording's live segments into its saved transcript, in
+    the background, as a normal transcription job."""
+    _set_job(
+        TranscriptJob(
+            recording_id=meta.id,
+            status=TranscriptionStatus.QUEUED,
+            progress="finishing transcript",
+        )
+    )
+    threading.Thread(
+        target=_finish_live, args=(meta, live, speaker_start_offset_ms), daemon=True
+    ).start()
+
+
+def _finish_live(
+    meta: RecordingMeta, live: LiveTranscriber, speaker_start_offset_ms: float
+) -> None:
+    segments = live.finish()
+    if live.error is not None:
+        _log.warning("Live transcription failed, starting over: %s", live.error)
+        assert meta.audio_path is not None
+        _run_pipeline(
+            meta.id,
+            meta.audio_path,
+            meta.mic_audio_path,
+            meta.speaker_audio_path,
+            meta.drift_offsets,
+            TRANSCRIPTION_MODEL,
+        )
+        return
+
+    if not any(segments.values()):
+        _set_job(
+            TranscriptJob(recording_id=meta.id, status=TranscriptionStatus.NOT_STARTED)
+        )
+        return
+
+    try:
+        mic, speaker = _align_live_tracks(
+            segments["mic"], segments["speaker"], speaker_start_offset_ms
+        )
+
+        def save() -> None:
+            corrected = _apply_drift_correction(speaker, meta.drift_offsets or [])
+            merged = _merge_tracks(mic, corrected)
+            _save_transcript(meta.id, "en", merged)
+
+        # Saved before the slow, fallible speaker stage so the text is safe.
+        save()
+        speaker_error = None
+        try:
+            mic = _identify_live_speakers(meta.id, meta.mic_audio_path, mic, "mic")
+            speaker = _identify_live_speakers(
+                meta.id, meta.speaker_audio_path, speaker, "speaker"
+            )
+            save()
+        except Exception as exc:  # noqa: BLE001
+            _log.exception("Could not identify speakers in a live transcript")
+            speaker_error = f"Couldn't identify speakers: {exc}"
+        _set_job(
+            TranscriptJob(
+                recording_id=meta.id,
+                status=TranscriptionStatus.DONE,
+                progress="done",
+                error=speaker_error,
+            )
+        )
+    except Exception as exc:  # noqa: BLE001
+        _set_job(
+            TranscriptJob(
+                recording_id=meta.id, status=TranscriptionStatus.FAILED, error=str(exc)
+            )
+        )
+
+
+def _identify_live_speakers(
+    recording_id: str,
+    audio_path: str | None,
+    segments: list[TranscriptSegment],
+    track: str,
+) -> list[TranscriptSegment]:
+    if not segments or audio_path is None:
+        return segments
+    import whisperx
+
+    _set_job(
+        TranscriptJob(
+            recording_id=recording_id,
+            status=TranscriptionStatus.RUNNING,
+            progress="identifying speakers",
+        )
+    )
+    result = _assign_speakers(
+        whisperx.load_audio(audio_path),
+        {"segments": [seg.model_dump(exclude={"speaker"}) for seg in segments]},
+    )
+    return _to_segments(result, track)
+
+
+def _align_live_tracks(
+    mic: list[TranscriptSegment],
+    speaker: list[TranscriptSegment],
+    speaker_start_offset_ms: float,
+) -> tuple[list[TranscriptSegment], list[TranscriptSegment]]:
+    """Live segments are timed from the start of their own track. Shift them as
+    `recorder._pad_track_start_offset` shifts the saved tracks."""
+
+    def shift(segments: list[TranscriptSegment], seconds: float):
+        return [
+            seg.model_copy(
+                update={"start": seg.start + seconds, "end": seg.end + seconds}
+            )
+            for seg in segments
+        ]
+
+    offset = speaker_start_offset_ms / 1000
+    return shift(mic, max(0.0, -offset)), shift(speaker, max(0.0, offset))
+
+
+def merge_live_segments(
+    mic: list[TranscriptSegment],
+    speaker: list[TranscriptSegment],
+    speaker_start_offset_ms: float,
+) -> list[TranscriptSegment]:
+    return _merge_tracks(*_align_live_tracks(mic, speaker, speaker_start_offset_ms))
+
+
+def _merge_tracks(
+    mic: list[TranscriptSegment], speaker: list[TranscriptSegment]
+) -> list[TranscriptSegment]:
+    mic, speaker = _dedup_bleed_segments(mic, speaker)
+    return sorted(mic + speaker, key=lambda seg: seg.start)
+
+
+def _save_transcript(
+    recording_id: str, language: str | None, segments: list[TranscriptSegment]
+) -> None:
+    transcript = TranscriptResult(
+        recording_id=recording_id,
+        language=language,
+        segments=_number_speakers(segments),
+    )
+    _transcript_path(recording_id).write_text(transcript.model_dump_json(indent=2))
+
+
 def _run_pipeline(
     recording_id: str,
     audio_path: str,
@@ -309,12 +488,7 @@ def _run_pipeline(
                 recording_id, audio_path, track=None, model_name=model_name
             )
 
-        transcript = TranscriptResult(
-            recording_id=recording_id,
-            language=language,
-            segments=_number_speakers(segments),
-        )
-        _transcript_path(recording_id).write_text(transcript.model_dump_json(indent=2))
+        _save_transcript(recording_id, language, segments)
 
         _set_job(
             TranscriptJob(
@@ -347,16 +521,13 @@ def _run_dual_track_pipeline(
         recording_id, speaker_audio_path, track="speaker", model_name=model_name
     )
     speaker_segments = _apply_drift_correction(speaker_segments, drift_offsets)
-    mic_segments, speaker_segments = _dedup_bleed_segments(mic_segments, speaker_segments)
-    merged = sorted(mic_segments + speaker_segments, key=lambda seg: seg.start)
-    return merged, language
+    return _merge_tracks(mic_segments, speaker_segments), language
 
 
 def _run_single_track_pipeline(
     recording_id: str, audio_path: str, track: str | None, model_name: str
 ) -> tuple[list[TranscriptSegment], str | None]:
     import whisperx
-    import whisperx.diarize
 
     progress_prefix = f"{track} track: " if track else ""
 
@@ -413,6 +584,13 @@ def _run_single_track_pipeline(
             progress=f"{progress_prefix}identifying speakers",
         )
     )
+    return _to_segments(_assign_speakers(audio, result), track), language
+
+
+def _assign_speakers(audio: np.ndarray, result: dict) -> dict:
+    import whisperx
+    import whisperx.diarize
+
     if not HF_TOKEN:
         raise RuntimeError(
             "HF_TOKEN environment variable is not set. Speaker diarization requires a Hugging Face "
@@ -428,8 +606,11 @@ def _run_single_track_pipeline(
     result = whisperx.assign_word_speakers(diarize_segments, result)
     del diarize_model
     gc.collect()
+    return result
 
-    segments = [
+
+def _to_segments(result: dict, track: str | None) -> list[TranscriptSegment]:
+    return [
         TranscriptSegment(
             start=seg["start"],
             end=seg["end"],
@@ -439,7 +620,6 @@ def _run_single_track_pipeline(
         )
         for seg in result["segments"]
     ]
-    return segments, language
 
 
 def _namespace_speaker(speaker: str | None, track: str | None) -> str | None:

@@ -112,6 +112,9 @@ uv run pre-commit install --hook-type pre-commit --hook-type pre-push
   Whisper large-v3 in Settings, or set `TRANSCRIBE_MODEL` in `backend/.env`
   to change the default. See
   [ADR 0009](docs/adr/0009-parakeet-default-model.md).
+- With Real-time transcription on in Settings (the default), text appears while
+  you record and speakers are identified when you stop. See
+  [ADR 0010](docs/adr/0010-live-transcription.md).
 - Whisper models are CPU-only (no MPS support in the underlying CTranslate2
   runtime), and large-v3 runs slower than real time. Their word alignment and
   speaker diarization run on plain PyTorch and default to MPS when

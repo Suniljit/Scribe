@@ -20,7 +20,7 @@ import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture } from "@/lib/capture";
-import type { AudioDevice, RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { AudioDevice, LiveTranscript, RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
 
 type Screen = "home" | "project" | "meeting" | "settings";
 
@@ -40,6 +40,7 @@ function App() {
 
   const [job, setJob] = useState<TranscriptJob | null>(null);
   const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
+  const [liveTranscript, setLiveTranscript] = useState<LiveTranscript | null>(null);
 
   const [screen, setScreen] = useState<Screen>("home");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -85,6 +86,10 @@ function App() {
   }, [captureMode, refreshRecordings]);
 
   const selectedRecording = recordings.find((r) => r.id === selectedMeetingId) ?? null;
+  const selectedMeetingIdRef = useRef(selectedMeetingId);
+  useEffect(() => {
+    selectedMeetingIdRef.current = selectedMeetingId;
+  }, [selectedMeetingId]);
 
   useEffect(() => {
     setJob(null);
@@ -114,6 +119,28 @@ function App() {
     return () => clearInterval(interval);
   }, [job, selectedMeetingId]);
 
+  const liveRecordingId =
+    selectedRecording?.live_transcription && selectedRecording.id === activeRecordingId ? activeRecordingId : null;
+
+  useEffect(() => {
+    setLiveTranscript(null);
+    if (!liveRecordingId) return;
+    let cancelled = false;
+    const refresh = () =>
+      api
+        .getLiveTranscript(liveRecordingId)
+        .then((live) => {
+          if (!cancelled) setLiveTranscript(live);
+        })
+        .catch(() => {});
+    refresh();
+    const interval = setInterval(refresh, 1500);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [liveRecordingId]);
+
   const handleStart = async () => {
     setError(null);
     setSpeakerCaptureNote(null);
@@ -122,7 +149,7 @@ function App() {
     if (captureMode === "coreaudio-manual") {
       if (micIndex === null) return;
       try {
-        const meta = await api.startRecording(micIndex, speakerIndex);
+        const meta = await api.startRecording(micIndex, speakerIndex, settings.liveTranscription);
         setActiveRecordingId(meta.id);
         setSelectedMeetingId(meta.id);
         setScreen("meeting");
@@ -136,7 +163,7 @@ function App() {
     }
 
     try {
-      const meta = await api.startBrowserRecording();
+      const meta = await api.startBrowserRecording(settings.liveTranscription);
       try {
         const capture = await startBrowserCapture(meta.id);
         browserCaptureRef.current = capture;
@@ -172,7 +199,19 @@ function App() {
         await browserCaptureRef.current.stop();
         browserCaptureRef.current = null;
       }
-      await api.stopRecording(activeRecordingId);
+      const live = await api.getLiveTranscript(activeRecordingId).catch(() => null);
+      const stopped = await api.stopRecording(activeRecordingId);
+      if (stopped.live_transcription) {
+        const status = await api.getTranscriptStatus(stopped.id);
+        if (selectedMeetingIdRef.current === stopped.id) {
+          // Keep the live text on screen while the backend finishes the transcript.
+          if (live?.segments.length) {
+            setTranscript({ recording_id: stopped.id, language: null, segments: live.segments });
+          }
+          setJob(status);
+          setTab("transcript");
+        }
+      }
     } catch (e) {
       setError(String(e));
     } finally {
@@ -383,6 +422,7 @@ function App() {
               recording={selectedRecording}
               job={job}
               transcript={transcript}
+              liveTranscript={liveTranscript}
               notes={notes[selectedRecording.id]}
               isSummarizing={summarizingIds.has(selectedRecording.id)}
               tab={tab}

@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 
 from app import storage
 from app.models import (
+    LiveTranscript,
     ManualNote,
     RecordingMeta,
     RecordingStatus,
@@ -15,7 +16,12 @@ from app.models import (
     TrackOffsetRequest,
 )
 from app.recorder import Recorder
-from app.transcription import delete_job
+from app.transcription import (
+    create_live_transcriber,
+    delete_job,
+    finish_live_transcription,
+    merge_live_segments,
+)
 
 router = APIRouter(prefix="/api/recordings", tags=["recordings"])
 
@@ -35,6 +41,7 @@ def start_recording(req: StartRecordingRequest) -> RecordingMeta:
         req.mic_device_index,
         req.speaker_device_index,
         capture_source=req.capture_source,
+        live=create_live_transcriber() if req.live_transcription else None,
     )
     try:
         recorder.start()
@@ -43,6 +50,8 @@ def start_recording(req: StartRecordingRequest) -> RecordingMeta:
             status_code=400, detail=f"Failed to start recording: {exc}"
         ) from exc
 
+    if recorder.live is not None:
+        recorder.live.start()
     _active_recorders[recording_id] = recorder
     now = datetime.now(UTC)
     meta = RecordingMeta(
@@ -53,6 +62,7 @@ def start_recording(req: StartRecordingRequest) -> RecordingMeta:
         mic_device_index=req.mic_device_index,
         speaker_device_index=req.speaker_device_index,
         capture_source=req.capture_source,
+        live_transcription=req.live_transcription,
     )
     storage.save_meta(meta)
     return meta
@@ -125,7 +135,25 @@ def stop_recording(recording_id: str) -> RecordingMeta:
     meta.drift_offsets = recorder.drift_offsets or None
     meta.bleed_detected = recorder.bleed_detected
     storage.save_meta(meta)
+    if recorder.live is not None:
+        finish_live_transcription(meta, recorder.live, recorder.speaker_start_offset_ms)
     return meta
+
+
+@router.get("/{recording_id}/live-transcript", response_model=LiveTranscript)
+def get_live_transcript(recording_id: str) -> LiveTranscript:
+    recorder = _active_recorders.get(recording_id)
+    if recorder is None or recorder.live is None:
+        raise HTTPException(
+            status_code=404, detail="No live transcription for this recording"
+        )
+    return recorder.live.snapshot(
+        merge_live_segments(
+            recorder.live.segments("mic"),
+            recorder.live.segments("speaker"),
+            recorder.speaker_start_offset_ms,
+        )
+    )
 
 
 @router.get("/{recording_id}", response_model=RecordingMeta)

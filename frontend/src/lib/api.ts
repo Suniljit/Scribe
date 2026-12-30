@@ -23,6 +23,7 @@ export interface RecordingMeta {
   capture_source: CaptureSource;
   audio_path: string | null;
   bleed_detected: boolean;
+  live_transcription: boolean;
 }
 
 export type TranscriptionStatus = "not_started" | "queued" | "running" | "done" | "failed";
@@ -49,6 +50,14 @@ export interface TranscriptResult {
   segments: TranscriptSegment[];
 }
 
+/** The transcript so far of a recording in progress. Speakers are only
+ * identified once it stops. */
+export interface LiveTranscript {
+  status: "loading" | "listening" | "failed";
+  error: string | null;
+  segments: TranscriptSegment[];
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
@@ -66,21 +75,22 @@ export const api = {
 
   listRecordings: () => request<RecordingMeta[]>("/api/recordings"),
 
-  startRecording: (micDeviceIndex: number, speakerDeviceIndex: number | null, name?: string) =>
+  startRecording: (micDeviceIndex: number, speakerDeviceIndex: number | null, liveTranscription: boolean, name?: string) =>
     request<RecordingMeta>("/api/recordings/start", {
       method: "POST",
       body: JSON.stringify({
         mic_device_index: micDeviceIndex,
         speaker_device_index: speakerDeviceIndex,
         capture_source: "coreaudio",
+        live_transcription: liveTranscription,
         name,
       }),
     }),
 
-  startBrowserRecording: (name?: string) =>
+  startBrowserRecording: (liveTranscription: boolean, name?: string) =>
     request<RecordingMeta>("/api/recordings/start", {
       method: "POST",
-      body: JSON.stringify({ capture_source: "browser-push", name }),
+      body: JSON.stringify({ capture_source: "browser-push", live_transcription: liveTranscription, name }),
     }),
 
   stopRecording: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/stop`, { method: "POST" }),
@@ -121,6 +131,8 @@ export const api = {
     }),
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
+
+  getLiveTranscript: (id: string) => request<LiveTranscript>(`/api/recordings/${id}/live-transcript`),
 
   getTranscript: (id: string) => request<TranscriptResult>(`/api/recordings/${id}/transcript`),
 

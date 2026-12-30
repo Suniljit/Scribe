@@ -11,10 +11,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/common";
 import { AudioPlayer } from "@/components/AudioPlayer";
+import { LiveTranscriptView } from "@/components/LiveTranscriptView";
 import { TranscriptView } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { api } from "@/lib/api";
-import type { RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
+import type { LiveTranscript, RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
 import type { MeetingNotes } from "@/lib/notes";
 import type { Project } from "@/lib/projects";
 
@@ -22,6 +23,7 @@ interface Props {
   recording: RecordingMeta;
   job: TranscriptJob | null;
   transcript: TranscriptResult | null;
+  liveTranscript: LiveTranscript | null;
   notes: MeetingNotes | undefined;
   isSummarizing: boolean;
   tab: "summary" | "transcript";
@@ -44,6 +46,7 @@ export function MeetingScreen({
   recording,
   job,
   transcript,
+  liveTranscript,
   notes,
   isSummarizing,
   tab,
@@ -64,7 +67,14 @@ export function MeetingScreen({
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftName, setDraftName] = useState(recording.name);
 
-  const state = deriveMeetingState(recording, job ?? undefined, !!notes, isSummarizing);
+  const jobState = deriveMeetingState(recording, job ?? undefined, !!notes, isSummarizing);
+  // Keep showing the transcript we have while it is redone, or if that fails.
+  const state =
+    transcript && (jobState === "transcribing" || jobState === "failed")
+      ? notes
+        ? "ready"
+        : "transcript-only"
+      : jobState;
   const showTabs = state === "transcript-only" || state === "summarizing" || state === "ready";
   const chatDisabled = !showTabs;
 
@@ -136,7 +146,9 @@ export function MeetingScreen({
 
       {!showTabs ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-          {recording.status === "recording" ? (
+          {recording.status === "recording" && recording.live_transcription ? (
+            <LiveTranscriptView live={liveTranscript} />
+          ) : recording.status === "recording" ? (
             <p className="text-sm text-muted-foreground">Stop the recording before transcribing.</p>
           ) : state === "none" ? (
             <>
@@ -175,7 +187,11 @@ export function MeetingScreen({
                 <p className="mb-3 text-sm text-muted-foreground">
                   Generate structured notes: summary, action items, and topics.
                 </p>
-                <Button onClick={onGenerate} className="bg-brand text-brand-foreground hover:bg-brand/90">
+                <Button
+                  onClick={onGenerate}
+                  disabled={jobState === "transcribing"}
+                  className="bg-brand text-brand-foreground hover:bg-brand/90"
+                >
                   Generate Summary
                 </Button>
               </div>

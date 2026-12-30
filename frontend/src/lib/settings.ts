@@ -8,6 +8,7 @@ export interface Settings {
   notesModel: ModelLocation;
   chatModel: ModelLocation;
   transcriptionQuality: TranscriptionQuality;
+  liveTranscription: boolean;
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
 }
@@ -23,6 +24,7 @@ const DEFAULTS: Settings = {
   notesModel: "cloud",
   chatModel: "cloud",
   transcriptionQuality: "fast",
+  liveTranscription: true,
   defaultMicIndex: null,
   defaultSpeakerIndex: null,
 };

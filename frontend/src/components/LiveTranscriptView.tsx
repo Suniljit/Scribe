@@ -1,0 +1,62 @@
+import { useEffect, useRef } from "react";
+import { Spinner } from "@/components/common";
+import { formatTime } from "@/lib/utils";
+import type { LiveTranscript } from "@/lib/api";
+
+export function LiveTranscriptView({ live }: { live: LiveTranscript | null }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const followRef = useRef(true);
+  const count = live?.segments.length ?? 0;
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el && followRef.current) el.scrollTop = el.scrollHeight;
+  }, [count]);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2.5">
+        {live?.status !== "failed" && <Spinner />}
+        <span className="text-sm font-semibold">Live transcript</span>
+        <span className="text-xs text-muted-foreground">
+          {live?.status === "failed"
+            ? "Stopped"
+            : live?.status === "listening"
+              ? "Listening…"
+              : "Loading the transcription model…"}
+        </span>
+      </div>
+      {live?.status === "failed" && (
+        <p className="text-sm text-destructive">
+          Live transcription stopped, but the recording is still running. The meeting will be transcribed when you stop
+          it. ({live.error})
+        </p>
+      )}
+      {count > 0 ? (
+        <div
+          ref={scrollRef}
+          onScroll={(e) => {
+            // Stop following new text while the user has scrolled up to read.
+            const el = e.currentTarget;
+            followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          }}
+          className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto pr-2"
+        >
+          {live?.segments.map((seg, i) => (
+            <div key={i} className="flex gap-3">
+              <span className="w-10 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
+                {formatTime(seg.start)}
+              </span>
+              <p className="text-sm leading-relaxed">{seg.text}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        live?.status === "listening" && (
+          <p className="text-sm text-muted-foreground">Text appears here a few seconds after someone speaks.</p>
+        )
+      )}
+      <p className="text-xs text-muted-foreground">Speakers are identified when you stop the recording.</p>
+    </div>
+  );
+}
