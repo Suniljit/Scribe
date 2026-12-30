@@ -12,9 +12,11 @@ import {
 import { Spinner } from "@/components/common";
 import { AudioPlayer, type AudioPlayerHandle, type Clip } from "@/components/AudioPlayer";
 import { LiveTranscriptView } from "@/components/LiveTranscriptView";
+import { NameSpeakersDialog } from "@/components/NameSpeakersDialog";
 import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
+import { unnamedSpeakers } from "@/lib/unnamedSpeakers";
 import { api } from "@/lib/api";
 import { CHAT_ENABLED } from "@/lib/chat";
 import type { LiveTranscript, RecordingMeta, SummaryJob, TranscriptJob, TranscriptResult } from "@/lib/api";
@@ -32,6 +34,8 @@ interface Props {
   onTranscribe: () => void;
   onGenerate: (templateId: string) => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
+  /** Rejects if the names, by current label, couldn't be saved. */
+  onNameSpeakers: (names: Record<string, string>) => Promise<void>;
   onRename: (name: string) => void;
   projects: Project[];
   currentProjectId: string | null;
@@ -56,6 +60,7 @@ export function MeetingScreen({
   onTranscribe,
   onGenerate,
   onRenameSpeaker,
+  onNameSpeakers,
   onRename,
   projects,
   currentProjectId,
@@ -72,6 +77,15 @@ export function MeetingScreen({
   const playerRef = useRef<AudioPlayerHandle>(null);
   const [playingClip, setPlayingClip] = useState<Clip | null>(null);
   const [currentLine, setCurrentLine] = useState<CurrentLine | null>(null);
+
+  // The template of a summary that waits for the speakers to be named.
+  const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
+  const unnamed = unnamedSpeakers(transcript?.segments ?? []);
+
+  const closeNaming = () => {
+    setPendingTemplate(null);
+    if (playingClip) playerRef.current?.pause();
+  };
 
   const lineToOpenRef = useRef(openAtLine);
   const [startAt, setStartAt] = useState(0);
@@ -221,7 +235,7 @@ export function MeetingScreen({
               title={recording.name}
               job={summaryJob}
               transcribing={jobState === "transcribing"}
-              onGenerate={onGenerate}
+              onGenerate={(templateId) => (unnamed.length > 0 ? setPendingTemplate(templateId) : onGenerate(templateId))}
             />
           </TabsContent>
 
@@ -241,6 +255,22 @@ export function MeetingScreen({
             </div>
           </TabsContent>
         </Tabs>
+      )}
+
+      {pendingTemplate !== null && (
+        <NameSpeakersDialog
+          speakers={unnamed}
+          hasAudio={!!recording.audio_path}
+          playingClip={playingClip}
+          onPlayClip={(clip) => playerRef.current?.playClip(clip)}
+          onPauseClip={() => playerRef.current?.pause()}
+          onSave={onNameSpeakers}
+          onSummarize={() => {
+            closeNaming();
+            onGenerate(pendingTemplate);
+          }}
+          onClose={closeNaming}
+        />
       )}
 
       {CHAT_ENABLED && (
