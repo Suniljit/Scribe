@@ -18,6 +18,8 @@ Mac with 16 GB of memory.
 - **The end is given twice.** Asked only for a summary, the model often left out
   what was being talked about last. It now gets the last minute on its own as
   well, and answers it in a field of its own.
+- **Capped length.** The local model wrote 18 points for 15 minutes when asked
+  for 6 to 10, so its answer format allows 5 points, or 8 for 15 minutes.
 - **Never waits for a summary.** It says one is being written instead.
 - **Not saved.** A recap is stale within minutes.
 
