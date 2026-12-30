@@ -3,8 +3,8 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/common";
+import { DownloadMenu } from "@/components/DownloadMenu";
 import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate } from "@/lib/api";
-import { summaryToMarkdown } from "@/lib/summaries";
 
 interface Props {
   recordingId: string;
@@ -103,8 +103,8 @@ export function SummaryView({ recordingId, title, job, transcribing, onGenerate 
   }
 
   const copy = async () => {
-    if (!summary) return;
-    await navigator.clipboard.writeText(summaryToMarkdown(title, summary));
+    const markdown = await api.exportSummary(recordingId, "md");
+    await navigator.clipboard.writeText(await markdown.text());
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -132,10 +132,19 @@ export function SummaryView({ recordingId, title, job, transcribing, onGenerate 
         {summary ? "Regenerate" : "Generate summary"}
       </Button>
       {summary && (
-        <Button variant="ghost" onClick={copy}>
-          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-          {copied ? "Copied" : "Copy"}
-        </Button>
+        <>
+          <DownloadMenu
+            options={[
+              { label: "Word (.docx)", hint: "Best for sharing and editing", recommended: true, filename: `${title} - summary.docx`, load: () => api.exportSummary(recordingId, "docx") },
+              { label: "Markdown (.md)", hint: "For Notion, Obsidian or GitHub", filename: `${title} - summary.md`, load: () => api.exportSummary(recordingId, "md") },
+              { label: "Plain text (.txt)", hint: "Opens anywhere", filename: `${title} - summary.txt`, load: () => api.exportSummary(recordingId, "txt") },
+            ]}
+          />
+          <Button variant="ghost" onClick={copy}>
+            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        </>
       )}
     </div>
   );
