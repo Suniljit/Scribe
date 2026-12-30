@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageCircle, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -38,6 +38,8 @@ interface Props {
   projects: Project[];
   currentProjectId: string | null;
   onAssign: (projectId: string | null) => void;
+  /** The transcript line to show first, when opened from a search result. */
+  openAtLine: number | null;
   breadcrumb: string;
   onBreadcrumbClick: () => void;
   onOpenChat: () => void;
@@ -61,6 +63,7 @@ export function MeetingScreen({
   projects,
   currentProjectId,
   onAssign,
+  openAtLine,
   breadcrumb,
   onBreadcrumbClick,
   onOpenChat,
@@ -82,8 +85,24 @@ export function MeetingScreen({
     if (playingClip) playerRef.current?.pause();
   };
 
+  const lineToOpenRef = useRef(openAtLine);
+  const [startAt, setStartAt] = useState(0);
+
+  useEffect(() => {
+    const index = lineToOpenRef.current;
+    // Just after switching meetings, this is still the previous one's transcript.
+    if (index === null || transcript?.recording_id !== recording.id) return;
+    lineToOpenRef.current = null;
+    const line = transcript.segments[index];
+    if (!line) return;
+    setCurrentLine({ index, jumped: true });
+    setStartAt(line.start);
+  }, [transcript, recording.id]);
+
   const handleTimeChange = (time: number, jumped: boolean) => {
     const index = transcript?.segments.findLastIndex((seg) => seg.start <= time) ?? -1;
+    // Two people can start talking at once. Stay on the line that was opened.
+    if (Math.abs(time - startAt) < 0.01 && !jumped) return;
     // The same object while the line is the same, so the transcript only
     // renders again when the line changes.
     setCurrentLine((line) => (line?.index === index && !jumped ? line : { index, jumped }));
@@ -167,6 +186,7 @@ export function MeetingScreen({
       {recording.status === "stopped" && recording.audio_path && (
         <AudioPlayer
           ref={playerRef}
+          startAt={startAt}
           src={api.audioUrl(recording.id)}
           onClipChange={setPlayingClip}
           onTimeChange={handleTimeChange}
