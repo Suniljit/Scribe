@@ -117,3 +117,54 @@ class TranscriptResult(BaseModel):
 class SpeakerRenameRequest(BaseModel):
     old_label: str
     new_name: str
+
+
+class SummaryStatus(str, Enum):
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    # Not run automatically, for the reason in `error`.
+    SKIPPED = "skipped"
+
+
+class SummaryJob(BaseModel):
+    status: SummaryStatus
+    error: str | None = None
+    # Tells one attempt from the next, so the UI announces each only once.
+    started_at: str = ""
+    # Can be true for any status, when an earlier attempt worked.
+    has_summary: bool = False
+
+
+class SummaryTodo(BaseModel):
+    task: str
+    owner: str | None = None
+    due: str | None = None
+
+
+class SummarySection(BaseModel):
+    title: str
+    kind: Literal["text", "list", "todos"]
+    always_show: bool = False
+    text: str = ""
+    items: list[str] = []
+    todos: list[SummaryTodo] = []
+
+
+class SummaryResult(BaseModel):
+    template_id: str
+    template_name: str
+    provider: str
+    model: str
+    created_at: str
+    # Of the transcript and the user's notes.
+    source_fingerprint: str
+    # Share of the transcript's text that cleaning removed, 0 to 1.
+    trimmed: float
+    sections: list[SummarySection]
+    # The transcript or the user's notes changed after this was written.
+    outdated: bool = False
+
+
+class SummarizeRequest(BaseModel):
+    template_id: str

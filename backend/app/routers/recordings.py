@@ -16,6 +16,7 @@ from app.models import (
     TrackOffsetRequest,
 )
 from app.recorder import Recorder
+from app.summarization import delete_summary
 from app.transcription import (
     create_live_transcriber,
     delete_job,
@@ -26,6 +27,10 @@ from app.transcription import (
 router = APIRouter(prefix="/api/recordings", tags=["recordings"])
 
 _active_recorders: dict[str, Recorder] = {}
+
+
+def active_recording_ids() -> set[str]:
+    return set(_active_recorders)
 
 
 @router.get("", response_model=list[RecordingMeta])
@@ -207,4 +212,5 @@ def delete_recording(recording_id: str) -> dict:
         )
     storage.delete_recording(recording_id)
     delete_job(recording_id)
+    delete_summary(recording_id)
     return {"deleted": recording_id}

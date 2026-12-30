@@ -1,0 +1,186 @@
+import { useEffect, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Spinner } from "@/components/common";
+import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate } from "@/lib/api";
+import { summaryToMarkdown } from "@/lib/summaries";
+
+interface Props {
+  recordingId: string;
+  title: string;
+  job: SummaryJob | undefined;
+  /** The transcript is being redone, so summarizing it now would be wasted. */
+  transcribing: boolean;
+  onGenerate: (templateId: string) => void;
+}
+
+function Section({ section }: { section: SummarySection }) {
+  const empty = section.kind === "text" ? !section.text : section.items.length + section.todos.length === 0;
+  if (empty && !section.always_show) return null;
+  return (
+    <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+      <h2 className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{section.title}</h2>
+      {empty ? (
+        <p className="text-sm text-muted-foreground">None recorded.</p>
+      ) : section.kind === "text" ? (
+        <p className="text-sm leading-relaxed">{section.text}</p>
+      ) : section.kind === "list" ? (
+        <ul className="flex list-disc flex-col gap-1 pl-4 text-sm leading-relaxed marker:text-muted-foreground">
+          {section.items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="flex flex-col divide-y divide-hairline text-sm">
+          {section.todos.map((todo, i) => (
+            <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-1.5">
+              <span className="min-w-0 flex-1 basis-60">{todo.task}</span>
+              <span className="text-xs text-muted-foreground">
+                <span className={todo.owner ? "font-semibold text-foreground" : "italic"}>{todo.owner ?? "No owner"}</span>
+                {todo.due && ` · ${todo.due}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export function SummaryView({ recordingId, title, job, transcribing, onGenerate }: Props) {
+  const [summary, setSummary] = useState<SummaryResult | null>(null);
+  const [templates, setTemplates] = useState<SummaryTemplate[]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [defaultTemplate, setDefaultTemplate] = useState("general");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    api.listSummaryTemplates().then(setTemplates).catch(() => {});
+    api
+      .getSummarySettings()
+      .then((s) => setDefaultTemplate(s.template_id))
+      .catch(() => {});
+  }, []);
+
+  const hasSummary = job?.has_summary ?? false;
+  const running = job?.status === "running";
+
+  useEffect(() => {
+    if (!hasSummary || running) return;
+    let cancelled = false;
+    const load = () =>
+      api
+        .getSummary(recordingId)
+        .then((s) => {
+          if (!cancelled) setSummary(s);
+        })
+        .catch(() => {});
+    void load();
+    // Picks up "outdated" when the user edits their notes next to the summary.
+    const interval = setInterval(load, 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [recordingId, hasSummary, running]);
+
+  const templateId = chosen ?? summary?.template_id ?? defaultTemplate;
+  const template = templates.find((t) => t.id === templateId);
+
+  if (running) {
+    return (
+      <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10" role="status">
+        <div className="flex items-center gap-2.5">
+          <Spinner />
+          <span className="text-sm font-semibold">Summarizing…</span>
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          This can take a few minutes on your computer. You can leave this page.
+        </p>
+      </div>
+    );
+  }
+
+  const copy = async () => {
+    if (!summary) return;
+    await navigator.clipboard.writeText(summaryToMarkdown(title, summary));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select value={templateId} onValueChange={(v) => setChosen(v as string)}>
+        <SelectTrigger className="w-40" aria-label="Summary template">
+          <SelectValue>{template?.name ?? "Template"}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {templates.map((t) => (
+            <SelectItem key={t.id} value={t.id}>
+              {t.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Button
+        onClick={() => onGenerate(templateId)}
+        disabled={transcribing}
+        variant={summary ? "outline" : "default"}
+        className={summary ? undefined : "bg-brand text-brand-foreground hover:bg-brand/90"}
+      >
+        {summary ? "Regenerate" : "Generate summary"}
+      </Button>
+      {summary && (
+        <Button variant="ghost" onClick={copy}>
+          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      )}
+    </div>
+  );
+
+  const problem =
+    job?.error && (job.status === "failed" || job.status === "skipped") ? (
+      <p role="alert" className={job.status === "failed" ? "text-sm text-destructive" : "text-sm"}>
+        {job.status === "failed" ? "The summary failed. " : "Not summarized automatically. "}
+        {job.error}
+      </p>
+    ) : null;
+
+  if (!summary) {
+    // Loading an existing summary takes a moment; don't offer to make one yet.
+    if (hasSummary) return null;
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
+        <div>
+          <p className="mb-1 text-sm font-semibold">No summary yet</p>
+          <p className="text-sm text-muted-foreground">
+            {template ? `${template.description}. ` : ""}Uses the transcript and your notes.
+          </p>
+        </div>
+        {problem}
+        {controls}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {controls}
+      {problem}
+      {summary.outdated && !problem && (
+        <p role="status" className="text-sm text-muted-foreground">
+          The transcript or your notes changed after this summary. Regenerate to include the changes.
+        </p>
+      )}
+      {summary.sections.map((s) => (
+        <Section key={s.title} section={s} />
+      ))}
+      <p className="text-xs text-muted-foreground">
+        {summary.template_name} template, written by {summary.model}
+        {summary.provider === "local" ? " on this computer" : ""}. Check anything important against the transcript.
+      </p>
+    </div>
+  );
+}

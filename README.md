@@ -2,7 +2,8 @@
 
 A fully local meeting recorder and transcriber: record your microphone plus
 speaker audio (e.g. Microsoft Teams calls), then transcribe with a local
-speech model and speaker diarization — nothing leaves your machine.
+speech model and speaker diarization — nothing leaves your
+machine unless you choose a hosted model for summaries.
 
 - Backend: Python / FastAPI, `sounddevice` for recording, NVIDIA Parakeet
   (via `parakeet-mlx`) or Whisper (via `whisperx`) for transcription, and
@@ -52,6 +53,13 @@ speech model and speaker diarization — nothing leaves your machine.
     still works if you already have
     [BlackHole](https://github.com/ExistentialAudio/BlackHole) or a similar
     loopback driver installed and routed via a Multi-Output Device.
+
+- **Summaries** (optional): install [Ollama](https://ollama.com/download), then
+  download the model under Settings > Summaries (about 7 GB). Scribe starts
+  Ollama for each summary and stops it afterwards. You can instead use OpenAI,
+  Anthropic or OpenRouter with your own API key, in which case the cleaned-up
+  transcript and your notes are sent to that provider. See
+  [ADR 0011](docs/adr/0011-ai-summaries.md).
 
 ## Configuration
 
@@ -119,5 +127,5 @@ uv run pre-commit install --hook-type pre-commit --hook-type pre-push
   speaker diarization run on plain PyTorch and default to MPS when
   available; set `TRANSCRIBE_AUX_DEVICE=cpu` to force them back to CPU. See
   [ADR 0006](docs/adr/0006-mps-alignment-diarization.md).
-- Recordings and transcripts are stored under `backend/data/` and are never
+- Recordings, transcripts and summaries are stored under `backend/data/` and are never
   committed to git.

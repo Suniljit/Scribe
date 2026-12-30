@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, session } = require("electron");
+const { app, BrowserWindow, dialog, session, shell } = require("electron");
 const path = require("node:path");
 const { startBackend, waitForBackend } = require("./backend");
 
@@ -25,6 +25,12 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  // Links leave the app instead of opening a bare window inside it.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://")) shell.openExternal(url);
+    return { action: "deny" };
   });
 
   const startUrl = process.env.ELECTRON_START_URL || `file://${path.join(__dirname, "..", "..", "frontend", "dist", "index.html")}`;

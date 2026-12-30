@@ -112,6 +112,34 @@ def _transcribe_parakeet(audio_path: str) -> list[dict]:
     return _parakeet_executor.submit(_run_parakeet, audio_path).result()
 
 
+def release_models() -> None:
+    """Frees the transcription models' memory for a local summary. They load
+    again the next time they're needed."""
+    global _whisper_model, _whisper_model_name
+    with _model_lock:
+        _whisper_model = _whisper_model_name = None
+    if _parakeet_model is not None:
+        _parakeet_executor.submit(_release_parakeet).result()
+    gc.collect()
+
+
+def _release_parakeet() -> None:
+    global _parakeet_model
+    import mlx.core as mx  # ty: ignore[unresolved-import]
+
+    _parakeet_model = None
+    gc.collect()
+    # MLX keeps freed memory for itself otherwise.
+    mx.clear_cache()
+
+
+def _summarize(recording_id: str) -> None:
+    # Imported here because summarization imports this module.
+    from app.summarization import summarize_automatically
+
+    summarize_automatically(recording_id)
+
+
 def _get_parakeet_model():
     global _parakeet_model
     if _parakeet_model is None:
@@ -284,6 +312,7 @@ def _finish_live(
                 error=speaker_error,
             )
         )
+        _summarize(meta.id)
     except Exception as exc:  # noqa: BLE001
         _set_job(
             TranscriptJob(
@@ -393,6 +422,7 @@ def _run_pipeline(
                 progress="done",
             )
         )
+        _summarize(recording_id)
     except Exception as exc:  # noqa: BLE001
         _set_job(
             TranscriptJob(

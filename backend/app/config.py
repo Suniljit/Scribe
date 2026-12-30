@@ -10,9 +10,11 @@ load_dotenv(BACKEND_DIR / ".env")
 DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).resolve()
 RECORDINGS_DIR = DATA_DIR / "recordings"
 TRANSCRIPTS_DIR = DATA_DIR / "transcripts"
+SUMMARIES_DIR = DATA_DIR / "summaries"
 
 RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
 TRANSCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
 
 SAMPLE_RATE = 16000
 CHANNELS = 1
@@ -60,3 +62,8 @@ AUX_DEVICE = os.environ.get("TRANSCRIBE_AUX_DEVICE") or _default_aux_device()
 
 # Required for pyannote speaker-diarization-3.1 (gated model on Hugging Face).
 HF_TOKEN = os.environ.get("HF_TOKEN")
+
+# Where Ollama listens, and the model it summarizes with unless Settings names
+# another (ADR 0011).
+OLLAMA_URL = os.environ.get("SCRIBE_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+LOCAL_SUMMARY_MODEL = os.environ.get("SCRIBE_SUMMARY_MODEL", "gemma4:e4b")
