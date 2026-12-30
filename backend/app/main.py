@@ -1,6 +1,10 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.recovery import recover_in_background
 from app.routers import (
     calls,
     devices,
@@ -12,7 +16,14 @@ from app.routers import (
     transcripts,
 )
 
-app = FastAPI(title="Transcribe")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    recover_in_background()
+    yield
+
+
+app = FastAPI(title="Transcribe", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

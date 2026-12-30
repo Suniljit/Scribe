@@ -42,6 +42,8 @@ function App() {
   const [levels, setLevels] = useState<TrackLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stoppingRef = useRef(false);
+  // Recordings this page can no longer send audio to. The backend finishes them.
+  const lostRecordingsRef = useRef(new Set<string>());
 
   const [job, setJob] = useState<TranscriptJob | null>(null);
   const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
@@ -75,8 +77,32 @@ function App() {
   const refreshRecordings = useCallback(async () => {
     const list = await api.listRecordings();
     setRecordings(list);
+    // Without a capture of its own, the page follows the backend: a recording may
+    // have been running since before a reload, or have been finished without it.
+    if (!browserCaptureRef.current) {
+      const running = list.find((r) => r.status === "recording" && !lostRecordingsRef.current.has(r.id));
+      setActiveRecordingId(running?.id ?? null);
+      setRecordingStartedAt((startedAt) => (running ? (startedAt ?? Date.parse(running.created_at)) : null));
+    }
     return list;
   }, []);
+
+  const unsettled = activeRecordingId !== null || recordings.some((r) => r.status !== "stopped");
+  useEffect(() => {
+    if (!unsettled) return;
+    const interval = setInterval(() => void refreshRecordings().catch(() => {}), 3000);
+    return () => clearInterval(interval);
+  }, [unsettled, refreshRecordings]);
+
+  // Reloading would end the capture. A browser asks first; the app just doesn't reload.
+  useEffect(() => {
+    if (activeRecordingId === null) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (browserCaptureRef.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [activeRecordingId]);
 
   useEffect(() => {
     if (captureMode === "coreaudio-manual") {
@@ -124,6 +150,16 @@ function App() {
       .then(setTranscript)
       .catch(() => {});
   }, [selectedMeetingId]);
+
+  // A restored recording may start transcribing by itself while its meeting is open.
+  const wasInterrupted = selectedRecording?.interrupted ?? false;
+  useEffect(() => {
+    if (!selectedMeetingId || !wasInterrupted) return;
+    api
+      .getTranscriptStatus(selectedMeetingId)
+      .then(setJob)
+      .catch(() => {});
+  }, [selectedMeetingId, wasInterrupted]);
 
   useEffect(() => {
     if (!job || (job.status !== "running" && job.status !== "queued")) return;
@@ -186,7 +222,11 @@ function App() {
     try {
       const meta = await api.startBrowserRecording(settings.liveTranscription);
       try {
-        const capture = await startBrowserCapture(meta.id);
+        const capture = await startBrowserCapture(meta.id, () => handleCaptureLost(meta.id));
+        if (lostRecordingsRef.current.has(meta.id)) {
+          await capture.stop();
+          return;
+        }
         browserCaptureRef.current = capture;
         setLevels(capture.levels);
         if (!capture.hasSpeaker) {
@@ -211,6 +251,17 @@ function App() {
     } catch (e) {
       setError(String(e));
     }
+  };
+
+  const handleCaptureLost = (id: string) => {
+    lostRecordingsRef.current.add(id);
+    void browserCaptureRef.current?.stop();
+    browserCaptureRef.current = null;
+    setActiveRecordingId(null);
+    setRecordingStartedAt(null);
+    setLevels(null);
+    setError("Recording stopped because Scribe's background process went away. The audio so far is safe and will be restored shortly.");
+    refreshRecordings().catch(() => {});
   };
 
   const handleStop = async () => {

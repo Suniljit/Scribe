@@ -52,6 +52,8 @@ class TrackOffsetRequest(BaseModel):
 
 class RecordingStatus(str, Enum):
     RECORDING = "recording"
+    # Cut off by a crash or quit, and being finished from the audio on disk.
+    RECOVERING = "recovering"
     STOPPED = "stopped"
 
 
@@ -75,7 +77,10 @@ class RecordingMeta(BaseModel):
     audio_path: str | None = None
     mic_audio_path: str | None = None
     speaker_audio_path: str | None = None
+    speaker_start_offset_ms: float = 0.0
     drift_offsets: list[tuple[float, float]] | None = None
+    # Ended without being stopped, so the end of the meeting may be missing.
+    interrupted: bool = False
     bleed_detected: bool = False
     live_transcription: bool = False
 

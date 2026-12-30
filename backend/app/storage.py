@@ -1,12 +1,13 @@
 import os
 import threading
 from pathlib import Path
+from typing import Any
 
 from app.config import RECORDINGS_DIR
 from app.models import RecordingMeta
 
-# Held while a recording's details are read, changed and saved, so a rename by
-# the user and one from a summary can't overwrite each other.
+# Held while a recording's details are read, changed and saved, so a rename
+# and another change made at the same time can't overwrite each other.
 _meta_lock = threading.Lock()
 
 
@@ -15,11 +16,22 @@ def _meta_path(recording_id: str) -> Path:
 
 
 def save_meta(meta: RecordingMeta) -> None:
-    # Swapped into place, since the recordings list can be read at any moment.
+    # Swapped into place, since the recordings list can be read at any moment,
+    # and one half-written file would break all of it.
     path = _meta_path(meta.id)
-    tmp = path.with_suffix(".tmp")
+    tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
     tmp.write_text(meta.model_dump_json(indent=2))
     tmp.replace(path)
+
+
+def update_meta(recording_id: str, **changes: Any) -> RecordingMeta | None:
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is None:
+            return None
+        meta = meta.model_copy(update=changes)
+        save_meta(meta)
+        return meta
 
 
 def rename(recording_id: str, name: str) -> RecordingMeta | None:
@@ -90,3 +102,5 @@ def delete_recording(recording_id: str) -> None:
     (RECORDINGS_DIR / f"{recording_id}.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.mic.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.speaker.wav").unlink(missing_ok=True)
+    (RECORDINGS_DIR / f"{recording_id}.mic.tmp.wav").unlink(missing_ok=True)
+    (RECORDINGS_DIR / f"{recording_id}.speaker.tmp.wav").unlink(missing_ok=True)
