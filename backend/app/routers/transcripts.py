@@ -4,12 +4,17 @@ from fastapi.responses import Response
 from app import storage, voice_memory
 from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
+    LineEditRequest,
     SpeakerRenameRequest,
     TranscribeRequest,
+    TranscriptionStatus,
     TranscriptJob,
     TranscriptResult,
 )
+from app.summarization import keeping_names
 from app.transcription import (
+    LineChanged,
+    edit_line,
     get_job,
     get_result,
     rename_speaker,
@@ -71,4 +76,35 @@ def rename_transcript_speaker(
     if result is None:
         raise HTTPException(status_code=404, detail="Transcript not found")
     voice_memory.rename(recording_id, body.old_label, body.new_name)
+    return result
+
+
+@router.patch("/lines/{index}", response_model=TranscriptResult)
+def edit_transcript_line(
+    recording_id: str, index: int, body: LineEditRequest
+) -> TranscriptResult:
+    # A transcription saves over the transcript when it finishes.
+    if get_job(recording_id).status in (
+        TranscriptionStatus.QUEUED,
+        TranscriptionStatus.RUNNING,
+    ):
+        raise HTTPException(
+            status_code=409, detail="Wait for the transcript to finish first."
+        )
+    try:
+        with keeping_names(recording_id):
+            result = edit_line(
+                recording_id, index, body.expected, body.text, body.speaker
+            )
+    except LineChanged as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="This line changed since you opened it. Reopen the meeting.",
+        ) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Transcript not found")
+    if body.speaker is not None and body.speaker != body.expected.speaker:
+        # The voices heard in this meeting changed, maybe to a newly typed name.
+        voice_memory.refresh(recording_id)
+        voice_memory.remember(recording_id, [body.speaker])
     return result

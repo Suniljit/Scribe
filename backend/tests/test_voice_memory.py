@@ -5,11 +5,13 @@ import soundfile as sf
 from app import storage, transcription, voice_memory
 from app.config import SAMPLE_RATE
 from app.models import (
+    LineEditRequest,
     RecordingMeta,
     RecordingStatus,
     TranscriptResult,
     TranscriptSegment,
 )
+from app.routers.transcripts import edit_transcript_line
 
 # Each pretend voice is a constant level, which the pretend model turns into a
 # voiceprint of its own.
@@ -140,3 +142,18 @@ def test_an_unreadable_file_is_not_overwritten(data_dir):
 
     assert voice_memory.VOICES_PATH.read_text() == "damaged"
     assert voice_memory.saved_voices() == []
+
+
+def test_moving_a_line_to_a_new_name_learns_that_voice(data_dir):
+    _meeting(data_dir, "one", ("Speaker 1", ANA, 8), ("Speaker 1", BEN, 8))
+    _name("one", "Speaker 1", "Ana")
+    result = transcription.get_result("one")
+    assert result is not None
+
+    edit_transcript_line(
+        "one", 1, LineEditRequest(expected=result.segments[1], speaker="Ben")
+    )
+    voice_memory.wait()
+    _meeting(data_dir, "two", ("Speaker 1", BEN, 8), ("Speaker 2", ANA, 8))
+
+    assert voice_memory.suggest("two") == {"Speaker 1": "Ben", "Speaker 2": "Ana"}

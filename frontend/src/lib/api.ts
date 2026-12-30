@@ -60,6 +60,8 @@ export interface TranscriptResult {
   recording_id: string;
   language: string | null;
   segments: TranscriptSegment[];
+  /** The user corrected words or moved lines. */
+  edited?: boolean;
 }
 
 /** The transcript so far of a recording in progress. */
@@ -346,6 +348,12 @@ export const api = {
   /** Returns the to-dos that changed. */
   updateTodos: (ids: string[], status: "open" | "done" | "deleted") =>
     request<Todo[]>("/api/todos", { method: "PATCH", body: JSON.stringify({ ids, status }) }),
+
+  editLine: (id: string, index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) =>
+    request<TranscriptResult>(`/api/recordings/${id}/transcript/lines/${index}`, {
+      method: "PATCH",
+      body: JSON.stringify({ expected, ...changes }),
+    }),
 
   renameSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<TranscriptResult>(`/api/recordings/${id}/transcript/speakers`, {
