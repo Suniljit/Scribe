@@ -13,6 +13,8 @@ _log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
+_SAME_MARK_SECONDS = 2.0
+
 # Held while a recording's details are read, changed and saved, so a rename
 # and another change made at the same time can't overwrite each other.
 _meta_lock = threading.Lock()
@@ -34,6 +36,30 @@ def update_meta(recording_id: str, **changes: Any) -> RecordingMeta | None:
             return None
         meta = meta.model_copy(update=changes)
         save_meta(meta)
+        return meta
+
+
+def add_mark(recording_id: str, at: float) -> tuple[float, list[float]] | None:
+    """The saved mark and all marks. A second press just after another one
+    returns the first, so a double press leaves one mark."""
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is None:
+            return None
+        for mark in meta.marks:
+            if abs(mark - at) < _SAME_MARK_SECONDS:
+                return mark, meta.marks
+        meta.marks = sorted([*meta.marks, at])
+        save_meta(meta)
+        return at, meta.marks
+
+
+def delete_mark(recording_id: str, at: float) -> RecordingMeta | None:
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is not None:
+            meta.marks = [mark for mark in meta.marks if mark != at]
+            save_meta(meta)
         return meta
 
 

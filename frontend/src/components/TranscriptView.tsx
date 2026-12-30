@@ -22,6 +22,7 @@ interface Props {
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
   onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
   currentLine: CurrentLine | null;
+  marks: number[];
   playingClip: Clip | null;
   onPlayClip: (clip: Clip) => void;
   onPauseClip: () => void;
@@ -35,6 +36,7 @@ export function TranscriptView({
   onRenameSpeaker,
   onEditLine,
   currentLine,
+  marks,
   playingClip,
   onPlayClip,
   onPauseClip,
@@ -53,6 +55,9 @@ export function TranscriptView({
     else if (previous && previous.bottom > 0 && previous.top < window.innerHeight)
       line.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [currentLine]);
+
+  // The line being said at each mark: the last to start before it.
+  const markedLines = new Set(marks.map((at) => result?.segments.findLastIndex((seg) => seg.start <= at)));
 
   const isBusy = job?.status === "queued" || job?.status === "running";
 
@@ -107,6 +112,7 @@ export function TranscriptView({
                 speakers={speakers}
                 isCurrent={playingClip ? isPlaying : currentLine?.index === i}
                 isPlaying={isPlaying}
+                isMarked={markedLines.has(i)}
                 onTogglePlay={
                   recording.audio_path
                     ? () => (isPlaying ? onPauseClip() : onPlayClip({ start: seg.start, end: seg.end }))

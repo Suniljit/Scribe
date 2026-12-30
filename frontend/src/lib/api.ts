@@ -29,6 +29,8 @@ export interface RecordingMeta {
   /** Ended without being stopped, so the end may be missing. */
   interrupted: boolean;
   live_transcription: boolean;
+  /** Moments the user flagged, in seconds from the start of the audio. */
+  marks: number[];
 }
 
 export interface RecordingListItem extends RecordingMeta {
@@ -226,6 +228,10 @@ export const api = {
   findUpdate: () => request<AppUpdate | null>("/api/app/update"),
 
   listDevices: () => request<AudioDevice[]>("/api/devices"),
+
+  addMark: (id: string) => request<{ at: number; marks: number[] }>(`/api/recordings/${id}/marks`, { method: "POST" }),
+  deleteMark: (id: string, at: number) =>
+    request<RecordingMeta>(`/api/recordings/${id}/marks?at=${at}`, { method: "DELETE" }),
 
   listRecordings: () => request<RecordingListItem[]>("/api/recordings"),
 

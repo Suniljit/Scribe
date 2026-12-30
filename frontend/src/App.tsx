@@ -298,8 +298,31 @@ function App() {
     }
   };
 
+  const handleMark = async () => {
+    const id = activeRecordingId;
+    if (!id) return;
+    try {
+      const { at, marks } = await api.addMark(id);
+      setRecordings((list) => list.map((r) => (r.id === id ? { ...r, marks } : r)));
+      window.scribeNative?.momentMarked(at);
+    } catch (e) {
+      setError(`Couldn't mark that moment. ${e}`);
+      window.scribeNative?.momentMarked(null);
+    }
+  };
+
+  const handleDeleteMark = async (id: string, at: number) => {
+    try {
+      await api.deleteMark(id, at);
+      await refreshRecordings();
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   // The call prompt (electron/src/call-prompt.js) sends these when the user picks
   // Record, and when that call ends. The menu bar (recording-tray.js) sends the second.
+  // The menu bar and the mark shortcut (mark-moment.js) send the third.
   useEffect(() => {
     const onStartRequest = () => {
       if (activeRecordingId === null) void handleStart();
@@ -307,16 +330,23 @@ function App() {
     const onStopRequest = () => void handleStop();
     window.addEventListener("scribe:start-recording", onStartRequest);
     window.addEventListener("scribe:stop-recording", onStopRequest);
+    const onMarkRequest = () => void handleMark();
+    window.addEventListener("scribe:mark-moment", onMarkRequest);
     return () => {
       window.removeEventListener("scribe:start-recording", onStartRequest);
       window.removeEventListener("scribe:stop-recording", onStopRequest);
+      window.removeEventListener("scribe:mark-moment", onMarkRequest);
     };
   });
 
   // After the listeners above: the first message tells the app this page is ready for those events.
   useEffect(() => {
-    window.scribeNative?.setRecordingState({ callPrompt: settings.callPrompt, recordingStartedAt });
-  }, [settings.callPrompt, recordingStartedAt]);
+    window.scribeNative?.setRecordingState({
+      callPrompt: settings.callPrompt,
+      markShortcut: settings.markShortcut,
+      recordingStartedAt,
+    });
+  }, [settings.callPrompt, settings.markShortcut, recordingStartedAt]);
 
   const handleDelete = async (id: string) => {
     const recording = recordings.find((r) => r.id === id);
@@ -543,7 +573,13 @@ function App() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
         {recordingStartedAt !== null && (
-          <RecordingBanner startedAt={recordingStartedAt} levels={levels} onStop={handleStop} />
+          <RecordingBanner
+            startedAt={recordingStartedAt}
+            levels={levels}
+            marks={recordings.find((r) => r.id === activeRecordingId)?.marks ?? []}
+            onMark={handleMark}
+            onStop={handleStop}
+          />
         )}
         <AppNotices />
         {skippedMeeting && (
@@ -638,6 +674,7 @@ function App() {
               onGenerate={handleGenerate}
               onRenameSpeaker={handleRenameSpeaker}
               onEditLine={handleEditLine}
+              onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
               onNameSpeakers={handleNameSpeakers}
               onRename={(name) => handleRename(selectedRecording.id, name)}
               projects={projects}

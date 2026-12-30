@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Pause, Pencil, Play } from "lucide-react";
+import { ChevronDown, Flag, Pause, Pencil, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ interface Props {
   speakers: string[];
   isCurrent: boolean;
   isPlaying: boolean;
+  isMarked: boolean;
   /** Missing when the recording has no audio. */
   onTogglePlay?: () => void;
   disabled: boolean;
@@ -26,7 +27,7 @@ interface Props {
   onEdit: (expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
 }
 
-export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, onTogglePlay, disabled, onEdit }: Props) {
+export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMarked, onTogglePlay, disabled, onEdit }: Props) {
   // `from` is the line when editing began, so a change meanwhile isn't overwritten.
   const [edit, setEdit] = useState<{ from: TranscriptSegment; draft: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -93,6 +94,12 @@ export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, onTogg
           </Button>
         ) : (
           <span>{formatTime(segment.start)}</span>
+        )}
+        {isMarked && (
+          <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
+            <Flag className="size-3" />
+            Marked
+          </span>
         )}
         {!edit && (
           <Button
