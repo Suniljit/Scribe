@@ -51,6 +51,9 @@ a 32K context.
   model is missing, another recording is running, or free memory is below the
   model's size plus 512 MB. The transcription models are released first.
   Clicking Generate skips these checks.
+- **Speaker names:** automatic summaries use whatever labels the transcript has.
+  Clicking Generate first asks for the names of speakers still called
+  "Speaker N", with a line of each to play. It can be skipped.
 - **Long meetings:** above a 32K context (roughly two hours), a local summary is
   made in parts and then merged.
 
