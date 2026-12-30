@@ -1,4 +1,4 @@
-import { Home, Inbox, Plus, Search, Settings } from "lucide-react";
+import { Home, Inbox, ListTodo, Plus, Search, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -7,11 +7,15 @@ import type { Project } from "@/lib/projects";
 interface Props {
   projects: Project[];
   unassignedCount: number;
-  screen: "home" | "project" | "meeting" | "settings";
+  openTodoCount: number;
+  screen: "home" | "todos" | "project" | "meeting" | "settings" | "search";
   activeProjectId: string | null | undefined;
   query: string;
   onQueryChange: (q: string) => void;
+  /** Goes back to the results of the current query. */
+  onSearch: () => void;
   onHome: () => void;
+  onTodos: () => void;
   onUnassigned: () => void;
   onProject: (id: string) => void;
   onSettings: () => void;
@@ -55,11 +59,14 @@ function NavItem({
 export function AppSidebar({
   projects,
   unassignedCount,
+  openTodoCount,
   screen,
   activeProjectId,
   query,
   onQueryChange,
+  onSearch,
   onHome,
+  onTodos,
   onUnassigned,
   onProject,
   onSettings,
@@ -72,9 +79,14 @@ export function AppSidebar({
       <div className="relative mb-1">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
+          type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onSearch();
+          }}
+          placeholder="Search all meetings"
+          aria-label="Search all meetings"
           className="w-full rounded-lg border border-hairline bg-card/60 py-1.5 pl-8 pr-2.5 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
@@ -90,6 +102,14 @@ export function AppSidebar({
 
       <NavItem active={screen === "home"} onClick={onHome} icon={<Home className="size-4" />}>
         Home
+      </NavItem>
+      <NavItem
+        active={screen === "todos"}
+        onClick={onTodos}
+        icon={<ListTodo className="size-4" />}
+        badge={openTodoCount}
+      >
+        To-dos
       </NavItem>
       <NavItem
         active={screen === "project" && activeProjectId === null}

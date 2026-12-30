@@ -14,10 +14,12 @@ DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).res
 RECORDINGS_DIR = DATA_DIR / "recordings"
 TRANSCRIPTS_DIR = DATA_DIR / "transcripts"
 SUMMARIES_DIR = DATA_DIR / "summaries"
+TODOS_DIR = DATA_DIR / "todos"
 
 RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
 TRANSCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
 SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
+TODOS_DIR.mkdir(parents=True, exist_ok=True)
 
 SAMPLE_RATE = 16000
 CHANNELS = 1

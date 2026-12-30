@@ -6,7 +6,9 @@ from app.routers import (
     devices,
     hugging_face,
     recordings,
+    search,
     summaries,
+    todos,
     transcripts,
 )
 
@@ -26,6 +28,8 @@ app.include_router(hugging_face.router)
 app.include_router(recordings.router)
 app.include_router(transcripts.router)
 app.include_router(summaries.router)
+app.include_router(search.router)
+app.include_router(todos.router)
 
 
 @app.get("/api/health")

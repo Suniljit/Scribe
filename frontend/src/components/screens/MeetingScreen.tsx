@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageCircle, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -12,12 +12,16 @@ import {
 import { Spinner } from "@/components/common";
 import { AudioPlayer, type AudioPlayerHandle, type Clip } from "@/components/AudioPlayer";
 import { LiveTranscriptView } from "@/components/LiveTranscriptView";
+import { NameSpeakersDialog } from "@/components/NameSpeakersDialog";
 import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
+import { unnamedSpeakers } from "@/lib/unnamedSpeakers";
 import { api } from "@/lib/api";
-import type { LiveTranscript, RecordingMeta, SummaryJob, TranscriptJob, TranscriptResult } from "@/lib/api";
+import { CHAT_ENABLED } from "@/lib/chat";
+import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult } from "@/lib/api";
 import type { Project } from "@/lib/projects";
+import { cn } from "@/lib/utils";
 
 interface Props {
   recording: RecordingMeta;
@@ -25,15 +29,22 @@ interface Props {
   transcript: TranscriptResult | null;
   liveTranscript: LiveTranscript | null;
   summaryJob: SummaryJob | undefined;
+  todos: Todo[];
+  /** The to-do the user came here from. */
+  highlightedTodoId: string | null;
   tab: "summary" | "transcript";
   onTabChange: (tab: "summary" | "transcript") => void;
   onTranscribe: () => void;
   onGenerate: (templateId: string) => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
+  /** Rejects if the names, by current label, couldn't be saved. */
+  onNameSpeakers: (names: Record<string, string>) => Promise<void>;
   onRename: (name: string) => void;
   projects: Project[];
   currentProjectId: string | null;
   onAssign: (projectId: string | null) => void;
+  /** The transcript line to show first, when opened from a search result. */
+  openAtLine: number | null;
   breadcrumb: string;
   onBreadcrumbClick: () => void;
   onOpenChat: () => void;
@@ -47,29 +58,58 @@ export function MeetingScreen({
   transcript,
   liveTranscript,
   summaryJob,
+  todos,
+  highlightedTodoId,
   tab,
   onTabChange,
   onTranscribe,
   onGenerate,
   onRenameSpeaker,
+  onNameSpeakers,
   onRename,
   projects,
   currentProjectId,
   onAssign,
+  openAtLine,
   breadcrumb,
   onBreadcrumbClick,
   onOpenChat,
   notesOpen,
   onToggleNotes,
 }: Props) {
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [draftName, setDraftName] = useState(recording.name);
+  // `from` is the name when editing began: a summary can rename the meeting meanwhile.
+  const [titleEdit, setTitleEdit] = useState<{ from: string; draft: string } | null>(null);
   const playerRef = useRef<AudioPlayerHandle>(null);
   const [playingClip, setPlayingClip] = useState<Clip | null>(null);
   const [currentLine, setCurrentLine] = useState<CurrentLine | null>(null);
 
+  // The template of a summary that waits for the speakers to be named.
+  const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
+  const unnamed = unnamedSpeakers(transcript?.segments ?? []);
+
+  const closeNaming = () => {
+    setPendingTemplate(null);
+    if (playingClip) playerRef.current?.pause();
+  };
+
+  const lineToOpenRef = useRef(openAtLine);
+  const [startAt, setStartAt] = useState(0);
+
+  useEffect(() => {
+    const index = lineToOpenRef.current;
+    // Just after switching meetings, this is still the previous one's transcript.
+    if (index === null || transcript?.recording_id !== recording.id) return;
+    lineToOpenRef.current = null;
+    const line = transcript.segments[index];
+    if (!line) return;
+    setCurrentLine({ index, jumped: true });
+    setStartAt(line.start);
+  }, [transcript, recording.id]);
+
   const handleTimeChange = (time: number, jumped: boolean) => {
     const index = transcript?.segments.findLastIndex((seg) => seg.start <= time) ?? -1;
+    // Two people can start talking at once. Stay on the line that was opened.
+    if (Math.abs(time - startAt) < 0.01 && !jumped) return;
     // The same object while the line is the same, so the transcript only
     // renders again when the line changes.
     setCurrentLine((line) => (line?.index === index && !jumped ? line : { index, jumped }));
@@ -87,22 +127,22 @@ export function MeetingScreen({
   const chatDisabled = !showTabs;
 
   return (
-    <div className="relative flex flex-col gap-3 pb-16">
+    <div className={cn("relative flex flex-col gap-3", CHAT_ENABLED && "pb-16")}>
       <button onClick={onBreadcrumbClick} className="w-fit text-xs text-muted-foreground hover:text-foreground">
         {breadcrumb} /
       </button>
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          {editingTitle ? (
+          {titleEdit ? (
             <input
               autoFocus
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
+              value={titleEdit.draft}
+              onChange={(e) => setTitleEdit({ ...titleEdit, draft: e.target.value })}
               onBlur={() => {
-                const trimmed = draftName.trim();
-                if (trimmed && trimmed !== recording.name) onRename(trimmed);
-                setEditingTitle(false);
+                const trimmed = titleEdit.draft.trim();
+                if (trimmed && trimmed !== titleEdit.from) onRename(trimmed);
+                setTitleEdit(null);
               }}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               className="w-full rounded border border-input bg-background px-1.5 py-0.5 text-lg font-bold outline-none"
@@ -110,10 +150,7 @@ export function MeetingScreen({
           ) : (
             <h1
               className="cursor-text truncate text-lg font-bold"
-              onClick={() => {
-                setDraftName(recording.name);
-                setEditingTitle(true);
-              }}
+              onClick={() => setTitleEdit({ from: recording.name, draft: recording.name })}
             >
               {recording.name}
             </h1>
@@ -153,6 +190,7 @@ export function MeetingScreen({
       {recording.status === "stopped" && recording.audio_path && (
         <AudioPlayer
           ref={playerRef}
+          startAt={startAt}
           src={api.audioUrl(recording.id)}
           onClipChange={setPlayingClip}
           onTimeChange={handleTimeChange}
@@ -201,8 +239,10 @@ export function MeetingScreen({
               recordingId={recording.id}
               title={recording.name}
               job={summaryJob}
+              todos={todos}
+              highlightedTodoId={highlightedTodoId}
               transcribing={jobState === "transcribing"}
-              onGenerate={onGenerate}
+              onGenerate={(templateId) => (unnamed.length > 0 ? setPendingTemplate(templateId) : onGenerate(templateId))}
             />
           </TabsContent>
 
@@ -224,14 +264,32 @@ export function MeetingScreen({
         </Tabs>
       )}
 
-      <button
-        title={chatDisabled ? "Needs a transcript first" : "Chat about this meeting"}
-        disabled={chatDisabled}
-        onClick={onOpenChat}
-        className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30 disabled:cursor-default disabled:bg-hairline disabled:text-muted-foreground disabled:shadow-none"
-      >
-        <MessageCircle className="size-5" />
-      </button>
+      {pendingTemplate !== null && (
+        <NameSpeakersDialog
+          speakers={unnamed}
+          hasAudio={!!recording.audio_path}
+          playingClip={playingClip}
+          onPlayClip={(clip) => playerRef.current?.playClip(clip)}
+          onPauseClip={() => playerRef.current?.pause()}
+          onSave={onNameSpeakers}
+          onSummarize={() => {
+            closeNaming();
+            onGenerate(pendingTemplate);
+          }}
+          onClose={closeNaming}
+        />
+      )}
+
+      {CHAT_ENABLED && (
+        <button
+          title={chatDisabled ? "Needs a transcript first" : "Chat about this meeting"}
+          disabled={chatDisabled}
+          onClick={onOpenChat}
+          className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30 disabled:cursor-default disabled:bg-hairline disabled:text-muted-foreground disabled:shadow-none"
+        >
+          <MessageCircle className="size-5" />
+        </button>
+      )}
     </div>
   );
 }

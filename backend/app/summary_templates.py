@@ -23,6 +23,15 @@ class SummaryTemplate(BaseModel):
     sections: list[TemplateSection]
 
 
+# Asked for with every template, after its sections, once the model has worked
+# out what the meeting was about.
+TITLE_KEY = "title"
+TITLE_GUIDANCE = (
+    "A name for this meeting that tells it apart from others in a list: its main "
+    "topic in 3 to 7 words, in sentence case. No date, no speaker labels such as "
+    '"Speaker 1", and not a generic name such as "Team meeting".'
+)
+
 _TODOS = TemplateSection(
     key="todos",
     title="To-dos",
@@ -238,4 +247,5 @@ def output_schema(template: SummaryTemplate) -> dict:
             "items": obj({"task": string, "owner": string, "due": string}),
         },
     }
-    return obj({section.key: kinds[section.kind] for section in template.sections})
+    sections = {section.key: kinds[section.kind] for section in template.sections}
+    return obj({**sections, TITLE_KEY: string})

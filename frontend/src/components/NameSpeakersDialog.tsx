@@ -1,0 +1,123 @@
+import { useState, type FormEvent } from "react";
+import { Pause, Play } from "lucide-react";
+import type { Clip } from "@/components/AudioPlayer";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import type { UnnamedSpeaker } from "@/lib/unnamedSpeakers";
+import { formatTime } from "@/lib/utils";
+
+interface Props {
+  speakers: UnnamedSpeaker[];
+  hasAudio: boolean;
+  playingClip: Clip | null;
+  onPlayClip: (clip: Clip) => void;
+  onPauseClip: () => void;
+  /** Saves the names, by current label. Rejects if they couldn't be saved. */
+  onSave: (names: Record<string, string>) => Promise<void>;
+  onSummarize: () => void;
+  onClose: () => void;
+}
+
+/** Asks who the speakers are before a summary is written. Mounted while open. */
+export function NameSpeakersDialog({
+  speakers,
+  hasAudio,
+  playingClip,
+  onPlayClip,
+  onPauseClip,
+  onSave,
+  onSummarize,
+  onClose,
+}: Props) {
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const entered = Object.fromEntries(
+    speakers.map(({ label }) => [label, (names[label] ?? "").trim()]).filter(([label, name]) => name && name !== label),
+  );
+  const hasNames = Object.keys(entered).length > 0;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!hasNames || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(entered);
+      onSummarize();
+    } catch {
+      setError("Couldn't save the names. Try again.");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <form onSubmit={submit} className="grid gap-4">
+          <DialogHeader>
+            <DialogTitle>Who was speaking?</DialogTitle>
+            <DialogDescription>
+              The summary will use the names you add. Leave a name blank to keep its label.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="-mx-4 flex max-h-[55vh] flex-col divide-y divide-hairline overflow-y-auto px-4">
+            {speakers.map(({ label, sample }) => {
+              const isPlaying = playingClip?.start === sample.start && playingClip.end === sample.end;
+              return (
+                <li key={label} className="flex flex-col gap-2 py-3 first:pt-1 last:pb-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="shrink-0 font-semibold">{label}</span>
+                    <Input
+                      aria-label={`Name for ${label}`}
+                      placeholder="Name"
+                      value={names[label] ?? ""}
+                      disabled={saving}
+                      onChange={(e) => setNames((prev) => ({ ...prev, [label]: e.target.value }))}
+                      className="w-56"
+                    />
+                  </div>
+                  <div className="flex items-start gap-2">
+                    {hasAudio && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        className="tabular-nums"
+                        aria-label={`${isPlaying ? "Pause" : "Play"} ${label} at ${formatTime(sample.start)}`}
+                        onClick={() => (isPlaying ? onPauseClip() : onPlayClip({ start: sample.start, end: sample.end }))}
+                      >
+                        {isPlaying ? <Pause /> : <Play />}
+                        {formatTime(sample.start)}
+                      </Button>
+                    )}
+                    <p className="line-clamp-3 min-w-0 flex-1 leading-6 text-muted-foreground">{sample.text}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={saving} onClick={onSummarize}>
+              Skip and summarize
+            </Button>
+            <Button
+              type="submit"
+              disabled={!hasNames || saving}
+              className="bg-brand text-brand-foreground hover:bg-brand/90"
+            >
+              Save names and summarize
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
