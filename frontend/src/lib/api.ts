@@ -209,6 +209,13 @@ export interface SavedVoice {
   last_heard_at: string;
 }
 
+export interface Recap {
+  points: string[];
+  /** The stretch of the recording it covers, in seconds. */
+  start: number;
+  end: number;
+}
+
 /** "clean" is the shortened text that summaries are made from. */
 export type TranscriptFormat = "txt" | "clean" | "docx" | "srt" | "vtt";
 export type SummaryFormat = "docx" | "md" | "txt";
@@ -329,6 +336,9 @@ export const api = {
   startTranscription: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript`, { method: "POST" }),
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
+
+  getRecap: (id: string, minutes: number) =>
+    request<Recap>(`/api/recordings/${id}/recap?minutes=${minutes}`, { method: "POST" }),
 
   renameLiveSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<LiveTranscript>(`/api/recordings/${id}/live-transcript/speakers`, {

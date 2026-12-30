@@ -3,16 +3,18 @@ import uuid
 from datetime import UTC, datetime
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 from app import audio_files, storage
 from app.data_format import delete_from_backups
+from app.errors import LLMError
 from app.live import LiveTranscriber
 from app.models import (
     LiveTranscript,
     ManualNote,
     Mark,
+    Recap,
     RecordingListItem,
     RecordingMeta,
     RecordingStatus,
@@ -22,6 +24,7 @@ from app.models import (
     TrackOffsetRequest,
     default_name,
 )
+from app.recap import recap
 from app.recorder import Recorder
 from app.recovery import finish_recording, recovering_ids
 from app.summarization import delete_summary, get_overview
@@ -258,6 +261,15 @@ def get_live_transcript(recording_id: str) -> LiveTranscript:
             recorder.speaker_start_offset_ms,
         )
     )
+
+
+@router.post("/{recording_id}/recap", response_model=Recap)
+def recap_recording(recording_id: str, minutes: int = Query(5, ge=1, le=30)) -> Recap:
+    """Sums up what was just said in a recording in progress."""
+    try:
+        return recap(get_live_transcript(recording_id).segments, minutes)
+    except LLMError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/{recording_id}", response_model=RecordingMeta)

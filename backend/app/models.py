@@ -149,6 +149,15 @@ class LiveTranscript(BaseModel):
     segments: list[TranscriptSegment]
 
 
+class Recap(BaseModel):
+    """What was just said in a meeting that is still being recorded."""
+
+    points: list[str]
+    # The stretch of the recording it covers, in seconds.
+    start: float
+    end: float
+
+
 class TranscriptResult(BaseModel):
     recording_id: str
     language: str | None = None

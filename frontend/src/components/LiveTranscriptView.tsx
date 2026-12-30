@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { CatchUp } from "@/components/CatchUp";
 import { SpeakerNames } from "@/components/SpeakerNames";
 import { Spinner } from "@/components/common";
 import { speakerColor } from "@/lib/speakers";
@@ -6,12 +7,13 @@ import { formatTime } from "@/lib/utils";
 import type { LiveTranscript } from "@/lib/api";
 
 interface Props {
+  recordingId: string;
   live: LiveTranscript | null;
   paused: boolean;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
 }
 
-export function LiveTranscriptView({ live, paused, onRenameSpeaker }: Props) {
+export function LiveTranscriptView({ recordingId, live, paused, onRenameSpeaker }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const followRef = useRef(true);
   const count = live?.segments.length ?? 0;
@@ -42,6 +44,7 @@ export function LiveTranscriptView({ live, paused, onRenameSpeaker }: Props) {
           it. ({live.error})
         </p>
       )}
+      {count > 0 && <CatchUp key={recordingId} recordingId={recordingId} />}
       {live && <SpeakerNames segments={live.segments} onRename={onRenameSpeaker} />}
       {count > 0 ? (
         <div
