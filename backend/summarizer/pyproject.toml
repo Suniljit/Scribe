@@ -1,0 +1,14 @@
+# Runs the local summary model. It has its own environment because mlx-lm and
+# whisperx need versions of huggingface-hub that can't be installed together.
+[project]
+name = "scribe-summarizer"
+version = "0.1.0"
+requires-python = "==3.11.*"
+dependencies = [
+    "mlx-lm==0.32.2",
+    "llguidance==1.11.0",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'darwin' and platform_machine == 'arm64'"]
