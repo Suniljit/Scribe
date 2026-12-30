@@ -5,9 +5,9 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.config import DATA_DIR, LOCAL_SUMMARY_MODEL
-from app.hugging_face import KeySource
 from app.storage import write_private
 
+KeySource = Literal["saved", "environment"]
 Provider = Literal["local", "openai", "anthropic", "openrouter"]
 
 DEFAULT_MODELS: dict[Provider, str] = {

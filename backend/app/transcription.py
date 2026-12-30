@@ -20,12 +20,12 @@ from app.config import (
     PARAKEET,
     PARAKEET_REPO,
     SAMPLE_RATE,
+    SPEAKER_MODEL_DIR,
     TRANSCRIPTION_MODEL,
     TRANSCRIPTS_DIR,
     WHISPER_COMPUTE_TYPE,
     WHISPER_DEVICE,
 )
-from app.hugging_face import SPEAKER_MODEL, get_token
 from app.live import LiveTranscriber
 from app.models import (
     RecordingMeta,
@@ -639,16 +639,8 @@ def _assign_speakers(audio: np.ndarray, result: dict) -> dict:
     import whisperx
     import whisperx.diarize
 
-    token = get_token()
-    if token is None:
-        raise RuntimeError(
-            "Scribe needs a Hugging Face token to tell speakers apart. Add one in "
-            "Settings, under Speaker labels."
-        )
     diarize_model = whisperx.diarize.DiarizationPipeline(
-        model_name=SPEAKER_MODEL,
-        token=token,
-        device=AUX_DEVICE,
+        model_name=str(SPEAKER_MODEL_DIR), device=AUX_DEVICE
     )
     diarize_segments = diarize_model(audio)
     result = whisperx.assign_word_speakers(diarize_segments, result)

@@ -38,6 +38,7 @@
         "to": "backend",
         "filter": [
           "app/**/*.py",
+          "speaker-model/**/*",
           "pyproject.toml",
           "uv.lock",
           ".python-version"

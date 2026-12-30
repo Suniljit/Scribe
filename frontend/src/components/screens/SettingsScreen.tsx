@@ -2,7 +2,6 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AboutCard } from "@/components/AboutCard";
 import { DeviceSelector } from "@/components/DeviceSelector";
-import { SpeakerSettingsCard } from "@/components/SpeakerSettingsCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { CHAT_ENABLED } from "@/lib/chat";
 import { TRANSCRIPTION_OPTIONS, type ModelLocation, type Settings, type TranscriptionQuality } from "@/lib/settings";
@@ -82,8 +81,6 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
           />
         </label>
       </div>
-
-      <SpeakerSettingsCard />
 
       <SummarySettingsCard />
 

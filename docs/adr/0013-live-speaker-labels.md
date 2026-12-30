@@ -10,8 +10,7 @@ would cost more the longer the call gets.
 
 ## Decision
 - Each transcribed segment gets a voiceprint from
-  `pyannote/wespeaker-voxceleb-resnet34-LM`, on the CPU. The speaker pipeline
-  already uses this model. It is about 26 MB and needs no Hugging Face token.
+  `pyannote/wespeaker-voxceleb-resnet34-LM`, on the CPU. It is about 26 MB and needs no Hugging Face token.
 - `backend/app/voices.py` compares each voiceprint with the voices heard so far
   (cosine similarity) and either adds to the closest one or starts a new one.
 - A new voice is labelled after 5 seconds of speech, so one odd-sounding
@@ -23,8 +22,8 @@ would cost more the longer the call gets.
 - The full speaker pipeline still runs on stop and decides who said each line.
   Its speakers then take over the live names and numbers they share the most time
   with (`keep_live_labels`). A typed name is never dropped: if the pass merges
-  that person with someone else, their lines keep the name. If the pipeline can't
-  run, for example without a token, the live labels are kept.
+  that person with someone else, their lines keep the name. If the pipeline
+  fails, the live labels are kept.
 - If labelling fails, the live text carries on without speakers.
 
 To swap the model, replace `load_embedder` and retune `_SAME_VOICE_SIMILARITY`.
