@@ -55,8 +55,9 @@ def _prompt(text: str, latest: str, most: int) -> str:
         f"How it ends:\n<latest>\n{latest}\n</latest>\n\n"
         "Return JSON with these fields:\n"
         '- "now": one or two sentences on what is being talked about in <latest>.\n'
-        f'- "points": {count} points covering all of <transcript>, from its beginning '
-        'to its end, in order, including figures and dates. Don\'t repeat "now".'
+        f'- "points": at most {most} points covering all of <transcript>, from its '
+        "beginning to its end, in order. Put related things in one point, and keep "
+        'figures and dates. Don\'t repeat "now".'
     )
 
 
