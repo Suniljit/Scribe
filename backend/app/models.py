@@ -91,6 +91,8 @@ class RecordingMeta(BaseModel):
     live_transcription: bool = False
     # Moments the user flagged, in seconds from the start of the audio.
     marks: list[float] = []
+    # When the audio was deleted to save space. The rest of the meeting is kept.
+    audio_deleted_at: str | None = None
 
     @model_validator(mode="after")
     def _tell_default_names_apart(self) -> "RecordingMeta":

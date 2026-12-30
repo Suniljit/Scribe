@@ -372,6 +372,21 @@ function App() {
     }
   };
 
+  const handleDeleteAudio = async (id: string) => {
+    const recording = recordings.find((r) => r.id === id);
+    const what = transcript
+      ? "The transcript, summary and notes are kept, but you can't play or transcribe this meeting again."
+      : "It hasn't been transcribed, so nothing that was said will be left.";
+    if (!window.confirm(`Delete the audio of "${recording?.name ?? id}"? ${what} This cannot be undone.`)) return;
+    setError(null);
+    try {
+      await api.deleteAudio(id);
+      await refreshRecordings();
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   const handleRename = async (id: string, name: string) => {
     try {
       await api.renameRecording(id, name);
@@ -683,6 +698,7 @@ function App() {
               onRenameSpeaker={handleRenameSpeaker}
               onEditLine={handleEditLine}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
+              onDeleteAudio={() => void handleDeleteAudio(selectedRecording.id)}
               onNameSpeakers={handleNameSpeakers}
               onRename={(name) => handleRename(selectedRecording.id, name)}
               projects={projects}

@@ -36,7 +36,8 @@ class RecorderError(RuntimeError):
 
 class Recorder:
     """Captures mic and (optionally) a speaker loopback device as separate
-    streams, then mixes them down to a single mono WAV on stop.
+    streams, then mixes them down to a single mono FLAC on stop. The finished
+    files are FLAC, which loses nothing and is much smaller than WAV (ADR 0020).
 
     Streams are written incrementally to temp files so memory use stays flat
     regardless of recording length. Two capture sources are supported: the
@@ -61,9 +62,9 @@ class Recorder:
 
         self._mic_path = RECORDINGS_DIR / f"{recording_id}.mic.tmp.wav"
         self._speaker_path = RECORDINGS_DIR / f"{recording_id}.speaker.tmp.wav"
-        self._final_path = RECORDINGS_DIR / f"{recording_id}.wav"
-        self._mic_track_path = RECORDINGS_DIR / f"{recording_id}.mic.wav"
-        self._speaker_track_path = RECORDINGS_DIR / f"{recording_id}.speaker.wav"
+        self._final_path = RECORDINGS_DIR / f"{recording_id}.flac"
+        self._mic_track_path = RECORDINGS_DIR / f"{recording_id}.mic.flac"
+        self._speaker_track_path = RECORDINGS_DIR / f"{recording_id}.speaker.flac"
 
         self._mic_stream: sd.InputStream | None = None
         self._speaker_stream: sd.InputStream | None = None
@@ -208,20 +209,13 @@ class Recorder:
 
         mixed = self._mixdown(mic_track, speaker_track)
         self.audio_seconds = len(mixed) / SAMPLE_RATE
-        sf.write(str(self._final_path), mixed, SAMPLE_RATE, subtype="PCM_16")
+        _save(self._final_path, mixed)
 
         if mic_track is not None:
-            sf.write(
-                str(self._mic_track_path), mic_track, SAMPLE_RATE, subtype="PCM_16"
-            )
+            _save(self._mic_track_path, mic_track)
             self.mic_audio_path = self._mic_track_path
         if speaker_track is not None:
-            sf.write(
-                str(self._speaker_track_path),
-                speaker_track,
-                SAMPLE_RATE,
-                subtype="PCM_16",
-            )
+            _save(self._speaker_track_path, speaker_track)
             self.speaker_audio_path = self._speaker_track_path
 
         return self._final_path, duration
@@ -250,6 +244,13 @@ class Recorder:
         padded = [np.pad(t, (0, max_len - len(t))) for t in tracks]
         mixed = np.sum(padded, axis=0) / len(padded)
         return np.clip(mixed, -1.0, 1.0)
+
+
+def _save(path: Path, audio: np.ndarray) -> None:
+    # A FLAC with no samples can't be read back, so an empty track gets one.
+    if len(audio) == 0:
+        audio = np.zeros(1, dtype=np.float32)
+    sf.write(str(path), audio, SAMPLE_RATE, subtype="PCM_16")
 
 
 def has_unfinished_audio(recording_id: str) -> bool:
