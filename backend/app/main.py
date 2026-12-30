@@ -14,7 +14,8 @@ app = FastAPI(title="Transcribe")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5174", "http://127.0.0.1:5174"],
+    # The dev server, then the page as the Electron app serves it.
+    allow_origins=["http://localhost:5174", "http://127.0.0.1:5174", "scribe://app"],
     allow_methods=["*"],
     allow_headers=["*"],
 )

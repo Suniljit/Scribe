@@ -20,30 +20,38 @@
   },
   "build": {
     "appId": "com.sunil.transcribe",
-    "productName": "Transcribe",
+    "productName": "Scribe",
+    "extraMetadata": {
+      "productName": "Scribe"
+    },
     "files": [
-      "src/**/*",
-      "../frontend/dist/**/*"
+      "src/**/*"
     ],
     "extraResources": [
+      {
+        "from": "../frontend/dist",
+        "to": "frontend/dist"
+      },
       {
         "from": "../backend",
         "to": "backend",
         "filter": [
-          "**/*",
-          "!.venv",
-          "!data/recordings/*",
-          "!data/transcripts/*"
+          "app/**/*.py",
+          "pyproject.toml",
+          "uv.lock",
+          ".python-version"
         ]
       }
     ],
     "mac": {
       "category": "public.app-category.productivity",
       "target": "dmg",
+      "identity": null,
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Scribe records your microphone to transcribe your side of a meeting.",
         "NSAudioCaptureUsageDescription": "Scribe records system audio to transcribe other participants and to remove their voices from your microphone."
       }
-    }
+    },
+    "afterPack": "scripts/sign.js"
   }
 }
