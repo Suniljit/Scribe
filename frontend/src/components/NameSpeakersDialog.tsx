@@ -10,6 +10,8 @@ import { formatTime } from "@/lib/utils";
 interface Props {
   speakers: UnnamedSpeaker[];
   hasAudio: boolean;
+  /** Saved names that sound like a speaker, by that speaker's label. */
+  suggestions: Record<string, string>;
   playingClip: Clip | null;
   onPlayClip: (clip: Clip) => void;
   onPauseClip: () => void;
@@ -23,6 +25,7 @@ interface Props {
 export function NameSpeakersDialog({
   speakers,
   hasAudio,
+  suggestions,
   playingClip,
   onPlayClip,
   onPauseClip,
@@ -79,6 +82,21 @@ export function NameSpeakersDialog({
                       className="w-56"
                     />
                   </div>
+                  {suggestions[label] && names[label] !== suggestions[label] && (
+                    <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
+                      Sounds like {suggestions[label]}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={saving}
+                        aria-label={`Name ${label} ${suggestions[label]}`}
+                        onClick={() => setNames((prev) => ({ ...prev, [label]: suggestions[label] }))}
+                      >
+                        Use name
+                      </Button>
+                    </div>
+                  )}
                   <div className="flex items-start gap-2">
                     {hasAudio && (
                       <Button

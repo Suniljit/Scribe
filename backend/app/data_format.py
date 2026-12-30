@@ -105,14 +105,20 @@ def _write_marker(marker: Path, state: _Marker) -> None:
 
 def _details(data_dir: Path) -> list[Path]:
     """Everything about the meetings except the audio, which is large and never
-    converted. The files that hold keys are left out, so no copies are made."""
+    converted. The files that hold keys or voiceprints are left out, so no copies
+    are made and deleting them leaves none behind."""
     return [
         path
         for path in data_dir.rglob("*")
         if path.suffix in (".json", ".md")
         and path.is_file()
         and path.relative_to(data_dir).parts[0] != _BACKUPS
-        and path not in (data_dir / "format.json", data_dir / "summary-settings.json")
+        and path
+        not in (
+            data_dir / "format.json",
+            data_dir / "summary-settings.json",
+            data_dir / "voices.json",
+        )
     ]
 
 

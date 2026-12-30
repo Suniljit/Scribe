@@ -188,6 +188,13 @@ def _release_parakeet() -> None:
     mx.clear_cache()
 
 
+def _remember_voices(recording_id: str, names: set[str]) -> None:
+    # Imported here because voice_memory imports this module.
+    from app import voice_memory
+
+    voice_memory.remember(recording_id, names)
+
+
 def _summarize(recording_id: str) -> None:
     # Imported here because summarization imports this module.
     from app.summarization import summarize_automatically
@@ -439,6 +446,7 @@ def _finish_live(
             TRANSCRIPTION_MODEL,
             keep_labels,
         )
+        _remember_voices(meta.id, live.speaker_names)
         return
 
     if not any(segments.values()):
@@ -481,6 +489,7 @@ def _finish_live(
                 error=speaker_error,
             )
         )
+        _remember_voices(meta.id, live.speaker_names)
         _summarize(meta.id)
     except Exception as exc:  # noqa: BLE001
         _set_job(

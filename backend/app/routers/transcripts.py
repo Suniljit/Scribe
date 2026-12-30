@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
-from app import storage
+from app import storage, voice_memory
 from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
     LineEditRequest,
@@ -75,6 +75,7 @@ def rename_transcript_speaker(
     result = rename_speaker(recording_id, body.old_label, body.new_name)
     if result is None:
         raise HTTPException(status_code=404, detail="Transcript not found")
+    voice_memory.rename(recording_id, body.old_label, body.new_name)
     return result
 
 
@@ -102,4 +103,8 @@ def edit_transcript_line(
         ) from exc
     if result is None:
         raise HTTPException(status_code=404, detail="Transcript not found")
+    if body.speaker is not None and body.speaker != body.expected.speaker:
+        # The voices heard in this meeting changed, maybe to a newly typed name.
+        voice_memory.refresh(recording_id)
+        voice_memory.remember(recording_id, [body.speaker])
     return result
