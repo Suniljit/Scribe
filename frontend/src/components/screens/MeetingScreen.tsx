@@ -150,6 +150,14 @@ export function MeetingScreen({
         </DropdownMenu>
       </div>
 
+      {recording.status === "stopped" && recording.interrupted && (
+        <p className="text-sm text-muted-foreground">
+          {recording.audio_path
+            ? "This recording was cut off, so the end of the meeting may be missing."
+            : "This recording was cut off, and its audio couldn't be restored."}
+        </p>
+      )}
+
       {recording.status === "stopped" && recording.audio_path && (
         <AudioPlayer
           ref={playerRef}
@@ -165,6 +173,13 @@ export function MeetingScreen({
             <LiveTranscriptView live={liveTranscript} />
           ) : recording.status === "recording" ? (
             <p className="text-sm text-muted-foreground">Stop the recording before transcribing.</p>
+          ) : recording.status === "recovering" ? (
+            <div className="flex items-center gap-2.5">
+              <Spinner />
+              <span className="text-sm font-semibold">Restoring the recording…</span>
+            </div>
+          ) : !recording.audio_path ? (
+            <p className="text-sm text-muted-foreground">There is no audio to transcribe.</p>
           ) : state === "none" ? (
             <>
               <p className="mb-1 text-sm font-semibold">No transcript yet</p>

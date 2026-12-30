@@ -35,10 +35,12 @@ function App() {
 
   const [recordings, setRecordings] = useState<RecordingMeta[]>([]);
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
+  const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const stoppingRef = useRef(false);
-  const elapsedTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Recordings this page can no longer send audio to. The backend finishes them.
+  const lostRecordingsRef = useRef(new Set<string>());
 
   const [job, setJob] = useState<TranscriptJob | null>(null);
   const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
@@ -67,8 +69,40 @@ function App() {
   const refreshRecordings = useCallback(async () => {
     const list = await api.listRecordings();
     setRecordings(list);
+    // Without a capture of its own, the page follows the backend: a recording may
+    // have been running since before a reload, or have been finished without it.
+    if (!browserCaptureRef.current) {
+      const running = list.find((r) => r.status === "recording" && !lostRecordingsRef.current.has(r.id));
+      setActiveRecordingId(running?.id ?? null);
+      setRecordingStartedAt((startedAt) => (running ? (startedAt ?? Date.parse(running.created_at)) : null));
+    }
     return list;
   }, []);
+
+  const unsettled = activeRecordingId !== null || recordings.some((r) => r.status !== "stopped");
+  useEffect(() => {
+    if (!unsettled) return;
+    const interval = setInterval(() => void refreshRecordings().catch(() => {}), 3000);
+    return () => clearInterval(interval);
+  }, [unsettled, refreshRecordings]);
+
+  useEffect(() => {
+    if (recordingStartedAt === null) return;
+    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - recordingStartedAt) / 1000)));
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [recordingStartedAt]);
+
+  // Reloading would end the capture. A browser asks first; the app just doesn't reload.
+  useEffect(() => {
+    if (activeRecordingId === null) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (browserCaptureRef.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [activeRecordingId]);
 
   useEffect(() => {
     if (captureMode === "coreaudio-manual") {
@@ -106,6 +140,16 @@ function App() {
       .then(setTranscript)
       .catch(() => {});
   }, [selectedMeetingId]);
+
+  // A restored recording may start transcribing by itself while its meeting is open.
+  const wasInterrupted = selectedRecording?.interrupted ?? false;
+  useEffect(() => {
+    if (!selectedMeetingId || !wasInterrupted) return;
+    api
+      .getTranscriptStatus(selectedMeetingId)
+      .then(setJob)
+      .catch(() => {});
+  }, [selectedMeetingId, wasInterrupted]);
 
   useEffect(() => {
     if (!job || (job.status !== "running" && job.status !== "queued")) return;
@@ -155,9 +199,8 @@ function App() {
         setActiveRecordingId(meta.id);
         setSelectedMeetingId(meta.id);
         setScreen("meeting");
-        setElapsed(0);
+        setRecordingStartedAt(Date.now());
         await refreshRecordings();
-        elapsedTimer.current = setInterval(() => setElapsed((e) => e + 1), 1000);
       } catch (e) {
         setError(String(e));
       }
@@ -167,7 +210,11 @@ function App() {
     try {
       const meta = await api.startBrowserRecording(settings.liveTranscription);
       try {
-        const capture = await startBrowserCapture(meta.id);
+        const capture = await startBrowserCapture(meta.id, () => handleCaptureLost(meta.id));
+        if (lostRecordingsRef.current.has(meta.id)) {
+          await capture.stop();
+          return;
+        }
         browserCaptureRef.current = capture;
         if (!capture.hasSpeaker) {
           setSpeakerCaptureNote(
@@ -186,12 +233,21 @@ function App() {
       setActiveRecordingId(meta.id);
       setSelectedMeetingId(meta.id);
       setScreen("meeting");
-      setElapsed(0);
+      setRecordingStartedAt(Date.now());
       await refreshRecordings();
-      elapsedTimer.current = setInterval(() => setElapsed((e) => e + 1), 1000);
     } catch (e) {
       setError(String(e));
     }
+  };
+
+  const handleCaptureLost = (id: string) => {
+    lostRecordingsRef.current.add(id);
+    void browserCaptureRef.current?.stop();
+    browserCaptureRef.current = null;
+    setActiveRecordingId(null);
+    setRecordingStartedAt(null);
+    setError("Recording stopped because Scribe's background process went away. The audio so far is safe and will be restored shortly.");
+    refreshRecordings().catch(() => {});
   };
 
   const handleStop = async () => {
@@ -220,8 +276,8 @@ function App() {
       setError(String(e));
     } finally {
       stoppingRef.current = false;
-      if (elapsedTimer.current) clearInterval(elapsedTimer.current);
       setActiveRecordingId(null);
+      setRecordingStartedAt(null);
       await refreshRecordings();
     }
   };

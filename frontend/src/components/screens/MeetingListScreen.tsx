@@ -125,7 +125,7 @@ export function MeetingListScreen({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       variant="destructive"
-                      disabled={m.status === "recording"}
+                      disabled={m.status !== "stopped"}
                       onClick={() => onDelete(m.id)}
                     >
                       <Trash2 className="size-3.5" /> Delete
