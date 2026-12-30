@@ -9,6 +9,8 @@ backend/.env
 # Recorded audio and transcripts (local user data, never commit)
 backend/data/recordings/*
 backend/data/transcripts/*
+backend/data/summaries/
+backend/data/summary-settings.*
 !backend/data/recordings/.gitkeep
 !backend/data/transcripts/.gitkeep
 

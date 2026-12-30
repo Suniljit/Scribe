@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { RecordingMeta, TranscriptJob } from "@/lib/api";
+import type { RecordingMeta, SummaryJob, TranscriptJob } from "@/lib/api";
 
 export type MeetingState = "recording" | "none" | "transcribing" | "failed" | "transcript-only" | "summarizing" | "ready";
 
@@ -42,15 +42,14 @@ export function useMeetingStatuses(recordings: RecordingMeta[]) {
 export function deriveMeetingState(
   recording: RecordingMeta,
   job: TranscriptJob | undefined,
-  hasNotes: boolean,
-  isSummarizing: boolean,
+  summary: SummaryJob | undefined,
 ): MeetingState {
   if (recording.status === "recording") return "recording";
-  if (isSummarizing) return "summarizing";
+  if (summary?.status === "running") return "summarizing";
   if (!job || job.status === "not_started") return "none";
   if (job.status === "queued" || job.status === "running") return "transcribing";
   if (job.status === "failed") return "failed";
-  return hasNotes ? "ready" : "transcript-only";
+  return summary?.has_summary ? "ready" : "transcript-only";
 }
 
 export function meetingStatusLabel(state: MeetingState, job: TranscriptJob | undefined): string {
@@ -66,8 +65,8 @@ export function meetingStatusLabel(state: MeetingState, job: TranscriptJob | und
     case "transcript-only":
       return "Transcribed";
     case "summarizing":
-      return "Generating notes…";
+      return "Summarizing…";
     case "ready":
-      return "Notes ready";
+      return "Summary ready";
   }
 }

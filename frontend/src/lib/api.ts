@@ -58,6 +58,64 @@ export interface LiveTranscript {
   segments: TranscriptSegment[];
 }
 
+export interface SummaryJob {
+  status: "running" | "done" | "failed" | "skipped";
+  /** Why it failed, or why it wasn't run automatically. */
+  error: string | null;
+  started_at: string;
+  has_summary: boolean;
+}
+
+export interface SummarySection {
+  title: string;
+  kind: "text" | "list" | "todos";
+  always_show: boolean;
+  text: string;
+  items: string[];
+  todos: { task: string; owner: string | null; due: string | null }[];
+}
+
+export type SummaryProvider = "local" | "openai" | "anthropic" | "openrouter";
+
+export interface SummaryResult {
+  template_id: string;
+  template_name: string;
+  provider: SummaryProvider;
+  model: string;
+  created_at: string;
+  sections: SummarySection[];
+  outdated: boolean;
+}
+
+export interface SummaryTemplate {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface SummarySettings {
+  provider: SummaryProvider;
+  auto: boolean;
+  template_id: string;
+  providers: Record<SummaryProvider, { model: string; default_model: string; has_key: boolean }>;
+}
+
+export interface SummarySettingsPatch {
+  provider?: SummaryProvider;
+  auto?: boolean;
+  template_id?: string;
+  /** The provider `model` and `api_key` belong to. */
+  target?: SummaryProvider;
+  model?: string;
+  api_key?: string;
+}
+
+export interface LocalModelStatus {
+  installed: boolean;
+  model_ready: boolean;
+  download: { active: boolean; percent: number; error: string | null } | null;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
@@ -135,6 +193,27 @@ export const api = {
   getLiveTranscript: (id: string) => request<LiveTranscript>(`/api/recordings/${id}/live-transcript`),
 
   getTranscript: (id: string) => request<TranscriptResult>(`/api/recordings/${id}/transcript`),
+
+  listSummaryTemplates: () => request<SummaryTemplate[]>("/api/summary/templates"),
+
+  getSummarySettings: () => request<SummarySettings>("/api/summary/settings"),
+
+  updateSummarySettings: (patch: SummarySettingsPatch) =>
+    request<SummarySettings>("/api/summary/settings", { method: "PATCH", body: JSON.stringify(patch) }),
+
+  getLocalModelStatus: () => request<LocalModelStatus>("/api/summary/local"),
+
+  downloadLocalModel: () => request<LocalModelStatus>("/api/summary/local/download", { method: "POST" }),
+
+  listSummaryJobs: () => request<Record<string, SummaryJob>>("/api/summary/jobs"),
+
+  startSummary: (id: string, templateId: string) =>
+    request<SummaryJob>(`/api/recordings/${id}/summary`, {
+      method: "POST",
+      body: JSON.stringify({ template_id: templateId }),
+    }),
+
+  getSummary: (id: string) => request<SummaryResult>(`/api/recordings/${id}/summary`),
 
   renameSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<TranscriptResult>(`/api/recordings/${id}/transcript/speakers`, {

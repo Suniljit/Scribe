@@ -3,6 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
 import { RecordingBanner } from "@/components/layout/RecordingBanner";
+import { SkippedSummaryNotice } from "@/components/layout/SkippedSummaryNotice";
 import { NewRecordingModal } from "@/components/NewRecordingModal";
 import { ProjectDialog, type ProjectDraft } from "@/components/ProjectDialog";
 import { ChatPanel } from "@/components/ChatPanel";
@@ -13,7 +14,7 @@ import { MeetingScreen } from "@/components/screens/MeetingScreen";
 import { SettingsScreen } from "@/components/screens/SettingsScreen";
 import { api } from "@/lib/api";
 import { useProjects } from "@/lib/projects";
-import { useNotes } from "@/lib/notes";
+import { useSummaryJobs } from "@/lib/summaries";
 import { TRANSCRIPTION_OPTIONS, useSettings } from "@/lib/settings";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
@@ -54,11 +55,11 @@ function App() {
   const [chatOpen, setChatOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(true);
   const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>({});
-  const [summarizingIds, setSummarizingIds] = useState<Set<string>>(new Set());
+  const [dismissedNotices, setDismissedNotices] = useState<Set<string>>(new Set());
 
   const { projects, assignments, createProject, renameProject, deleteProject, assignMeeting, meetingCount } =
     useProjects();
-  const { notes, generate: generateNotes } = useNotes();
+  const { jobs: summaryJobs, start: startSummary } = useSummaryJobs();
   const { settings, update: updateSettings } = useSettings();
   const jobs = useMeetingStatuses(recordings);
 
@@ -257,17 +258,14 @@ function App() {
     }
   };
 
-  const handleGenerate = () => {
-    if (!selectedMeetingId || !transcript) return;
-    setSummarizingIds((prev) => new Set(prev).add(selectedMeetingId));
-    setTimeout(() => {
-      generateNotes(selectedMeetingId, transcript.segments);
-      setSummarizingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(selectedMeetingId);
-        return next;
-      });
-    }, 1200);
+  const handleGenerate = async (templateId: string) => {
+    if (!selectedMeetingId) return;
+    setError(null);
+    try {
+      await startSummary(selectedMeetingId, templateId);
+    } catch (e) {
+      setError(String(e));
+    }
   };
 
   const handleRenameSpeaker = async (oldLabel: string, newName: string) => {
@@ -324,6 +322,16 @@ function App() {
     screen === "project" ? (selectedProjectId === null ? !assignments[r.id] : assignments[r.id] === selectedProjectId) : false,
   );
 
+  // The meeting's own Summary tab already says this.
+  const viewingSummaryOf = screen === "meeting" && tab === "summary" ? selectedMeetingId : null;
+  // Recordings are newest first, so this is the latest one skipped.
+  const skippedMeeting = recordings.find((r) => {
+    const summaryJob = summaryJobs[r.id];
+    return (
+      summaryJob?.status === "skipped" && r.id !== viewingSummaryOf && !dismissedNotices.has(summaryJob.started_at)
+    );
+  });
+
   const title =
     screen === "home"
       ? "Projects"
@@ -366,6 +374,16 @@ function App() {
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
         {activeRecordingId !== null && <RecordingBanner elapsed={elapsed} onStop={handleStop} />}
+        {skippedMeeting && (
+          <SkippedSummaryNotice
+            meetingName={skippedMeeting.name}
+            reason={summaryJobs[skippedMeeting.id].error ?? ""}
+            onOpen={() => openMeeting(skippedMeeting.id)}
+            onDismiss={() =>
+              setDismissedNotices((prev) => new Set(prev).add(summaryJobs[skippedMeeting.id].started_at))
+            }
+          />
+        )}
 
         <div className="relative flex-1 overflow-y-auto p-6">
           {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
@@ -396,8 +414,7 @@ function App() {
               }
               meetings={currentProjectMeetings}
               jobs={jobs}
-              hasNotes={(id) => !!notes[id]}
-              summarizingIds={summarizingIds}
+              summaryJobs={summaryJobs}
               query={query}
               projects={projects}
               onOpenMeeting={openMeeting}
@@ -423,8 +440,7 @@ function App() {
               job={job}
               transcript={transcript}
               liveTranscript={liveTranscript}
-              notes={notes[selectedRecording.id]}
-              isSummarizing={summarizingIds.has(selectedRecording.id)}
+              summaryJob={summaryJobs[selectedRecording.id]}
               tab={tab}
               onTabChange={setTab}
               onTranscribe={handleTranscribe}

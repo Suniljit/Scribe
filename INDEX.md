@@ -11,8 +11,8 @@ High-level map of this repo — what each top-level folder and root file covers.
 
 - `.claude/` — Claude Code project config; `launch.json` defines the `frontend` dev-server preview target.
 - `backend/` — Python/FastAPI service: recording, transcription (whisperx), diarization, and the HTTP/WS API.
-  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`.
-    - `routers/` — API route modules: `devices.py`, `recordings.py`, `transcripts.py`.
+  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `audio_devices.py`, `storage.py`, `vtt.py`, `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `llm.py` (model providers), `ollama.py` (starts and stops Ollama).
+    - `routers/` — API route modules: `devices.py`, `recordings.py`, `transcripts.py`, `summaries.py`.
   - `tests/` — pytest suite covering drift correction, bleed dedup, VTT export, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
 - `docs/` — project documentation: PRD, ADRs, and research notes (see sections below).
@@ -21,7 +21,7 @@ High-level map of this repo — what each top-level folder and root file covers.
   - `src/components/` — `AudioPlayer`, `DeviceSelector`, `NewRecordingModal`, `ProjectDialog`, `ChatPanel`, `ManualNotesPanel` (notes typed by the user, docked beside a meeting), `common.tsx` (Spinner/StatusChip/EmptyState), plus `ui/` (shadcn primitives) and:
     - `layout/` — `AppSidebar`, `AppTopbar`, `RecordingBanner`.
     - `screens/` — `HomeScreen`, `MeetingListScreen` (project detail/unassigned), `MeetingScreen`, `SettingsScreen`.
-  - `src/lib/` — `api.ts` (backend client), `capture.ts` (browser audio capture), `utils.ts`, `theme.tsx` (light/dark), `manualNotes.ts` (autosaves typed notes to the backend), `projects.ts`/`notes.ts`/`settings.ts`/`chat.ts` (localStorage-backed, frontend-only until FR-03/05/06 land server-side — see `meetingStatus.ts` for derived meeting state).
+  - `src/lib/` — `api.ts` (backend client), `capture.ts` (browser audio capture), `utils.ts`, `theme.tsx` (light/dark), `manualNotes.ts` (autosaves typed notes to the backend), `summaries.ts` (summary jobs and Markdown export), `projects.ts`/`settings.ts`/`chat.ts` (localStorage-backed, frontend-only until FR-05/06 land server-side — see `meetingStatus.ts` for derived meeting state).
 
 ## Root files
 
@@ -56,6 +56,7 @@ High-level map of this repo — what each top-level folder and root file covers.
 | [ADR-0008](docs/adr/0008-system-wide-echo-cancellation.md) | proposed | Live system-wide echo cancellation on Electron 39 (amends ADR-0005, ADR-0007) |
 | [ADR-0009](docs/adr/0009-parakeet-default-model.md) | accepted | Parakeet as the default transcription model on Apple Silicon (amends ADR-0002) |
 | [ADR-0010](docs/adr/0010-live-transcription.md) | accepted | Live transcription in pause-bounded clips |
+| [ADR-0011](docs/adr/0011-ai-summaries.md) | accepted | Meeting summaries with a local model through Ollama, or a hosted one |
 
 ## Research
 

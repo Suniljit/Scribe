@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { StatusChip, EmptyState } from "@/components/common";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
-import type { RecordingMeta, TranscriptJob } from "@/lib/api";
+import type { RecordingMeta, SummaryJob, TranscriptJob } from "@/lib/api";
 import type { Project } from "@/lib/projects";
 
 interface Props {
@@ -18,8 +18,7 @@ interface Props {
   description: string;
   meetings: RecordingMeta[];
   jobs: Record<string, TranscriptJob>;
-  hasNotes: (id: string) => boolean;
-  summarizingIds: Set<string>;
+  summaryJobs: Record<string, SummaryJob>;
   query: string;
   projects: Project[];
   onOpenMeeting: (id: string) => void;
@@ -34,8 +33,7 @@ export function MeetingListScreen({
   description,
   meetings,
   jobs,
-  hasNotes,
-  summarizingIds,
+  summaryJobs,
   query,
   projects,
   onOpenMeeting,
@@ -70,7 +68,7 @@ export function MeetingListScreen({
       ) : (
         <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">
           {filtered.map((m) => {
-            const state = deriveMeetingState(m, jobs[m.id], hasNotes(m.id), summarizingIds.has(m.id));
+            const state = deriveMeetingState(m, jobs[m.id], summaryJobs[m.id]);
             return (
               <div
                 key={m.id}

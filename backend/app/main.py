@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import devices, recordings, transcripts
+from app.routers import devices, recordings, summaries, transcripts
 
 app = FastAPI(title="Transcribe")
 
@@ -15,6 +15,7 @@ app.add_middleware(
 app.include_router(devices.router)
 app.include_router(recordings.router)
 app.include_router(transcripts.router)
+app.include_router(summaries.router)
 
 
 @app.get("/api/health")
