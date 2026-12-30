@@ -1,10 +1,10 @@
 {
   "mcpServers": {
     "shadcn": {
-      "command": "npx",
+      "command": "sh",
       "args": [
-        "shadcn@latest",
-        "mcp"
+        "-c",
+        "cd frontend 2>/dev/null; exec npx shadcn@latest mcp"
       ]
     }
   }
