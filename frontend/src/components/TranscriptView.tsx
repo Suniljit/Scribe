@@ -1,9 +1,19 @@
+import { useEffect, useRef } from "react";
+import { Pause, Play } from "lucide-react";
+import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
+import { DownloadMenu } from "@/components/DownloadMenu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { api } from "@/lib/api";
 import { speakerColor, speakerDotColor } from "@/lib/speakers";
 import { formatTime } from "@/lib/utils";
 import type { RecordingMeta, TranscriptJob, TranscriptResult } from "@/lib/api";
+
+/** The line at the player's position. `jumped` is true if the user moved there. */
+export interface CurrentLine {
+  index: number;
+  jumped: boolean;
+}
 
 interface Props {
   recording: RecordingMeta;
@@ -11,9 +21,38 @@ interface Props {
   result: TranscriptResult | null;
   onTranscribe: () => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
+  currentLine: CurrentLine | null;
+  playingClip: Clip | null;
+  onPlayClip: (clip: Clip) => void;
+  onPauseClip: () => void;
 }
 
-export function TranscriptView({ recording, job, result, onTranscribe, onRenameSpeaker }: Props) {
+export function TranscriptView({
+  recording,
+  job,
+  result,
+  onTranscribe,
+  onRenameSpeaker,
+  currentLine,
+  playingClip,
+  onPlayClip,
+  onPauseClip,
+}: Props) {
+  const linesRef = useRef<HTMLDivElement>(null);
+  const previousLineRef = useRef<Element | null>(null);
+
+  // Keep the current line on screen, unless the user has scrolled away to read
+  // something else while the recording plays.
+  useEffect(() => {
+    const line = currentLine ? (linesRef.current?.children[currentLine.index] ?? null) : null;
+    const previous = previousLineRef.current?.getBoundingClientRect();
+    previousLineRef.current = line;
+    if (!line) return;
+    if (currentLine?.jumped) line.scrollIntoView({ block: "center" });
+    else if (previous && previous.bottom > 0 && previous.top < window.innerHeight)
+      line.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [currentLine]);
+
   const isBusy = job?.status === "queued" || job?.status === "running";
 
   if (recording.status === "recording") {
@@ -60,26 +99,54 @@ export function TranscriptView({ recording, job, result, onTranscribe, onRenameS
           ))}
         </div>
       )}
-      <div className="flex flex-col gap-4">
-        <div className="flex gap-2">
-          <a href={api.transcriptVttUrl(recording.id)} download={`${recording.name}.vtt`}>
-            <Button variant="outline" size="sm">
-              Download .vtt
-            </Button>
-          </a>
+      <div className="flex flex-col gap-2 px-2">
+        <div className="-mx-2 mb-1 flex gap-2">
+          <DownloadMenu
+            size="sm"
+            options={[
+              { label: "Plain text (.txt)", hint: "Every word, with times", recommended: true, filename: `${recording.name} - transcript.txt`, load: () => api.exportTranscript(recording.id, "txt") },
+              { label: "Clean text for AI (.txt)", hint: "Shorter, to paste into ChatGPT or similar", filename: `${recording.name} - clean transcript.txt`, load: () => api.exportTranscript(recording.id, "clean") },
+              { label: "Word (.docx)", hint: "For sharing and editing", filename: `${recording.name} - transcript.docx`, load: () => api.exportTranscript(recording.id, "docx") },
+              { label: "Subtitles (.srt)", hint: "For most video players and editors", filename: `${recording.name}.srt`, load: () => api.exportTranscript(recording.id, "srt") },
+              { label: "Web subtitles (.vtt)", hint: "For video on web pages", filename: `${recording.name}.vtt`, load: () => api.exportTranscript(recording.id, "vtt") },
+            ]}
+          />
           <Button variant="outline" size="sm" onClick={onTranscribe} disabled={isBusy}>
             {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
           </Button>
         </div>
-        {result.segments.map((seg, i) => (
-          <div key={i} className="flex flex-col gap-0.5">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className={speakerColor(seg.speaker)}>{seg.speaker ?? "Unknown speaker"}</span>
-              <span>{formatTime(seg.start)}</span>
-            </div>
-            <p className="text-sm leading-relaxed">{seg.text}</p>
-          </div>
-        ))}
+        <div ref={linesRef} className="flex flex-col gap-2">
+          {result.segments.map((seg, i) => {
+            const isPlaying = playingClip?.start === seg.start && playingClip.end === seg.end;
+            const isCurrent = playingClip ? isPlaying : currentLine?.index === i;
+            return (
+              <div
+                key={i}
+                aria-current={isCurrent || undefined}
+                className={`-mx-2 flex scroll-mt-24 scroll-mb-12 flex-col gap-0.5 rounded-lg px-2 py-1 transition-colors ${isCurrent ? "bg-muted" : ""}`}
+              >
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className={speakerColor(seg.speaker)}>{seg.speaker ?? "Unknown speaker"}</span>
+                  {recording.audio_path ? (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="tabular-nums"
+                      aria-label={`${isPlaying ? "Pause" : "Play"} line at ${formatTime(seg.start)}`}
+                      onClick={() => (isPlaying ? onPauseClip() : onPlayClip({ start: seg.start, end: seg.end }))}
+                    >
+                      {isPlaying ? <Pause /> : <Play />}
+                      {formatTime(seg.start)}
+                    </Button>
+                  ) : (
+                    <span>{formatTime(seg.start)}</span>
+                  )}
+                </div>
+                <p className="text-sm leading-relaxed">{seg.text}</p>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </ScrollArea>
   );

@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
 from app import storage
+from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
     SpeakerRenameRequest,
     TranscribeRequest,
@@ -14,7 +15,6 @@ from app.transcription import (
     rename_speaker,
     start_transcription,
 )
-from app.vtt import to_vtt
 
 router = APIRouter(
     prefix="/api/recordings/{recording_id}/transcript", tags=["transcripts"]
@@ -51,17 +51,15 @@ def get_transcript(recording_id: str) -> TranscriptResult:
     return result
 
 
-@router.get("/vtt")
-def get_transcript_vtt(recording_id: str) -> Response:
+@router.get("/download")
+def download_transcript(recording_id: str, format: TranscriptFormat) -> Response:
+    meta = storage.load_meta(recording_id)
     result = get_result(recording_id)
-    if result is None:
+    if meta is None or result is None:
         raise HTTPException(status_code=404, detail="Transcript not found")
     return Response(
-        content=to_vtt(result),
-        media_type="text/vtt",
-        headers={
-            "Content-Disposition": f'attachment; filename="{recording_id}.vtt"'
-        },
+        content=export_transcript(meta, result, format),
+        media_type=MEDIA_TYPES[format],
     )
 
 

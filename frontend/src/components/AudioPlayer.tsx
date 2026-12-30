@@ -1,14 +1,33 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatTime } from "@/lib/utils";
 
-interface Props {
-  src: string;
+const SKIP_SECONDS = 10;
+
+/** A stretch of the recording, in seconds. */
+export interface Clip {
+  start: number;
+  end: number;
 }
 
-export function AudioPlayer({ src }: Props) {
+export interface AudioPlayerHandle {
+  playClip: (clip: Clip) => void;
+  pause: () => void;
+}
+
+interface Props {
+  src: string;
+  ref?: Ref<AudioPlayerHandle>;
+  /** Called with the clip that starts playing, and with null once it's no longer playing as a clip. */
+  onClipChange?: (clip: Clip | null) => void;
+  /** Called as playback moves on, and when the user jumps to another time. */
+  onTimeChange?: (time: number, jumped: boolean) => void;
+}
+
+export function AudioPlayer({ src, ref, onClipChange, onTimeChange }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const clipTimerRef = useRef<number | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -18,6 +37,40 @@ export function AudioPlayer({ src }: Props) {
     setCurrentTime(0);
     setDuration(0);
   }, [src]);
+
+  useEffect(() => () => window.clearTimeout(clipTimerRef.current), [src]);
+
+  const endClip = () => {
+    window.clearTimeout(clipTimerRef.current);
+    onClipChange?.(null);
+  };
+
+  // timeupdate only fires about four times a second, which would let the next
+  // line's first word through. Checks again in case playback stalled.
+  const pauseAt = (end: number) => {
+    window.clearTimeout(clipTimerRef.current);
+    const audio = audioRef.current;
+    if (!audio) return;
+    const remaining = end - audio.currentTime;
+    if (remaining <= 0) {
+      audio.pause();
+      // Lines can touch, so stay just inside this one.
+      audio.currentTime = end - 0.05;
+    } else clipTimerRef.current = window.setTimeout(() => pauseAt(end), Math.max(remaining * 1000, 10));
+  };
+
+  useImperativeHandle(ref, () => ({
+    playClip: (clip) => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      audio.currentTime = clip.start;
+      onClipChange?.(clip);
+      pauseAt(clip.end);
+      // Rejects if the audio can't load, or if it's paused before it starts.
+      audio.play().catch(() => audio.paused && endClip());
+    },
+    pause: () => audioRef.current?.pause(),
+  }));
 
   const togglePlay = () => {
     const audio = audioRef.current;
@@ -29,38 +82,66 @@ export function AudioPlayer({ src }: Props) {
     }
   };
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const seek = (target: number) => {
     const audio = audioRef.current;
     if (!audio) return;
-    const time = Number(e.target.value);
+    const time = Math.min(Math.max(target, 0), duration);
+    endClip();
     audio.currentTime = time;
     setCurrentTime(time);
+    onTimeChange?.(time, true);
   };
 
   return (
-    <div className="mb-3 flex items-center gap-3 rounded-lg border p-2">
+    <div className="sticky -top-6 z-10 mb-3 flex items-center gap-2 rounded-lg border bg-card p-2 shadow-sm">
       <audio
         ref={audioRef}
         src={src}
         onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
+        onPause={() => {
+          setIsPlaying(false);
+          endClip();
+        }}
         onEnded={() => setIsPlaying(false)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          setCurrentTime(e.currentTarget.currentTime);
+          onTimeChange?.(e.currentTarget.currentTime, false);
+        }}
       />
-      <Button size="icon" variant="secondary" onClick={togglePlay}>
+      <Button
+        size="icon"
+        variant="ghost"
+        title={`Back ${SKIP_SECONDS} seconds`}
+        aria-label={`Back ${SKIP_SECONDS} seconds`}
+        onClick={() => seek(currentTime - SKIP_SECONDS)}
+      >
+        <span className="text-xs tabular-nums">−{SKIP_SECONDS}s</span>
+      </Button>
+      <Button size="icon" variant="secondary" aria-label={isPlaying ? "Pause" : "Play"} onClick={togglePlay}>
         {isPlaying ? <Pause /> : <Play />}
+      </Button>
+      <Button
+        size="icon"
+        variant="ghost"
+        title={`Forward ${SKIP_SECONDS} seconds`}
+        aria-label={`Forward ${SKIP_SECONDS} seconds`}
+        onClick={() => seek(currentTime + SKIP_SECONDS)}
+      >
+        <span className="text-xs tabular-nums">+{SKIP_SECONDS}s</span>
       </Button>
       <input
         type="range"
         min={0}
         max={duration || 0}
-        step={0.01}
+        step="any"
+        aria-label="Position in recording"
+        aria-valuetext={formatTime(currentTime)}
         value={currentTime}
-        onChange={handleSeek}
-        className="h-1.5 flex-1 accent-primary"
+        onChange={(e) => seek(Number(e.target.value))}
+        className="h-6 min-w-0 flex-1 cursor-pointer accent-brand"
       />
-      <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">
+      <span className="shrink-0 text-right text-xs tabular-nums text-muted-foreground">
         {formatTime(currentTime)} / {formatTime(duration)}
       </span>
     </div>
