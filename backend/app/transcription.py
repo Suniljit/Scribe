@@ -170,20 +170,34 @@ def _run_parakeet(audio_path: str) -> list[dict]:
     return _parakeet_segments(result.sentences)
 
 
+_TITLES = {"Mr.", "Mrs.", "Ms.", "Dr.", "Prof.", "St."}
+
+
 def _parakeet_segments(sentences) -> list[dict]:
     """Convert Parakeet sentences to whisperx's segment shape. `confidence` is
     a geometric mean over tokens, so its log plays the role of Whisper's
     `avg_logprob` when bleed dedup compares the two tracks."""
-    return [
-        {
-            "start": s.start,
-            "end": s.end,
-            "text": s.text,
-            "avg_logprob": math.log(max(s.confidence, 1e-10)),
-        }
-        for s in sentences
-        if s.text.strip()
-    ]
+    segments: list[dict] = []
+    for s in sentences:
+        if not s.text.strip():
+            continue
+        logprob = math.log(max(s.confidence, 1e-10))
+        if segments and segments[-1]["text"].split()[-1] in _TITLES:
+            # Parakeet ends a sentence at any period, including "Mr."
+            prev = segments[-1]
+            prev["end"] = s.end
+            prev["text"] += s.text
+            prev["avg_logprob"] = logprob
+        else:
+            segments.append(
+                {
+                    "start": s.start,
+                    "end": s.end,
+                    "text": s.text,
+                    "avg_logprob": logprob,
+                }
+            )
+    return segments
 
 
 def _load_live_model() -> None:

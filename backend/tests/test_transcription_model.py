@@ -39,6 +39,18 @@ def test_parakeet_segments_match_whisper_shape():
     assert math.isfinite(segments[1]["avg_logprob"])
 
 
+def test_parakeet_segments_rejoin_sentences_split_after_a_title():
+    segments = transcription._parakeet_segments(
+        [
+            SimpleNamespace(start=0.3, end=0.7, text=" Mr.", confidence=0.9),
+            SimpleNamespace(start=0.7, end=4.9, text=" Quilter is here.", confidence=0.5),
+        ]
+    )
+    assert [(s["start"], s["end"], s["text"]) for s in segments] == [
+        (0.3, 4.9, " Mr. Quilter is here.")
+    ]
+
+
 def _capture_pipeline_model(monkeypatch) -> list[str]:
     used: list[str] = []
 
