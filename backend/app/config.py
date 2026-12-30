@@ -10,7 +10,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.environ.get("SCRIBE_ENV_FILE", BACKEND_DIR / ".env"))
 # pyannote reports usage to its maker by default, but nothing should leave the machine.
 os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")
-# Loaded from disk, so speaker labels need no Hugging Face account (ADR 0015).
+# pyannote's community-1. Loaded from disk, so it needs no Hugging Face account
+# (ADR 0015).
 SPEAKER_MODEL_DIR = BACKEND_DIR / "speaker-model"
 DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).resolve()
 RECORDINGS_DIR = DATA_DIR / "recordings"
@@ -34,10 +35,14 @@ PARAKEET = "parakeet"
 PARAKEET_REPO = "mlx-community/parakeet-tdt-0.6b-v2"
 
 
+def _has_mlx() -> bool:
+    # Parakeet and Nemotron run through MLX, which needs Apple Silicon.
+    return sys.platform == "darwin" and platform.machine() == "arm64"
+
+
 def _default_transcription_model() -> str:
-    # Parakeet runs through MLX, which needs Apple Silicon. Everything else
-    # falls back to Whisper turbo on CPU (ADR 0009).
-    if sys.platform == "darwin" and platform.machine() == "arm64":
+    # Other machines fall back to Whisper turbo on CPU (ADR 0009).
+    if _has_mlx():
         return PARAKEET
     return "large-v3-turbo"
 
@@ -46,6 +51,17 @@ def _default_transcription_model() -> str:
 # transcription request doesn't name a model.
 TRANSCRIPTION_MODEL = (
     os.environ.get("TRANSCRIBE_MODEL") or _default_transcription_model()
+)
+
+NEMOTRON = "nemotron"
+NEMOTRON_REPO = "mlx-community/Nemotron-3-Diarization"
+# Pinned, because app/nemotron.py is written for these exact files.
+NEMOTRON_REVISION = "59ed2dbfc1346dcea9d423c71306a3a2499c568f"
+NEMOTRON_MAX_SPEAKERS = 8
+
+# Tells speakers apart after a recording: "nemotron" or "community-1" (ADR 0016).
+SPEAKER_MODEL = os.environ.get("TRANSCRIBE_SPEAKER_MODEL") or (
+    NEMOTRON if _has_mlx() else "community-1"
 )
 
 # Whisper models only. This stage runs on CTranslate2, which has no MPS backend

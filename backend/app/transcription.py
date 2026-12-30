@@ -17,9 +17,12 @@ from app import storage
 from app.audio import load_audio
 from app.config import (
     AUX_DEVICE,
+    NEMOTRON,
+    NEMOTRON_MAX_SPEAKERS,
     PARAKEET,
     PARAKEET_REPO,
     SAMPLE_RATE,
+    SPEAKER_MODEL,
     SPEAKER_MODEL_DIR,
     TRANSCRIPTION_MODEL,
     TRANSCRIPTS_DIR,
@@ -45,8 +48,8 @@ _whisper_model_name: str | None = None
 _model_lock = threading.Lock()
 _parakeet_model = None
 # MLX ties arrays to the thread that created them, and every job runs on its
-# own thread, so all Parakeet work (loading included) stays on this one.
-_parakeet_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="parakeet")
+# own thread, so all work with MLX models (loading included) stays on this one.
+_mlx_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mlx")
 
 
 def _transcript_path(recording_id: str):
@@ -115,7 +118,7 @@ def _get_whisper_model(name: str):
 
 
 def _transcribe_parakeet(audio_path: str) -> list[dict]:
-    return _parakeet_executor.submit(_run_parakeet, audio_path).result()
+    return _mlx_executor.submit(_run_parakeet, audio_path).result()
 
 
 def release_models() -> None:
@@ -125,7 +128,7 @@ def release_models() -> None:
     with _model_lock:
         _whisper_model = _whisper_model_name = None
     if _parakeet_model is not None:
-        _parakeet_executor.submit(_release_parakeet).result()
+        _mlx_executor.submit(_release_parakeet).result()
     gc.collect()
 
 
@@ -296,7 +299,7 @@ def _parakeet_segments(sentences) -> list[dict]:
 
 def _load_live_model() -> None:
     if TRANSCRIPTION_MODEL == PARAKEET:
-        _parakeet_executor.submit(_get_parakeet_model).result()
+        _mlx_executor.submit(_get_parakeet_model).result()
     else:
         _get_whisper_model(TRANSCRIPTION_MODEL)
 
@@ -637,16 +640,54 @@ def _run_single_track_pipeline(
 
 def _assign_speakers(audio: np.ndarray, result: dict) -> dict:
     import whisperx
+
+    turns = _find_speakers_nemotron(audio) if SPEAKER_MODEL == NEMOTRON else None
+    if turns is None:
+        turns = _find_speakers_community(audio)
+    return whisperx.assign_word_speakers(turns, result)
+
+
+def _find_speakers_nemotron(audio: np.ndarray):
+    """Who spoke when, or None if another model has to work it out."""
+    import pandas as pd
+
+    try:
+        turns = _mlx_executor.submit(_run_nemotron, audio).result()
+    except Exception:  # noqa: BLE001
+        # For example, no internet connection the first time, when it downloads.
+        _log.exception("Nemotron failed, so community-1 will identify the speakers")
+        return None
+    if len({speaker for _, _, speaker in turns}) >= NEMOTRON_MAX_SPEAKERS:
+        _log.info("Nemotron may have run out of speakers, so community-1 takes over")
+        return None
+    return pd.DataFrame(
+        [(start, end, f"SPEAKER_{speaker:02d}") for start, end, speaker in turns],
+        columns=["start", "end", "speaker"],
+    )
+
+
+def _run_nemotron(audio: np.ndarray) -> list[tuple[float, float, int]]:
+    import mlx.core as mx
+
+    from app.nemotron import load
+
+    try:
+        return load()(audio)
+    finally:
+        gc.collect()
+        mx.clear_cache()
+
+
+def _find_speakers_community(audio: np.ndarray):
     import whisperx.diarize
 
-    diarize_model = whisperx.diarize.DiarizationPipeline(
+    model = whisperx.diarize.DiarizationPipeline(
         model_name=str(SPEAKER_MODEL_DIR), device=AUX_DEVICE
     )
-    diarize_segments = diarize_model(audio)
-    result = whisperx.assign_word_speakers(diarize_segments, result)
-    del diarize_model
+    turns = model(audio)
+    del model
     gc.collect()
-    return result
+    return turns
 
 
 def _to_segments(result: dict, track: str | None) -> list[TranscriptSegment]:

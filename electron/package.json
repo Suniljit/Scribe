@@ -38,6 +38,7 @@
         "to": "backend",
         "filter": [
           "app/**/*.py",
+          "app/nemotron-license.txt",
           "speaker-model/**/*",
           "pyproject.toml",
           "uv.lock",
