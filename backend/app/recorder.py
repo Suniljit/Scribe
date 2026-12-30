@@ -75,6 +75,7 @@ class Recorder:
         self.speaker_audio_path: Path | None = None
         self.drift_offsets: list[tuple[float, float]] = []
         self.speaker_start_offset_ms: float = 0.0
+        self.audio_seconds: float = 0.0
 
     def start(self) -> None:
         if self.capture_source == "browser-push":
@@ -171,6 +172,9 @@ class Recorder:
                 self.live.feed(track, samples, rate)
 
     def stop(self) -> tuple[Path, float]:
+        """Also finishes a recording that an earlier process left behind, given
+        a recorder that was never started. The caller deletes the temp files
+        once the result is saved."""
         duration = time.monotonic() - (self._start_time or time.monotonic())
 
         if self._mic_stream is not None:
@@ -192,6 +196,7 @@ class Recorder:
             self.drift_offsets = _estimate_drift(mic_track, speaker_track, SAMPLE_RATE)
 
         mixed = self._mixdown(mic_track, speaker_track)
+        self.audio_seconds = len(mixed) / SAMPLE_RATE
         sf.write(str(self._final_path), mixed, SAMPLE_RATE, subtype="PCM_16")
 
         if mic_track is not None:
@@ -208,23 +213,18 @@ class Recorder:
             )
             self.speaker_audio_path = self._speaker_track_path
 
+        return self._final_path, duration
+
+    def delete_temp_files(self) -> None:
         self._mic_path.unlink(missing_ok=True)
         self._speaker_path.unlink(missing_ok=True)
 
-        return self._final_path, duration
-
     def _read_tracks(self) -> tuple[np.ndarray | None, np.ndarray | None]:
-        mic_audio, mic_rate = sf.read(str(self._mic_path), dtype="float32")
-        mic_track = _resample_to(mic_audio, mic_rate, SAMPLE_RATE)
-
-        speaker_track = None
-        if self._speaker_path.exists():
-            speaker_audio, speaker_rate = sf.read(
-                str(self._speaker_path), dtype="float32"
-            )
-            if speaker_audio.ndim > 1:
-                speaker_audio = speaker_audio.mean(axis=1)
-            speaker_track = _resample_to(speaker_audio, speaker_rate, SAMPLE_RATE)
+        mic_track = _read_track(self._mic_path)
+        speaker_track = _read_track(self._speaker_path)
+        if mic_track is None and speaker_track is None:
+            raise RecorderError("No audio was found for this recording")
+        if mic_track is not None and speaker_track is not None:
             mic_track, speaker_track = _pad_track_start_offset(
                 mic_track, speaker_track, self.speaker_start_offset_ms, SAMPLE_RATE
             )
@@ -239,6 +239,23 @@ class Recorder:
         padded = [np.pad(t, (0, max_len - len(t))) for t in tracks]
         mixed = np.sum(padded, axis=0) / len(padded)
         return np.clip(mixed, -1.0, 1.0)
+
+
+def has_unfinished_audio(recording_id: str) -> bool:
+    return any(
+        (RECORDINGS_DIR / f"{recording_id}.{track}.tmp.wav").exists()
+        for track in ("mic", "speaker")
+    )
+
+
+def _read_track(path: Path) -> np.ndarray | None:
+    # Shorter than any WAV header if the process died just as it was created.
+    if not path.exists() or path.stat().st_size < 44:
+        return None
+    # A file that was never closed says it is empty. libsndfile notices and
+    # reads up to the end of the file instead.
+    audio, rate = sf.read(str(path), dtype="float32")
+    return _resample_to(audio, rate, SAMPLE_RATE)
 
 
 def _resample_to(audio: np.ndarray, orig_rate: int, target_rate: int) -> np.ndarray:

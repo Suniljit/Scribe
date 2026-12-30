@@ -1,4 +1,5 @@
 import os
+import threading
 from pathlib import Path
 
 from app.config import RECORDINGS_DIR
@@ -10,7 +11,11 @@ def _meta_path(recording_id: str) -> Path:
 
 
 def save_meta(meta: RecordingMeta) -> None:
-    _meta_path(meta.id).write_text(meta.model_dump_json(indent=2))
+    # Swapped into place, as one half-written file would break the whole list.
+    path = _meta_path(meta.id)
+    tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
+    tmp.write_text(meta.model_dump_json(indent=2))
+    tmp.replace(path)
 
 
 def load_meta(recording_id: str) -> RecordingMeta | None:
@@ -61,3 +66,5 @@ def delete_recording(recording_id: str) -> None:
     (RECORDINGS_DIR / f"{recording_id}.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.mic.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.speaker.wav").unlink(missing_ok=True)
+    (RECORDINGS_DIR / f"{recording_id}.mic.tmp.wav").unlink(missing_ok=True)
+    (RECORDINGS_DIR / f"{recording_id}.speaker.tmp.wav").unlink(missing_ok=True)

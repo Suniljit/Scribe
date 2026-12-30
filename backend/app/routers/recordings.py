@@ -1,3 +1,4 @@
+import threading
 import uuid
 from datetime import UTC, datetime
 
@@ -16,6 +17,7 @@ from app.models import (
     TrackOffsetRequest,
 )
 from app.recorder import Recorder
+from app.recovery import finish_recording, recovering_ids
 from app.summarization import delete_summary
 from app.transcription import (
     create_live_transcriber,
@@ -27,6 +29,10 @@ from app.transcription import (
 router = APIRouter(prefix="/api/recordings", tags=["recordings"])
 
 _active_recorders: dict[str, Recorder] = {}
+_finish_lock = threading.Lock()
+# How long after the page stops sending audio to wait for its stop request
+# before treating the page as gone, for example because it was reloaded.
+_ABANDONED_SECONDS = 10.0
 
 
 def active_recording_ids() -> set[str]:
@@ -89,6 +95,9 @@ def set_track_start_offset(
     meta = storage.load_meta(recording_id)
     if meta is None:
         raise HTTPException(status_code=404, detail="Recording metadata not found")
+    # Also on disk, for recovery after a crash.
+    meta.speaker_start_offset_ms = req.offset_ms
+    storage.save_meta(meta)
     return meta
 
 
@@ -115,34 +124,46 @@ async def stream_audio(websocket: WebSocket, recording_id: str, track: str) -> N
             recorder.write_chunk(track, samples)
     except WebSocketDisconnect:
         pass
+    finally:
+        if track == "mic":
+            timer = threading.Timer(
+                _ABANDONED_SECONDS, _finish_if_abandoned, [recording_id]
+            )
+            timer.daemon = True
+            timer.start()
 
 
 @router.post("/{recording_id}/stop", response_model=RecordingMeta)
 def stop_recording(recording_id: str) -> RecordingMeta:
-    recorder = _active_recorders.pop(recording_id, None)
-    if recorder is None:
-        raise HTTPException(status_code=404, detail="No active recording with that id")
-
-    meta = storage.load_meta(recording_id)
+    meta = _finish(recording_id)
     if meta is None:
-        raise HTTPException(status_code=404, detail="Recording metadata not found")
-
-    audio_path, duration = recorder.stop()
-    meta.status = RecordingStatus.STOPPED
-    meta.duration_seconds = duration
-    meta.audio_path = str(audio_path)
-    meta.mic_audio_path = (
-        str(recorder.mic_audio_path) if recorder.mic_audio_path else None
-    )
-    meta.speaker_audio_path = (
-        str(recorder.speaker_audio_path) if recorder.speaker_audio_path else None
-    )
-    meta.drift_offsets = recorder.drift_offsets or None
-    meta.bleed_detected = recorder.bleed_detected
-    storage.save_meta(meta)
-    if recorder.live is not None:
-        finish_live_transcription(meta, recorder.live, recorder.speaker_start_offset_ms)
+        raise HTTPException(status_code=404, detail="No active recording with that id")
     return meta
+
+
+def _finish(recording_id: str, interrupted: bool = False) -> RecordingMeta | None:
+    # A second request waits for the first and then gets the same result.
+    with _finish_lock:
+        recorder = _active_recorders.get(recording_id)
+        if recorder is None:
+            meta = storage.load_meta(recording_id)
+            stopped = meta is not None and meta.status == RecordingStatus.STOPPED
+            return meta if stopped else None
+        try:
+            meta = finish_recording(recorder, interrupted)
+        finally:
+            # Only now, so that it can't be deleted while being finished.
+            _active_recorders.pop(recording_id, None)
+        if recorder.live is not None:
+            finish_live_transcription(
+                meta, recorder.live, recorder.speaker_start_offset_ms
+            )
+        return meta
+
+
+def _finish_if_abandoned(recording_id: str) -> None:
+    if recording_id in _active_recorders:
+        _finish(recording_id, interrupted=True)
 
 
 @router.get("/{recording_id}/live-transcript", response_model=LiveTranscript)
@@ -206,7 +227,7 @@ def save_note(recording_id: str, req: ManualNote) -> ManualNote:
 
 @router.delete("/{recording_id}")
 def delete_recording(recording_id: str) -> dict:
-    if recording_id in _active_recorders:
+    if recording_id in active_recording_ids() | recovering_ids():
         raise HTTPException(
             status_code=400, detail="Cannot delete a recording in progress"
         )
