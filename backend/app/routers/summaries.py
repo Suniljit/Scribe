@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app import ollama
+from app.hugging_face import KeySource
 from app.models import SummarizeRequest, SummaryJob, SummaryResult
 from app.summarization import get_summary, list_jobs, start_summary
 from app.summary_settings import (
@@ -21,7 +22,7 @@ router = APIRouter(prefix="/api", tags=["summaries"])
 class ProviderInfo(BaseModel):
     model: str
     default_model: str
-    has_key: bool
+    key_source: KeySource | None
 
 
 class SettingsView(BaseModel):
@@ -54,7 +55,7 @@ def _view() -> SettingsView:
             p: ProviderInfo(
                 model=settings.model_for(p),
                 default_model=default,
-                has_key=settings.key_for(p) is not None,
+                key_source=settings.key_source(p),
             )
             for p, default in DEFAULT_MODELS.items()
         },

@@ -21,14 +21,15 @@ Use [whisperx](https://github.com/m-bain/whisperX), which bundles:
 around 3-4GB on CPU, well within the 10GB budget, while keeping accuracy
 close to float32.
 
-Diarization requires a Hugging Face access token (`HF_TOKEN` env var) with
-access to the gated `pyannote/speaker-diarization-3.1` model — the model
+Diarization requires a Hugging Face access token, set in the app's Settings
+(`HF_TOKEN` in the environment is a fallback), with access to the gated
+`pyannote/speaker-diarization-3.1` model and the models it loads — the model
 weights are still downloaded once and run entirely locally afterward; no
 audio ever leaves the machine.
 
 ## Consequences
 - First transcription run downloads the whisper and pyannote model weights
-  (several GB) and requires an `HF_TOKEN`; documented in the README.
+  (several GB) and requires that token; documented in the README.
 - Transcription is CPU-bound and slower than real-time, which is an accepted
   tradeoff given the stated preference for accuracy over speed.
 - Swapping to a smaller Whisper model later only requires changing the

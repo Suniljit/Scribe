@@ -75,6 +75,9 @@ export interface SummarySection {
   todos: { task: string; owner: string | null; due: string | null }[];
 }
 
+/** Where a key comes from: Settings, or an environment variable. */
+export type KeySource = "saved" | "environment";
+
 export type SummaryProvider = "local" | "openai" | "anthropic" | "openrouter";
 
 export interface SummaryResult {
@@ -97,7 +100,7 @@ export interface SummarySettings {
   provider: SummaryProvider;
   auto: boolean;
   template_id: string;
-  providers: Record<SummaryProvider, { model: string; default_model: string; has_key: boolean }>;
+  providers: Record<SummaryProvider, { model: string; default_model: string; key_source: KeySource | null }>;
 }
 
 export interface SummarySettingsPatch {
@@ -200,6 +203,14 @@ export const api = {
 
   updateSummarySettings: (patch: SummarySettingsPatch) =>
     request<SummarySettings>("/api/summary/settings", { method: "PATCH", body: JSON.stringify(patch) }),
+
+  getHuggingFaceToken: () => request<{ source: KeySource | null }>("/api/hugging-face/token"),
+
+  // An empty string forgets the saved token.
+  saveHuggingFaceToken: (token: string) =>
+    request<{ source: KeySource | null }>("/api/hugging-face/token", { method: "PUT", body: JSON.stringify({ token }) }),
+
+  checkHuggingFaceToken: () => request<{ problem: string | null }>("/api/hugging-face/token/check"),
 
   getLocalModelStatus: () => request<LocalModelStatus>("/api/summary/local"),
 
