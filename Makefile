@@ -2,7 +2,7 @@
 # Must work with GNU Make 3.81, the version macOS ships.
 
 .DEFAULT_GOAL := help
-.PHONY: help setup app app-dev web install build package release check hooks tools
+.PHONY: help setup app app-dev web install build package release check hooks tools clean clean-all
 
 FRONTEND_DEPS := frontend/node_modules/.package-lock.json
 ELECTRON_DEPS := electron/node_modules/.package-lock.json
@@ -50,6 +50,15 @@ check: tools $(FRONTEND_DEPS) $(ELECTRON_DEPS) ## Run every lint, type check and
 	cd backend && uv run ruff check . && uv run ty check . && uv run pytest
 	cd frontend && npm run lint && npm run typecheck
 	cd electron && npm run lint
+
+# Neither one touches backend/data, which holds your recordings.
+clean: ## Delete build output and test caches
+	rm -rf frontend/dist electron/dist electron/vendor
+	rm -rf .ruff_cache backend/.ruff_cache backend/.pytest_cache
+	find backend/app backend/tests -name __pycache__ -type d -prune -exec rm -rf {} +
+
+clean-all: clean ## Also delete installed dependencies (make setup brings them back)
+	rm -rf .venv backend/.venv frontend/node_modules electron/node_modules
 
 hooks: tools ## Install the git hooks
 	uv run pre-commit install --hook-type pre-commit --hook-type pre-push

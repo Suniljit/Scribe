@@ -88,6 +88,10 @@ so after a `git pull` you only need the command itself.
 | `make app-dev` | Runs the macOS app and reloads it as you edit the front end |
 | `make web` | Runs Scribe at [http://localhost:5174](http://localhost:5174), reloading as you edit |
 
+To free disk space, `make clean` deletes build output and test caches, and
+`make clean-all` also deletes installed dependencies, which `make setup` brings
+back. Neither touches your recordings. Close Scribe first.
+
 Quit the macOS app with Cmd+Q, which also stops everything the command started.
 Stop `make web` with Ctrl+C. Run only one of the three at a time, because they
 share ports. `make` on its own lists every command.
