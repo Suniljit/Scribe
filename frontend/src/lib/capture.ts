@@ -83,6 +83,8 @@ class TrackStreamer {
   private source: MediaStreamAudioSourceNode | null = null;
   private worklet: AudioWorkletNode | null = null;
   private stopped = false;
+  /** Called if the socket closes before stop(). */
+  onLost: (() => void) | null = null;
 
   async start(recordingId: string, track: "mic" | "speaker", mediaStream: MediaStream): Promise<void> {
     this.mediaStream = mediaStream;
@@ -94,6 +96,9 @@ class TrackStreamer {
       this.ws!.onopen = () => resolve();
       this.ws!.onerror = () => reject(new Error(`Failed to open ${track} stream socket`));
     });
+    this.ws.onclose = () => {
+      if (!this.stopped) this.onLost?.();
+    };
 
     this.audioCtx = new AudioContext({ sampleRate: BROWSER_SAMPLE_RATE });
     await this.audioCtx.audioWorklet.addModule(WORKLET_URL);
@@ -197,11 +202,15 @@ export interface BrowserCapture {
  * streams both to the given recording's backend ingestion endpoint. Mic
  * capture is mandatory; if speaker capture fails or comes back with no
  * audio track (e.g. Safari/Firefox under browser-displaymedia), recording
- * proceeds mic-only. */
-export async function startBrowserCapture(recordingId: string): Promise<BrowserCapture> {
+ * proceeds mic-only.
+ *
+ * `onLost` is called if the backend goes away, after which nothing more is
+ * recorded. The caller should still call `stop` to release the mic. */
+export async function startBrowserCapture(recordingId: string, onLost: () => void): Promise<BrowserCapture> {
   const t0 = performance.now();
 
   const { streamer: micStreamer, systemAec } = await startMic(recordingId);
+  micStreamer.onLost = onLost;
   const micReadyAt = performance.now() - t0;
 
   let speakerStreamer: TrackStreamer | null = null;

@@ -3,6 +3,7 @@ const path = require("node:path");
 const http = require("node:http");
 
 const BACKEND_PORT = 8001;
+const MIN_RUN_MS = 30000;
 const HEALTH_URL = `http://127.0.0.1:${BACKEND_PORT}/api/health`;
 
 function backendDir(isPackaged) {
@@ -81,4 +82,29 @@ function startBackend(isPackaged, userData) {
   return spawnUv(["run", ...flags, "uvicorn", "app.main:app", "--port", String(BACKEND_PORT)], isPackaged, userData);
 }
 
-module.exports = { installBackend, startBackend, waitForBackend, BACKEND_PORT };
+/** Starts the backend, and starts it again if it dies. The new one restores any
+ * recording that was cut off. */
+function keepBackendRunning(isPackaged, userData) {
+  let stopped = false;
+  let child = null;
+  function start() {
+    const startedAt = Date.now();
+    child = startBackend(isPackaged, userData);
+    child.on("exit", async (code, signal) => {
+      // Healthy without this one: another backend already has the port.
+      if (stopped || (await checkHealth()) || stopped) return;
+      console.error(`[backend] stopped unexpectedly (${signal ?? code})`);
+      // One that dies this soon would only do so again.
+      if (Date.now() - startedAt > MIN_RUN_MS) start();
+    });
+  }
+  start();
+  return {
+    stop() {
+      stopped = true;
+      child.kill();
+    },
+  };
+}
+
+module.exports = { installBackend, keepBackendRunning, waitForBackend, BACKEND_PORT };
