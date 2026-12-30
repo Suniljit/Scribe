@@ -460,6 +460,7 @@ function App() {
 
           {screen === "meeting" && selectedRecording && (
             <MeetingScreen
+              key={selectedRecording.id}
               recording={selectedRecording}
               job={job}
               transcript={transcript}

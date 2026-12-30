@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MessageCircle, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -10,10 +10,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/common";
-import { AudioPlayer } from "@/components/AudioPlayer";
+import { AudioPlayer, type AudioPlayerHandle, type Clip } from "@/components/AudioPlayer";
 import { LiveTranscriptView } from "@/components/LiveTranscriptView";
 import { SummaryView } from "@/components/SummaryView";
-import { TranscriptView } from "@/components/TranscriptView";
+import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { api } from "@/lib/api";
 import type { LiveTranscript, RecordingMeta, SummaryJob, TranscriptJob, TranscriptResult } from "@/lib/api";
@@ -64,6 +64,16 @@ export function MeetingScreen({
 }: Props) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftName, setDraftName] = useState(recording.name);
+  const playerRef = useRef<AudioPlayerHandle>(null);
+  const [playingClip, setPlayingClip] = useState<Clip | null>(null);
+  const [currentLine, setCurrentLine] = useState<CurrentLine | null>(null);
+
+  const handleTimeChange = (time: number, jumped: boolean) => {
+    const index = transcript?.segments.findLastIndex((seg) => seg.start <= time) ?? -1;
+    // The same object while the line is the same, so the transcript only
+    // renders again when the line changes.
+    setCurrentLine((line) => (line?.index === index && !jumped ? line : { index, jumped }));
+  };
 
   const jobState = deriveMeetingState(recording, job ?? undefined, summaryJob);
   // Keep showing the transcript we have while it is redone, or if that fails.
@@ -140,7 +150,14 @@ export function MeetingScreen({
         </DropdownMenu>
       </div>
 
-      {recording.status === "stopped" && recording.audio_path && <AudioPlayer src={api.audioUrl(recording.id)} />}
+      {recording.status === "stopped" && recording.audio_path && (
+        <AudioPlayer
+          ref={playerRef}
+          src={api.audioUrl(recording.id)}
+          onClipChange={setPlayingClip}
+          onTimeChange={handleTimeChange}
+        />
+      )}
 
       {!showTabs ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
@@ -197,6 +214,10 @@ export function MeetingScreen({
                 result={transcript}
                 onTranscribe={onTranscribe}
                 onRenameSpeaker={onRenameSpeaker}
+                currentLine={currentLine}
+                playingClip={playingClip}
+                onPlayClip={(clip) => playerRef.current?.playClip(clip)}
+                onPauseClip={() => playerRef.current?.pause()}
               />
             </div>
           </TabsContent>
