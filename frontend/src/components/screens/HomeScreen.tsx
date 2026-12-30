@@ -13,7 +13,6 @@ interface Props extends MeetingRowActions {
   meetings: RecordingListItem[];
   /** Meeting id to project id. */
   assignments: Record<string, string>;
-  query: string;
   meetingCount: (projectId: string) => number;
   unassignedCount: number;
   onOpenProject: (id: string) => void;
@@ -24,7 +23,6 @@ interface Props extends MeetingRowActions {
 export function HomeScreen({
   meetings,
   assignments,
-  query,
   meetingCount,
   unassignedCount,
   onOpenProject,
@@ -33,9 +31,6 @@ export function HomeScreen({
   ...rowActions
 }: Props) {
   const { projects } = rowActions;
-  const filtered = projects.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
-
-  const recent = meetings.filter((m) => m.name.toLowerCase().includes(query.toLowerCase())).slice(0, RECENT_COUNT);
 
   const detailsOf = (m: RecordingListItem) => {
     const project = projects.find((p) => p.id === assignments[m.id]);
@@ -51,11 +46,9 @@ export function HomeScreen({
       <h1 className="text-xl font-bold">Recent meetings</h1>
       {meetings.length === 0 ? (
         <EmptyState title="No meetings yet" description="Use New Recording to capture your first one." />
-      ) : recent.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No meetings match “{query}”.</p>
       ) : (
         <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">
-          {recent.map((m) => (
+          {meetings.slice(0, RECENT_COUNT).map((m) => (
             <MeetingRow key={m.id} meeting={m} details={detailsOf(m)} {...rowActions} />
           ))}
         </div>
@@ -74,11 +67,9 @@ export function HomeScreen({
           title="No projects yet"
           description="Use New Project to group related meetings."
         />
-      ) : filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No projects match “{query}”.</p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          {filtered.map((p) => (
+          {projects.map((p) => (
             <button
               key={p.id}
               onClick={() => onOpenProject(p.id)}

@@ -9,7 +9,6 @@ interface Props extends MeetingRowActions {
   title: string;
   description: string;
   meetings: RecordingListItem[];
-  query: string;
   onEditProject?: () => void;
 }
 
@@ -25,10 +24,7 @@ function groupByDay(meetings: RecordingListItem[]) {
   return days;
 }
 
-export function MeetingListScreen({ title, description, meetings, query, onEditProject, ...rowActions }: Props) {
-  const filtered = meetings.filter((m) => m.name.toLowerCase().includes(query.toLowerCase()));
-  const days = groupByDay(filtered);
-
+export function MeetingListScreen({ title, description, meetings, onEditProject, ...rowActions }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -45,10 +41,8 @@ export function MeetingListScreen({ title, description, meetings, query, onEditP
 
       {meetings.length === 0 ? (
         <EmptyState title="No meetings here yet" description="Record a meeting or move one in from another list." />
-      ) : filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No meetings match “{query}”.</p>
       ) : (
-        days.map(({ day, meetings }) => (
+        groupByDay(meetings).map(({ day, meetings }) => (
           <section key={day}>
             <h2 className="mb-1.5 px-1 text-xs font-semibold text-muted-foreground">{day}</h2>
             <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">

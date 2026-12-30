@@ -7,10 +7,12 @@ import type { Project } from "@/lib/projects";
 interface Props {
   projects: Project[];
   unassignedCount: number;
-  screen: "home" | "project" | "meeting" | "settings";
+  screen: "home" | "project" | "meeting" | "settings" | "search";
   activeProjectId: string | null | undefined;
   query: string;
   onQueryChange: (q: string) => void;
+  /** Goes back to the results of the current query. */
+  onSearch: () => void;
   onHome: () => void;
   onUnassigned: () => void;
   onProject: (id: string) => void;
@@ -59,6 +61,7 @@ export function AppSidebar({
   activeProjectId,
   query,
   onQueryChange,
+  onSearch,
   onHome,
   onUnassigned,
   onProject,
@@ -72,9 +75,14 @@ export function AppSidebar({
       <div className="relative mb-1">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
+          type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onSearch();
+          }}
+          placeholder="Search all meetings"
+          aria-label="Search all meetings"
           className="w-full rounded-lg border border-hairline bg-card/60 py-1.5 pl-8 pr-2.5 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
