@@ -101,8 +101,9 @@ To flag something important, press Control + Option + M from any app, or click
 seconds before. You can change the shortcut in Settings.
 
 While recording, the bar at the top shows how loud you and the call are, and says
-if one side has been silent. The menu bar shows the recording time and a Stop
-command. You can close the window: recording continues until you stop it or quit.
+if one side has been silent. **Pause** leaves out everything until you click
+**Resume**, though macOS still shows the microphone as in use. The menu bar shows
+the recording time, with Pause and Stop commands. You can close the window: recording continues until you stop it or quit.
 
 To correct a transcript, double-click a line to edit its words, or click the
 speaker's name on a line to move it to someone else. An existing summary is then

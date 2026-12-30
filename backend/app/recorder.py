@@ -71,6 +71,8 @@ class Recorder:
         self._speaker_file: sf.SoundFile | None = None
         self._lock = threading.Lock()
         self._start_time: float | None = None
+        self._paused_at: float | None = None
+        self._paused_seconds = 0.0
         self.bleed_detected = False
         self.mic_audio_path: Path | None = None
         self.speaker_audio_path: Path | None = None
@@ -151,6 +153,10 @@ class Recorder:
         temp file. Used both by the CoreAudio `sd.InputStream` callbacks
         above and by the browser-push WebSocket ingestion route."""
         with self._lock:
+            # Capture stays open while paused, so resuming needs no new
+            # permission. Its audio is dropped here, from both tracks alike.
+            if self._paused_at is not None:
+                return
             if track == "mic":
                 if self._mic_file is None:
                     return
@@ -172,6 +178,26 @@ class Recorder:
             if self.live is not None:
                 self.live.feed(track, samples, rate)
 
+    def pause(self) -> None:
+        with self._lock:
+            if self._paused_at is not None:
+                return
+            self._paused_at = time.monotonic()
+            if self.live is not None:
+                self.live.pause()
+
+    def resume(self) -> None:
+        with self._lock:
+            if self._paused_at is None:
+                return
+            self._paused_seconds += time.monotonic() - self._paused_at
+            self._paused_at = None
+
+    @property
+    def paused_seconds(self) -> float:
+        """Length of the pauses that have ended."""
+        return self._paused_seconds
+
     def position(self) -> float | None:
         """How far into the finished recording the audio captured so far
         reaches, in seconds. `None` once the recording is being finished."""
@@ -186,7 +212,11 @@ class Recorder:
         """Also finishes a recording that an earlier process left behind, given
         a recorder that was never started. The caller deletes the temp files
         once the result is saved."""
-        duration = time.monotonic() - (self._start_time or time.monotonic())
+        now = time.monotonic()
+        paused = self._paused_seconds
+        if self._paused_at is not None:
+            paused += now - self._paused_at
+        duration = now - (self._start_time or now) - paused
 
         if self._mic_stream is not None:
             self._mic_stream.stop()

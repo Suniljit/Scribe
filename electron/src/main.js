@@ -28,16 +28,16 @@ function enableSystemAudioCapture() {
   });
 }
 
-function setRecordingStartedAt(startedAt) {
+function setRecordingTime(startedAt, pausedAt = null) {
   recording = startedAt !== null;
   callPrompt.setRecording(recording);
   markMoment.setRecording(recording);
-  recordingTray.setStartedAt(startedAt);
+  recordingTray.setTime(startedAt, pausedAt);
 }
 
 function resetPageState() {
   rendererReady = false;
-  setRecordingStartedAt(null);
+  setRecordingTime(null);
 }
 
 function hideMainWindow() {
@@ -105,6 +105,10 @@ async function createWindow() {
   await mainWindow.loadURL(startUrl);
 }
 
+function requestTogglePause() {
+  mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:toggle-pause"));');
+}
+
 function requestMark() {
   mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:mark-moment"));');
 }
@@ -127,17 +131,22 @@ const callPrompt = createCallPrompt({
   stopRecording,
   showMainWindow,
 });
-const recordingTray = createRecordingTray({ stopRecording, showMainWindow, markMoment: requestMark });
+const recordingTray = createRecordingTray({
+  stopRecording,
+  showMainWindow,
+  markMoment: requestMark,
+  togglePause: requestTogglePause,
+});
 const markMoment = createMarkMoment({
   requestMark,
   onShortcut: (shortcut) => recordingTray.setMarkShortcut(shortcut),
 });
 
-ipcMain.on("recording:state", (event, { callPrompt: enabled, markShortcut, recordingStartedAt }) => {
+ipcMain.on("recording:state", (event, { callPrompt: enabled, markShortcut, recordingStartedAt, recordingPausedAt }) => {
   if (event.sender !== mainWindow?.webContents) return;
   rendererReady = true;
   markMoment.setShortcut(markShortcut);
-  setRecordingStartedAt(recordingStartedAt);
+  setRecordingTime(recordingStartedAt, recordingPausedAt);
   callPrompt.setEnabled(enabled);
   if (recordWhenReady) {
     recordWhenReady = false;

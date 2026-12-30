@@ -89,6 +89,10 @@ class RecordingMeta(BaseModel):
     interrupted: bool = False
     bleed_detected: bool = False
     live_transcription: bool = False
+    # When the recording in progress was paused, or `None` while it is running,
+    # and the length of its earlier pauses. Only the recording timer needs them.
+    paused_at: str | None = None
+    paused_seconds: float = 0.0
     # Moments the user flagged, in seconds from the start of the audio.
     marks: list[float] = []
 

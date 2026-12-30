@@ -110,6 +110,41 @@ def set_track_start_offset(
     return meta
 
 
+@router.post("/{recording_id}/pause", response_model=RecordingMeta)
+def pause_recording(recording_id: str) -> RecordingMeta:
+    """Drops audio until the recording is resumed."""
+    return _set_paused(recording_id, True)
+
+
+@router.post("/{recording_id}/resume", response_model=RecordingMeta)
+def resume_recording(recording_id: str) -> RecordingMeta:
+    return _set_paused(recording_id, False)
+
+
+def _set_paused(recording_id: str, paused: bool) -> RecordingMeta:
+    # So that a recording being finished isn't marked as paused again.
+    with _finish_lock:
+        recorder = _active_recorders.get(recording_id)
+        meta = storage.load_meta(recording_id) if recorder else None
+        if recorder is None or meta is None:
+            raise HTTPException(
+                status_code=404, detail="No active recording with that id"
+            )
+        if paused:
+            recorder.pause()
+            paused_at = meta.paused_at or datetime.now(UTC).isoformat()
+        else:
+            recorder.resume()
+            paused_at = None
+        updated = storage.update_meta(
+            recording_id,
+            paused_at=paused_at,
+            paused_seconds=recorder.paused_seconds,
+        )
+        assert updated is not None
+        return updated
+
+
 @router.post("/{recording_id}/marks", response_model=Mark)
 def add_mark(recording_id: str) -> Mark:
     """Flags the present moment of a recording in progress."""
