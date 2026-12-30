@@ -1,7 +1,8 @@
 # ADR 0009: Parakeet as the default transcription model on Apple Silicon
 
 ## Status
-Accepted. Amends [ADR 0002](0002-transcription-stack.md).
+Accepted. Amends [ADR 0002](0002-transcription-stack.md). Whisper was later removed: see
+[ADR 0021](0021-remove-whisper.md).
 
 ## Context
 ADR 0002 chose Whisper large-v3 for accuracy and accepted slower than real

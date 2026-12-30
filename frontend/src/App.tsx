@@ -20,7 +20,7 @@ import { api } from "@/lib/api";
 import { useProjects } from "@/lib/projects";
 import { useSummaryJobs } from "@/lib/summaries";
 import { useTodos } from "@/lib/todos";
-import { TRANSCRIPTION_OPTIONS, useSettings } from "@/lib/settings";
+import { useSettings } from "@/lib/settings";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
@@ -429,10 +429,7 @@ function App() {
   const handleTranscribe = async () => {
     if (!selectedMeetingId) return;
     try {
-      const j = await api.startTranscription(
-        selectedMeetingId,
-        TRANSCRIPTION_OPTIONS[settings.transcriptionQuality].model,
-      );
+      const j = await api.startTranscription(selectedMeetingId);
       setJob(j);
     } catch (e) {
       setError(String(e));

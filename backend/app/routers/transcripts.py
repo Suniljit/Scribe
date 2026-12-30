@@ -6,7 +6,6 @@ from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
     LineEditRequest,
     SpeakerRenameRequest,
-    TranscribeRequest,
     TranscriptionStatus,
     TranscriptJob,
     TranscriptResult,
@@ -27,9 +26,7 @@ router = APIRouter(
 
 
 @router.post("", response_model=TranscriptJob)
-def transcribe(
-    recording_id: str, body: TranscribeRequest | None = None
-) -> TranscriptJob:
+def transcribe(recording_id: str) -> TranscriptJob:
     # So the audio can't be deleted or converted between these two steps.
     with audio_files.lock:
         meta = storage.load_meta(recording_id)
@@ -41,7 +38,6 @@ def transcribe(
             mic_audio_path=meta.mic_audio_path,
             speaker_audio_path=meta.speaker_audio_path,
             drift_offsets=meta.drift_offsets,
-            model=body.model if body else None,
         )
 
 

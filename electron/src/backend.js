@@ -43,7 +43,6 @@ function packagedEnv(userData) {
     SCRIBE_VERSION: app.getVersion(),
     TRANSCRIBE_DATA_DIR: path.join(userData, "data"),
     UV_PROJECT_ENVIRONMENT: path.join(userData, "venv"),
-    SCRIBE_SUMMARIZER_ENV: path.join(userData, "summarizer-venv"),
     // Not the Mac's own Python, so that every Mac runs the same one.
     UV_PYTHON_INSTALL_DIR: path.join(userData, "python"),
     UV_PYTHON_PREFERENCE: "only-managed",

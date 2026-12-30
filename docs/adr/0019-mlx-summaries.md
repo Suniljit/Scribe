@@ -17,13 +17,11 @@ Other options:
   meetings.
 
 ## Decision
-- **Runtime:** `mlx-lm`, in a helper process (`backend/summarizer/worker.py`) that
+- **Runtime:** `mlx-lm`, in a helper process (`backend/app/summary_worker.py`) that
   loads the model for one summary and is then killed, which returns all of its
   memory.
-- **Its own environment:** `mlx-lm` needs `huggingface-hub` 1.3 or newer and
-  `whisperx` needs one older than 1.0. Installing both together moves pyannote
-  back a major version, which breaks speaker labels. The helper has its own
-  lockfile, and `uv` installs it when the model is downloaded.
+- **Packages:** `mlx-lm` and `llguidance` are ordinary backend dependencies. They
+  couldn't be until WhisperX was removed, which held `huggingface-hub` below 1.0.
 - **Schema:** `llguidance` limits each token to those that keep the answer
   matching the schema.
 - **Model:** `mlx-community/gemma-4-E4B-it-qat-4bit`, pinned to a revision. Settings
@@ -52,9 +50,10 @@ tokens. Ollama ran `gemma4:e4b`, the model Scribe used before.
   runtime.
 - Two meetings are too few to read much into a few points. MLX's memory is its own
   peak count and Ollama's is what `ollama ps` reports, so compare them loosely.
-- The helper's packages take 403 MB.
+- With its own copies of the packages, the helper took 403 MB. It now shares the
+  backend's, so it adds less.
 
 ## Consequences
 - Local summaries need Apple Silicon. Other machines lose them.
 - People who used the Ollama model download a new one, about 7 GB.
-- Scribe has to keep a second lockfile up to date.
+- `mlx-lm` is pinned, because the helper relies on how it generates.

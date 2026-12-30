@@ -1,13 +1,11 @@
 """Runs the local summary model with MLX, on the Mac's GPU (ADR 0019).
 
-The model runs in a helper process (summarizer/worker.py) that lives only as long
-as a summary takes, so none of its memory is held in between. The helper has its
-own environment, because mlx-lm and whisperx can't be installed together.
+The model runs in a helper process (app/summary_worker.py) that lives only as long
+as a summary takes, so none of its memory is held in between.
 """
 
 import json
 import logging
-import os
 import platform
 import shutil
 import subprocess
@@ -26,11 +24,7 @@ from app.model_downloads import cached_bytes, watch
 
 _log = logging.getLogger(__name__)
 
-SUMMARIZER_DIR = BACKEND_DIR / "summarizer"
-# The packaged app keeps it outside the app bundle.
-_ENV_DIR = Path(
-    os.environ.get("SCRIBE_SUMMARIZER_ENV") or SUMMARIZER_DIR / ".venv"
-).resolve()
+_WORKER = "app.summary_worker"
 _FILES = ("*.json", "*.safetensors", "*.jinja", "*.model")
 # Local models on a base M-series chip can take minutes on a long meeting.
 _ANSWER_TIMEOUT_SECONDS = 1800
@@ -43,39 +37,6 @@ _worker: subprocess.Popen[str] | None = None
 def is_supported() -> bool:
     # MLX needs Apple Silicon.
     return sys.platform == "darwin" and platform.machine() == "arm64"
-
-
-def _python() -> Path:
-    return _ENV_DIR / "bin" / "python"
-
-
-def is_installed() -> bool:
-    """Whether the packages that run the model are here."""
-    return _python().exists()
-
-
-def _install() -> None:
-    """Installs or updates the helper's packages. Instant when nothing changed."""
-    # Set by `uv run` for the backend. The packaged app's uv isn't on PATH.
-    uv = os.environ.get("UV") or shutil.which("uv")
-    if uv is None:
-        raise LLMError("Couldn't find uv to set up the local model.")
-    env: dict[str, str] = dict(os.environ)
-    env["UV_PROJECT_ENVIRONMENT"] = str(_ENV_DIR)
-    env.pop("VIRTUAL_ENV", None)
-    result = subprocess.run(
-        [uv, "sync", "--frozen", "--project", str(SUMMARIZER_DIR)],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        _log.error("Couldn't install the summarizer:\n%s", result.stderr)
-        raise LLMError(
-            "Couldn't set up the local model. Check your internet connection and "
-            "try again."
-        )
 
 
 def _revision(model: str) -> str | None:
@@ -127,13 +88,13 @@ def session(model: str) -> Iterator[None]:
         raise LLMError("Local summaries need a Mac with Apple Silicon.")
     with _session_lock:
         path = model_path(model)
-        if path is None or not is_installed():
+        if path is None:
             raise LLMError(
                 "The summary model isn't downloaded yet. Get it in Settings."
             )
-        _install()
         _worker = subprocess.Popen(
-            [str(_python()), str(SUMMARIZER_DIR / "worker.py"), str(path)],
+            [sys.executable, "-m", _WORKER, str(path)],
+            cwd=BACKEND_DIR,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
@@ -206,9 +167,7 @@ def status(model: str) -> dict[str, Any]:
     downloading = download is not None and download["active"]
     return {
         "supported": is_supported(),
-        "model_ready": not downloading
-        and is_installed()
-        and model_path(model) is not None,
+        "model_ready": not downloading and model_path(model) is not None,
         "download": download,
     }
 
@@ -218,17 +177,14 @@ def start_download(model: str) -> None:
     with _download_lock:
         if not is_supported() or (_download and _download["active"]):
             return
-        _download = {"active": True, "step": "engine", "percent": 0, "error": None}
+        _download = {"active": True, "percent": 0, "error": None}
     threading.Thread(target=_run_download, args=(model,), daemon=True).start()
 
 
 def _run_download(model: str) -> None:
     error = None
     try:
-        _install()
         _fetch(model)
-    except LLMError as exc:
-        error = str(exc)
     except Exception:  # noqa: BLE001
         # No connection, a full disk, a wrong model name or Hugging Face down.
         _log.exception("Couldn't download the summary model")
@@ -240,7 +196,6 @@ def _run_download(model: str) -> None:
 
 
 def _fetch(model: str) -> None:
-    _update_download(step="model")
     info = HfApi().model_info(model, revision=_revision(model), files_metadata=True)
     total = sum(
         file.size or 0

@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 import pytest
 
 from app import transcription
@@ -9,21 +8,19 @@ from app import transcription
 def speakers(monkeypatch):
     """Labels one segment, with `nemotron` standing in for the model."""
 
-    def run(nemotron) -> str:
+    def run(nemotron) -> str | None:
         monkeypatch.setattr(transcription, "SPEAKER_MODEL", "nemotron")
         monkeypatch.setattr(transcription, "_run_nemotron", nemotron)
         monkeypatch.setattr(
             transcription,
             "_find_speakers_community",
-            lambda audio: pd.DataFrame(
-                [(0.0, 9.0, "community-1")], columns=["start", "end", "speaker"]
-            ),
+            lambda audio: [(0.0, 9.0, "community-1")],
         )
         result = transcription._assign_speakers(
             np.zeros(16000, np.float32),
-            {"segments": [{"start": 2.0, "end": 4.0, "text": "hello"}]},
+            [{"start": 2.0, "end": 4.0, "text": "hello"}],
         )
-        return result["segments"][0].get("speaker")
+        return result[0].get("speaker")
 
     return run
 
@@ -31,6 +28,11 @@ def speakers(monkeypatch):
 def test_labels_come_from_whoever_talks_most(speakers):
     turns = [(0.0, 2.5, 0), (2.5, 4.0, 1)]
     assert speakers(lambda audio: turns) == "SPEAKER_01"
+
+
+def test_a_speakers_turns_are_added_up(speakers):
+    turns = [(3.2, 4.0, 0), (2.0, 2.7, 0), (2.7, 3.7, 1)]
+    assert speakers(lambda audio: turns) == "SPEAKER_00"
 
 
 def test_silence_gets_no_label(speakers):

@@ -1,7 +1,7 @@
 """Runs the local summary model on the Mac's GPU, in a process of its own, so that
 quitting it gives all of the model's memory back (ADR 0019).
 
-Takes the model's folder as its argument. Reads one JSON request a line on stdin,
+Run as `python -m app.summary_worker`. Takes the model's folder as its argument. Reads one JSON request a line on stdin,
 writes one JSON reply a line on stdout, and exits when stdin closes.
 """
 

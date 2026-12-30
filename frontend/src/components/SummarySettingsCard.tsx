@@ -47,10 +47,9 @@ function LocalModel({ model }: { model: string }) {
   }
   if (downloading) {
     const percent = status.download?.percent ?? 0;
-    const settingUp = status.download?.step === "engine";
     return (
       <div className="flex flex-col gap-1.5">
-        <p className="text-sm">{settingUp ? "Setting up…" : `Downloading the model… ${percent}%`}</p>
+        <p className="text-sm">Downloading the model… {percent}%</p>
         <div
           role="progressbar"
           aria-label="Model download"

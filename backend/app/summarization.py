@@ -252,7 +252,7 @@ def _reason_to_wait(recording_id: str, settings: SummarySettings) -> str | None:
     if not local_model.is_supported():
         return "Local summaries need a Mac with Apple Silicon."
     size = local_model.model_size(model)
-    if size is None or not local_model.is_installed():
+    if size is None:
         return "The summary model isn't downloaded yet. Get it in Settings."
     if _is_recording(other_than=recording_id):
         return "Another recording is in progress."

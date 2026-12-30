@@ -10,8 +10,13 @@ dependencies = [
     "sounddevice>=0.5",
     "numpy>=2.1",
     "soundfile>=0.12",
-    "whisperx>=3.3.1",
+    "pyannote.audio>=4.0",
+    "torch>=2.8",
+    "huggingface-hub>=0.25",
     "parakeet-mlx>=0.8.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    # The local summary model (app/summary_worker.py).
+    "mlx-lm==0.32.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "llguidance==1.11.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "pydantic>=2.9",
     "python-multipart>=0.0.12",
     "python-dotenv>=1.0",
@@ -37,7 +42,7 @@ target-version = "py311"
 allowed-unresolved-imports = [
     "mlx.**",
     "parakeet_mlx.**",
-    # Only in the summarizer's own environment.
+    # Also only installed on Apple Silicon.
     "mlx_lm.**",
     "llguidance.**",
 ]

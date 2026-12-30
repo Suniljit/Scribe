@@ -1,4 +1,3 @@
-import importlib
 
 import numpy as np
 import pytest
@@ -65,14 +64,7 @@ def test_room_noise_does_not_hide_a_pause():
     assert len(clips) == 2
 
 
-@pytest.fixture(scope="module")
-def whisperx_imported():
-    """The app imports whisperx on first use, which can take longer than these
-    tests wait for a job, especially on a fresh install."""
-    importlib.import_module("whisperx.diarize")
-
-
-def _no_speaker_model(audio, result):
+def _no_speaker_model(audio, segments):
     raise RuntimeError("no speaker model")
 
 
@@ -81,7 +73,7 @@ def _no_embedder():
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch, whisperx_imported):
+def client(tmp_path, monkeypatch):
     monkeypatch.setattr(recorder_module, "RECORDINGS_DIR", tmp_path)
     monkeypatch.setattr(storage, "RECORDINGS_DIR", tmp_path)
     monkeypatch.setattr(transcription, "TRANSCRIPTS_DIR", tmp_path)
@@ -146,10 +138,10 @@ def test_text_is_available_while_recording_and_saved_on_stop(client):
 
 
 def test_speakers_are_identified_on_stop(client, monkeypatch):
-    def assign(audio, result):
-        for seg in result["segments"]:
+    def assign(audio, segments):
+        for seg in segments:
             seg["speaker"] = "SPEAKER_00"
-        return result
+        return segments
 
     monkeypatch.setattr(transcription, "_assign_speakers", assign)
     rec_id = _record(client, _tone(2))
@@ -173,7 +165,7 @@ def test_live_failure_falls_back_to_the_whole_recording(client, monkeypatch):
     monkeypatch.setattr(
         transcription,
         "_run_single_track_pipeline",
-        lambda *a, **k: ([TranscriptSegment(start=0, end=1, text="full")], "en"),
+        lambda *a, **k: [TranscriptSegment(start=0, end=1, text="full")],
     )
     rec_id = _record(client, _tone(2))
     client.post(f"/api/recordings/{rec_id}/stop")
@@ -367,10 +359,10 @@ def test_typed_name_is_not_lost_when_the_final_pass_merges_people():
 
 
 def test_rename_during_a_recording_reaches_the_saved_transcript(client, monkeypatch):
-    def assign(audio, result):
-        for seg in result["segments"]:
+    def assign(audio, segments):
+        for seg in segments:
             seg["speaker"] = "SPEAKER_07"
-        return result
+        return segments
 
     monkeypatch.setattr(transcription, "load_embedder", lambda: lambda audio: ANNA)
     monkeypatch.setattr(transcription, "_assign_speakers", assign)

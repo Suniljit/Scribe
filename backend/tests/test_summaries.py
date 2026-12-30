@@ -73,7 +73,6 @@ def prompts(tmp_path, monkeypatch):
         monkeypatch.delenv(env, raising=False)
     monkeypatch.setattr(summarization, "_jobs", {})
     monkeypatch.setattr(local_model, "is_supported", lambda: True)
-    monkeypatch.setattr(local_model, "is_installed", lambda: True)
     monkeypatch.setattr(local_model, "model_size", lambda model: 6_000_000_000)
     monkeypatch.setattr(local_model, "session", lambda model: nullcontext())
     set_free_memory(monkeypatch, 12_000_000_000)
@@ -302,7 +301,6 @@ def test_waits_for_the_user_when_memory_is_short(client, prompts, monkeypatch):
     ("missing", "value", "reason"),
     [
         ("is_supported", False, "Apple Silicon"),
-        ("is_installed", False, "isn't downloaded"),
         ("model_size", None, "isn't downloaded"),
     ],
 )

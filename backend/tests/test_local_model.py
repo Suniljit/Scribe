@@ -7,7 +7,7 @@ import pytest
 from app import local_model
 from app.errors import LLMError
 
-# Answers like summarizer/worker.py. The prompt says how to behave.
+# Answers like app/summary_worker.py. The prompt says how to behave.
 WORKER = """
 import json, sys
 for line in sys.stdin:
@@ -25,18 +25,14 @@ for line in sys.stdin:
 
 @pytest.fixture
 def model(tmp_path, monkeypatch):
-    """A downloaded model and an installed helper."""
-    (tmp_path / "worker.py").write_text(WORKER)
+    """A downloaded model and a stand-in helper."""
+    (tmp_path / "stand_in.py").write_text(WORKER)
     folder = tmp_path / "model"
     folder.mkdir()
     for name in ("config.json", "tokenizer_config.json", "model.safetensors"):
         (folder / name).write_text("{}")
-    python = tmp_path / "bin" / "python"
-    python.parent.mkdir()
-    python.symlink_to(local_model.sys.executable)
-    monkeypatch.setattr(local_model, "SUMMARIZER_DIR", tmp_path)
-    monkeypatch.setattr(local_model, "_ENV_DIR", tmp_path)
-    monkeypatch.setattr(local_model, "_install", lambda: None)
+    monkeypatch.setattr(local_model, "BACKEND_DIR", tmp_path)
+    monkeypatch.setattr(local_model, "_WORKER", "stand_in")
     monkeypatch.setattr(local_model, "is_supported", lambda: True)
     monkeypatch.setattr(local_model, "snapshot_download", lambda *a, **k: str(folder))
     return folder
@@ -88,9 +84,8 @@ def test_download_reports_why_it_failed(model, monkeypatch):
         raise OSError("disk full")
 
     monkeypatch.setattr(local_model, "_download", None)
-    monkeypatch.setattr(local_model, "_install", lambda: None)
     monkeypatch.setattr(local_model, "_fetch", fail)
-    local_model._download = {"active": True, "step": "engine", "percent": 0}
+    local_model._download = {"active": True, "percent": 0}
     local_model._run_download("org/model")
 
     assert local_model._download["active"] is False

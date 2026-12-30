@@ -1,8 +1,8 @@
 """Tells speakers apart with NVIDIA's Nemotron 3 Diarization, on the Mac's GPU (ADR 0016).
 
 Adapted from mlx-audio (https://github.com/Blaizzy/mlx-audio, MIT licence, copyright
-2024 Prince Canuma; full text in nemotron-license.txt), whose dependencies clash with
-whisperx's. Its network follows NVIDIA NeMo (Apache-2.0). Only the most accurate
+2024 Prince Canuma; full text in nemotron-license.txt), whose dependencies clashed with
+those of a package Scribe used then. Its network follows NVIDIA NeMo (Apache-2.0). Only the most accurate
 setting is kept: 27 s of audio at a time. What the model remembers of each voice (the
 "cache") carries the speakers from one window to the next.
 """
