@@ -3,6 +3,8 @@
 [`pyannote/speaker-diarization-community-1`](https://huggingface.co/pyannote/speaker-diarization-community-1)
 (revision `3533c8cf8e369892e6b79ff1bf80f7b0286a54ee`) by pyannoteAI, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The files are unchanged.
+Its `embedding` model also labels speakers while you record
+([ADR 0013](../../docs/adr/0013-live-speaker-labels.md)).
 Scribe carries them because Hugging Face only gives them to signed-in users
 ([ADR 0015](../../docs/adr/0015-bundled-speaker-model.md)).
 

@@ -10,7 +10,8 @@ would cost more the longer the call gets.
 
 ## Decision
 - Each transcribed segment gets a voiceprint from
-  `pyannote/wespeaker-voxceleb-resnet34-LM`, on the CPU. It is about 26 MB and needs no Hugging Face token.
+  `pyannote/wespeaker-voxceleb-resnet34-LM`, on the CPU. It is about 26 MB. Scribe loads the copy shipped in
+  `backend/speaker-model/embedding`, which has the same weights, so nothing is downloaded.
 - `backend/app/voices.py` compares each voiceprint with the voices heard so far
   (cosine similarity) and either adds to the closest one or starts a new one.
 - A new voice is labelled after 5 seconds of speech, so one odd-sounding
@@ -54,6 +55,4 @@ from transcription; loading the voice model showed no clear increase.
 
 ## Consequences
 - Labels can change when the recording stops, since the final pass hears it all.
-- The first recording after an update waits for the voice model to download before
-  any text appears (77 s in the Mac test).
 - With Whisper, a live segment can hold several people but gets one label.

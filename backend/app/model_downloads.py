@@ -24,7 +24,6 @@ from app.config import (
     PARAKEET_REPO,
     SPEAKER_MODEL,
 )
-from app.voices import EMBEDDING_MODEL
 
 _log = logging.getLogger(__name__)
 _PROGRESS_SECONDS = 0.5
@@ -61,14 +60,6 @@ def _models() -> list[_Model]:
                 NEMOTRON_REVISION,
             )
         )
-    models.append(
-        _Model(
-            "Speaker labels while recording",
-            "27 MB",
-            EMBEDDING_MODEL,
-            ("pytorch_model.bin",),
-        )
-    )
     return models
 
 
