@@ -10,7 +10,7 @@ from typing import Any
 
 import psutil
 
-from app import ollama, storage
+from app import local_model, storage
 from app.config import SUMMARIES_DIR
 from app.errors import LLMError
 from app.llm import (
@@ -249,14 +249,15 @@ def _reason_to_wait(recording_id: str, settings: SummarySettings) -> str | None:
         return None
 
     model = settings.model_for("local")
-    if ollama.find_binary() is None and not ollama.is_up():
-        return "Ollama isn't installed yet. See Settings."
-    size = ollama.model_size(model)
+    if not local_model.is_supported():
+        return "Local summaries need a Mac with Apple Silicon."
+    size = local_model.model_size(model)
     if size is None:
         return "The summary model isn't downloaded yet. Get it in Settings."
     if _is_recording(other_than=recording_id):
         return "Another recording is in progress."
-    if ollama.is_loaded(model):
+    # A summary in progress holds the model already, and this one waits for it.
+    if local_model.is_busy():
         return None
     release_models()
     needed = size + _SPARE_MEMORY_BYTES
@@ -329,7 +330,7 @@ def summarize(
     if provider == "local":
         if not _is_recording():
             release_models()
-        with ollama.session(model):
+        with local_model.session(model):
             answer = _ask_in_parts(ask, template, text, note)
     else:
         answer = ask(_prompt(template, text, note))
@@ -390,8 +391,7 @@ def _instructions(template: SummaryTemplate) -> str:
         f'- "{s.key}" ({s.title}): {s.guidance}' for s in template.sections
     )
     return (
-        f"Return JSON with these fields:\n{sections}\n"
-        f'- "{TITLE_KEY}": {TITLE_GUIDANCE}'
+        f'Return JSON with these fields:\n{sections}\n- "{TITLE_KEY}": {TITLE_GUIDANCE}'
     )
 
 
@@ -402,7 +402,9 @@ def _title(answer: dict[str, Any]) -> str:
     title = " ".join(str(answer.get(TITLE_KEY) or "").split())
     title = title.strip("\"'“”*#. ")
     # Speakers can be renamed later, which would leave a wrong name behind.
-    if title.lower() in _PLACEHOLDERS or re.search(r"\bspeaker \d", title, re.IGNORECASE):
+    if title.lower() in _PLACEHOLDERS or re.search(
+        r"\bspeaker \d", title, re.IGNORECASE
+    ):
         return ""
     if len(title) > _MAX_TITLE_CHARS:
         title = title[:_MAX_TITLE_CHARS].rsplit(" ", 1)[0] + "…"
@@ -414,7 +416,7 @@ def _notes_block(note: str) -> str:
         return ""
     return (
         "\n\nNotes the user typed during the meeting. They show what matters to "
-        "the user, and their spelling of names beats the transcript's. \"Me\" and "
+        'the user, and their spelling of names beats the transcript\'s. "Me" and '
         '"I" in them mean the user, whose speaker label is unknown, so write "You" '
         "as the owner of those to-dos:\n"
         f"<notes>\n{note.strip()}\n</notes>"

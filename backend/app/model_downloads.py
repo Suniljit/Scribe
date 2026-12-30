@@ -3,7 +3,8 @@ guide. Without it, each one downloads the first time it's needed."""
 
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -117,26 +118,22 @@ def _fetch(models: list[_Model]) -> None:
         for m in models
         for file in m.files
     )
-    done = threading.Event()
-    watcher = threading.Thread(
-        target=_watch, args=(done, lambda: _downloaded_bytes(models), total)
-    )
-    watcher.start()
-    try:
+    with watch(
+        lambda: cached_bytes([m.repo for m in models]),
+        total,
+        lambda percent: _update(percent=percent),
+    ):
         for model in models:
             for file in model.files:
                 hf_hub_download(model.repo, file, revision=model.revision)
-    finally:
-        done.set()
-        watcher.join()
 
 
-def _downloaded_bytes(models: list[_Model]) -> int:
+def cached_bytes(repos: list[str]) -> int:
     """Read from the cache folder, partial files included, because
     hf_hub_download doesn't report how far it has got."""
     size = 0
-    for model in models:
-        folder = "models--" + model.repo.replace("/", "--")
+    for repo in repos:
+        folder = "models--" + repo.replace("/", "--")
         for blob in Path(constants.HF_HUB_CACHE, folder, "blobs").glob("*"):
             try:
                 stat = blob.stat()
@@ -147,10 +144,25 @@ def _downloaded_bytes(models: list[_Model]) -> int:
     return size
 
 
-def _watch(done: threading.Event, downloaded: Callable[[], int], total: int) -> None:
-    while not done.wait(_PROGRESS_SECONDS):
-        if total:
-            _update(percent=min(99, int(100 * downloaded() / total)))
+@contextmanager
+def watch(
+    downloaded: Callable[[], int], total: int, report: Callable[[int], None]
+) -> Iterator[None]:
+    """Reports the percentage downloaded while the block runs."""
+    done = threading.Event()
+
+    def poll() -> None:
+        while not done.wait(_PROGRESS_SECONDS):
+            if total:
+                report(min(99, int(100 * downloaded() / total)))
+
+    watcher = threading.Thread(target=poll)
+    watcher.start()
+    try:
+        yield
+    finally:
+        done.set()
+        watcher.join()
 
 
 def _update(**changes: Any) -> None:

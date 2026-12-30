@@ -69,7 +69,13 @@ AUX_DEVICE = os.environ.get("TRANSCRIBE_AUX_DEVICE") or _default_aux_device()
 if os.environ.get("HF_TOKEN") == "hf_xxx":
     del os.environ["HF_TOKEN"]
 
-# Where Ollama listens, and the model it summarizes with unless Settings names
-# another (ADR 0011).
-OLLAMA_URL = os.environ.get("SCRIBE_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-LOCAL_SUMMARY_MODEL = os.environ.get("SCRIBE_SUMMARY_MODEL", "gemma4:e4b")
+# The model that summarizes on this Mac unless Settings names another: any MLX
+# model on Hugging Face (ADR 0019). Pinned, so that every Mac runs the same files.
+LOCAL_SUMMARY_MODEL = (
+    os.environ.get("SCRIBE_SUMMARY_MODEL") or "mlx-community/gemma-4-E4B-it-qat-4bit"
+)
+LOCAL_SUMMARY_REVISION = (
+    None
+    if os.environ.get("SCRIBE_SUMMARY_MODEL")
+    else "0f35c6f6d386f7f74e628bd7c6526ce531212300"
+)

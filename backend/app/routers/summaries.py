@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app import ollama, storage
+from app import local_model, storage
 from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
 from app.models import SummarizeRequest, SummaryJob, SummaryResult
 from app.summarization import get_summary, list_jobs, start_summary
@@ -96,14 +96,14 @@ def update_settings(patch: SettingsPatch) -> SettingsView:
 
 @router.get("/summary/local")
 def local_model_status() -> dict[str, Any]:
-    return ollama.status(load_settings().model_for("local"))
+    return local_model.status(load_settings().model_for("local"))
 
 
 @router.post("/summary/local/download")
 def download_local_model() -> dict[str, Any]:
     model = load_settings().model_for("local")
-    ollama.start_download(model)
-    return ollama.status(model)
+    local_model.start_download(model)
+    return local_model.status(model)
 
 
 @router.get("/summary/jobs", response_model=dict[str, SummaryJob])

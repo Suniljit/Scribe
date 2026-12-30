@@ -1,5 +1,5 @@
 """Asks a language model for JSON that matches a schema, either on this
-machine through Ollama or from a hosted provider."""
+machine or from a hosted provider."""
 
 import json
 import math
@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from app.config import OLLAMA_URL
+from app import local_model
 from app.errors import LLMError
 from app.summary_settings import Provider
 
@@ -15,7 +15,6 @@ MAX_OUTPUT_TOKENS = 4096
 # Room for the transcript of a meeting of about two hours. Longer ones are
 # summarized in parts, since context memory comes out of the Mac's own RAM.
 LOCAL_CONTEXT_TOKENS = 32768
-# Local models on a base M-series chip can take minutes on a long meeting.
 _TIMEOUT = httpx.Timeout(1800, connect=10)
 
 _CHAT_URLS: dict[Provider, str] = {
@@ -23,7 +22,7 @@ _CHAT_URLS: dict[Provider, str] = {
     "openrouter": "https://openrouter.ai/api/v1/chat/completions",
 }
 _NAMES: dict[Provider, str] = {
-    "local": "Ollama",
+    "local": "The local model",
     "openai": "OpenAI",
     "anthropic": "Anthropic",
     "openrouter": "OpenRouter",
@@ -32,7 +31,7 @@ _NAMES: dict[Provider, str] = {
 
 def estimate_tokens(text: str) -> int:
     # A cleaned transcript measured 3.6 characters a token on Gemma 4. 3 leaves
-    # a margin, since Ollama silently cuts a prompt that doesn't fit.
+    # a margin.
     return math.ceil(len(text) / 3)
 
 
@@ -48,7 +47,10 @@ def generate_json(
         raise LLMError(f"Add your {_NAMES[provider]} API key in Settings first.")
     try:
         if provider == "local":
-            text = _ollama(model, system, prompt, schema)
+            # The model is the one the caller's `local_model.session` loaded.
+            text = local_model.generate(
+                system, prompt, schema, MAX_OUTPUT_TOKENS, temperature=0.2
+            )
         elif provider == "anthropic":
             text = _anthropic(model, api_key or "", system, prompt, schema)
         else:
@@ -56,8 +58,6 @@ def generate_json(
                 provider, model, api_key or "", system, prompt, schema
             )
     except httpx.ConnectError as exc:
-        if provider == "local":
-            raise LLMError("Ollama stopped while it was working. Try again.") from exc
         raise LLMError(f"Couldn't reach {_NAMES[provider]}.") from exc
     except httpx.TimeoutException as exc:
         raise LLMError(f"{_NAMES[provider]} took too long to answer.") from exc
@@ -91,44 +91,10 @@ def _status_error(
     if status in (401, 403):
         return LLMError(f"{name} rejected the API key. Check it in Settings.")
     if status == 404:
-        if provider == "local":
-            return LLMError(f"{model} isn't downloaded yet. Get it in Settings.")
         return LLMError(f"{name} has no model called {model}. Check it in Settings.")
     if status == 429:
         return LLMError(f"{name} says you've hit a rate or spending limit.")
     return LLMError(f"{name} returned an error: {detail or f'status {status}'}")
-
-
-def _ollama(model: str, system: str, prompt: str, schema: dict) -> str:
-    needed = estimate_tokens(system + prompt) + MAX_OUTPUT_TOKENS
-    context = min(math.ceil(needed / 4096) * 4096, LOCAL_CONTEXT_TOKENS)
-    response = httpx.post(
-        f"{OLLAMA_URL}/api/chat",
-        timeout=_TIMEOUT,
-        json={
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": prompt},
-            ],
-            "format": schema,
-            "stream": False,
-            "think": False,
-            # Covers the gap between the parts of a long meeting. The model is
-            # unloaded as soon as the summary is done (see ollama.session).
-            "keep_alive": "5m",
-            "options": {
-                "num_ctx": context,
-                "num_predict": MAX_OUTPUT_TOKENS,
-                "temperature": 0.2,
-            },
-        },
-    )
-    _raise_for_status("local", model, response)
-    body = response.json()
-    if body.get("done_reason") == "length":
-        raise LLMError("The model ran on for too long and was stopped. Try again.")
-    return body["message"]["content"]
 
 
 def _chat_completions(

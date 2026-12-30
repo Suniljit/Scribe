@@ -22,7 +22,6 @@ const PROVIDERS: Record<SummaryProvider, string> = {
 
 function LocalModel({ model }: { model: string }) {
   const [status, setStatus] = useState<LocalModelStatus | null>(null);
-  const installed = status?.installed ?? false;
   const downloading = status?.download?.active ?? false;
 
   useEffect(() => {
@@ -35,33 +34,22 @@ function LocalModel({ model }: { model: string }) {
         })
         .catch(() => {});
     void load();
-    // Once Ollama is installed, checking the model starts it for a moment, so
-    // that's only repeated to follow a download.
-    const interval = installed && !downloading ? undefined : setInterval(load, 1500);
+    const interval = downloading ? setInterval(load, 1500) : undefined;
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [model, installed, downloading]);
+  }, [model, downloading]);
 
   if (!status) return null;
-  if (!status.installed && !status.can_install) {
-    return (
-      <p className="text-sm">
-        Local summaries need Ollama, a free app that runs the model.{" "}
-        <a href="https://ollama.com/download" target="_blank" rel="noreferrer" className="text-brand underline">
-          Download Ollama
-        </a>
-        , then come back here.
-      </p>
-    );
+  if (!status.supported) {
+    return <p className="text-sm">Local summaries need a Mac with Apple Silicon.</p>;
   }
   if (downloading) {
     const percent = status.download?.percent ?? 0;
-    const what = status.download?.step === "ollama" ? "Ollama" : "the model";
     return (
       <div className="flex flex-col gap-1.5">
-        <p className="text-sm">Downloading {what}… {percent}%</p>
+        <p className="text-sm">Downloading the model… {percent}%</p>
         <div
           role="progressbar"
           aria-label="Model download"
@@ -86,7 +74,6 @@ function LocalModel({ model }: { model: string }) {
     <div className="flex flex-col items-start gap-2">
       <p className="text-sm">
         The model isn't downloaded yet. The default one is about 7 GB.
-        {!status.installed && " Scribe also downloads Ollama, the free app that runs it (about 200 MB)."}
       </p>
       {status.download?.error && <p className="text-sm text-destructive">{status.download.error}</p>}
       <Button size="sm" onClick={() => api.downloadLocalModel().then(setStatus).catch(() => {})}>

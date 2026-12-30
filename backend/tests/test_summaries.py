@@ -1,12 +1,20 @@
 import stat
 import time
+from contextlib import nullcontext
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app import llm, ollama, storage, summarization, summary_settings, transcription
+from app import (
+    llm,
+    local_model,
+    storage,
+    summarization,
+    summary_settings,
+    transcription,
+)
 from app.errors import LLMError
 from app.models import (
     RecordingMeta,
@@ -64,11 +72,9 @@ def prompts(tmp_path, monkeypatch):
     for env in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "OPENROUTER_API_KEY"):
         monkeypatch.delenv(env, raising=False)
     monkeypatch.setattr(summarization, "_jobs", {})
-    monkeypatch.setattr(ollama, "find_binary", lambda: "/bin/ollama")
-    monkeypatch.setattr(ollama, "is_up", lambda: True)
-    monkeypatch.setattr(ollama, "is_loaded", lambda model: False)
-    monkeypatch.setattr(ollama, "model_size", lambda model: 6_000_000_000)
-    monkeypatch.setattr(ollama, "_unload", lambda model: None)
+    monkeypatch.setattr(local_model, "is_supported", lambda: True)
+    monkeypatch.setattr(local_model, "model_size", lambda model: 6_000_000_000)
+    monkeypatch.setattr(local_model, "session", lambda model: nullcontext())
     set_free_memory(monkeypatch, 12_000_000_000)
 
     sent: list[str] = []
@@ -227,13 +233,13 @@ def test_unknown_template_or_transcript_is_refused(client):
 
 def test_model_errors_reach_the_user(client, monkeypatch):
     def fail(*args):
-        raise LLMError("Ollama isn't installed.")
+        raise LLMError("The local model stopped.")
 
     monkeypatch.setattr(summarization, "generate_json", fail)
     client.post(URL, json={"template_id": "general"})
 
     job = wait_for_job(client)
-    assert (job["status"], job["error"]) == ("failed", "Ollama isn't installed.")
+    assert (job["status"], job["error"]) == ("failed", "The local model stopped.")
 
 
 def test_long_meetings_are_summarized_in_parts_locally(client, prompts, monkeypatch):
@@ -293,16 +299,25 @@ def test_waits_for_the_user_when_memory_is_short(client, prompts, monkeypatch):
 
 @pytest.mark.parametrize(
     ("missing", "value", "reason"),
-    [("find_binary", None, "isn't installed"), ("model_size", None, "isn't downloaded")],
+    [
+        ("is_supported", False, "Apple Silicon"),
+        ("model_size", None, "isn't downloaded"),
+    ],
 )
 def test_waits_for_the_user_when_setup_is_missing(
     client, monkeypatch, missing, value, reason
 ):
-    monkeypatch.setattr(ollama, "is_up", lambda: False)
-    monkeypatch.setattr(ollama, missing, lambda *args: value)
+    monkeypatch.setattr(local_model, missing, lambda *args: value)
     summarization.summarize_automatically(ID)
 
     assert reason in wait_for_job(client)["error"]
+
+
+def test_an_ollama_model_name_from_before_falls_back_to_the_default():
+    settings = SummarySettings(models={"local": "gemma4:e4b"})
+    assert settings.model_for("local") == DEFAULT_MODELS["local"]
+    settings.models["local"] = "mlx-community/some-model"
+    assert settings.model_for("local") == "mlx-community/some-model"
 
 
 def test_waits_while_another_meeting_is_recorded(client, monkeypatch):
@@ -385,20 +400,24 @@ def call(provider, monkeypatch, reply, status=200):
     return captured, result
 
 
-def test_ollama_request_fits_the_prompt_and_output(monkeypatch):
-    reply = {"message": {"content": '{"a": 1}'}, "done_reason": "stop"}
-    request, result = call("local", monkeypatch, reply)
+def test_the_local_model_is_given_the_schema(monkeypatch):
+    sent = []
+
+    def generate(*args, **kwargs):
+        sent.append(args)
+        return '{"a": 1}'
+
+    monkeypatch.setattr(local_model, "generate", generate)
+    schema = {"type": "object"}
+    result = llm.generate_json("local", "org/model", None, "sys", "prompt", schema)
 
     assert result == {"a": 1}
-    assert request["json"]["format"] == {"type": "object"}
-    assert request["json"]["options"]["num_ctx"] > llm.MAX_OUTPUT_TOKENS
+    assert sent == [("sys", "prompt", schema, llm.MAX_OUTPUT_TOKENS)]
 
 
 @pytest.mark.parametrize("provider", ["openai", "openrouter"])
 def test_chat_completions_request(monkeypatch, provider):
-    reply = {
-        "choices": [{"message": {"content": '{"a": 1}'}, "finish_reason": "stop"}]
-    }
+    reply = {"choices": [{"message": {"content": '{"a": 1}'}, "finish_reason": "stop"}]}
     request, result = call(provider, monkeypatch, reply)
 
     assert result == {"a": 1}
@@ -408,7 +427,8 @@ def test_chat_completions_request(monkeypatch, provider):
 
 
 @pytest.mark.parametrize(
-    ("status", "message"), [(401, "rejected the API key"), (404, "no model"), (429, "limit")]
+    ("status", "message"),
+    [(401, "rejected the API key"), (404, "no model"), (429, "limit")],
 )
 def test_provider_errors_are_explained(monkeypatch, status, message):
     with pytest.raises(LLMError, match=message):
@@ -416,76 +436,17 @@ def test_provider_errors_are_explained(monkeypatch, status, message):
 
 
 def test_cut_off_or_invalid_answers_are_errors(monkeypatch):
-    cut = {"message": {"content": '{"a"'}, "done_reason": "length"}
-    with pytest.raises(LLMError, match="too long"):
-        call("local", monkeypatch, cut)
-    bad = {"message": {"content": "hello"}, "done_reason": "stop"}
+    cut = {"choices": [{"message": {"content": '{"a"'}, "finish_reason": "length"}]}
+    with pytest.raises(LLMError, match="complete summary"):
+        call("openai", monkeypatch, cut)
+    bad = {"choices": [{"message": {"content": "hello"}, "finish_reason": "stop"}]}
     with pytest.raises(LLMError, match="wasn't usable"):
-        call("local", monkeypatch, bad)
+        call("openai", monkeypatch, bad)
 
 
 def test_hosted_provider_without_a_key(monkeypatch):
     with pytest.raises(LLMError, match="Add your Anthropic API key"):
         llm.generate_json("anthropic", "m", None, "s", "p", {})
-
-
-# --- Ollama's lifetime ---
-
-
-@pytest.fixture
-def lifecycle(monkeypatch):
-    events: list[str] = []
-    monkeypatch.setattr(ollama, "_process", None)
-    monkeypatch.setattr(ollama, "is_loaded", lambda model: False)
-    monkeypatch.setattr(ollama, "_unload", lambda model: events.append("unload"))
-
-    def start():
-        events.append("start")
-        monkeypatch.setattr(ollama, "_process", object())
-
-    def stop():
-        events.append("stop")
-        ollama._process = None
-
-    monkeypatch.setattr(ollama, "_start", start)
-    monkeypatch.setattr(ollama, "_stop", stop)
-    return events
-
-
-def test_ollama_is_started_and_stopped_around_overlapping_work(lifecycle, monkeypatch):
-    monkeypatch.setattr(ollama, "is_up", lambda: ollama._process is not None)
-    with ollama.session("m"):
-        with ollama.session("m"):
-            pass
-        assert lifecycle == ["start"]
-    assert lifecycle == ["start", "stop"]
-
-
-def test_ollama_is_stopped_when_the_work_fails(lifecycle, monkeypatch):
-    monkeypatch.setattr(ollama, "is_up", lambda: False)
-    with pytest.raises(LLMError), ollama.session("m"):
-        raise LLMError("x")
-    assert lifecycle == ["start", "stop"]
-
-
-def test_an_ollama_the_user_runs_is_left_running(lifecycle, monkeypatch):
-    monkeypatch.setattr(ollama, "is_up", lambda: True)
-    with ollama.session("m"):
-        pass
-    assert lifecycle == ["unload"]
-
-
-def test_model_size_starts_ollama_only_to_ask(lifecycle, monkeypatch):
-    monkeypatch.setattr(ollama, "is_up", lambda: ollama._process is not None)
-    reply = {"models": [{"name": "gemma4:e4b", "size": 7}]}
-
-    def get(url, **kwargs):
-        return httpx.Response(200, json=reply, request=httpx.Request("GET", url))
-
-    monkeypatch.setattr(ollama.httpx, "get", get)
-    assert ollama.model_size("gemma4:e4b") == 7
-    assert ollama.model_size("gemma4:12b") is None
-    assert lifecycle == ["start", "stop"] * 2
 
 
 def test_settings_file_round_trips(prompts):
