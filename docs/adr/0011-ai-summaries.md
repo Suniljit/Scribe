@@ -46,6 +46,11 @@ a 32K context.
   schema are built.
 - **Grounding:** the user's typed notes are included and win on spelling. A
   to-do owner who appears in neither the transcript nor the notes is removed.
+- **Renamed speakers:** the saved summary keeps the names the model wrote, plus
+  who spoke each transcript line at the time. Reading a summary compares that
+  with the transcript now and puts the current names in the text. So a rename
+  needs no model, can be corrected or undone, and works while a summary is still
+  being written. If the transcript was redone, old names stay as they were.
 - **Automatic runs:** a summary starts when a transcript is ready. With a local
   model it is skipped, with the reason shown in the app, when Ollama or the
   model is missing, another recording is running, or free memory is below the
