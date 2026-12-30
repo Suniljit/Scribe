@@ -119,7 +119,11 @@ export interface LocalModelStatus {
   download: { active: boolean; percent: number; error: string | null } | null;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** "clean" is the shortened text that summaries are made from. */
+export type TranscriptFormat = "txt" | "clean" | "docx" | "srt" | "vtt";
+export type SummaryFormat = "docx" | "md" | "txt";
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
     ...init,
@@ -128,7 +132,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const detail = await res.json().catch(() => ({}));
     throw new Error(detail.detail ?? `Request failed: ${res.status}`);
   }
-  return res.json();
+  return res;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await send(path, init)).json();
 }
 
 export const api = {
@@ -182,7 +190,10 @@ export const api = {
 
   audioUrl: (id: string) => `${API_BASE}/api/recordings/${id}/audio`,
 
-  transcriptVttUrl: (id: string) => `${API_BASE}/api/recordings/${id}/transcript/vtt`,
+  exportTranscript: (id: string, format: TranscriptFormat) =>
+    send(`/api/recordings/${id}/transcript/download?format=${format}`),
+
+  exportSummary: (id: string, format: SummaryFormat) => send(`/api/recordings/${id}/summary/download?format=${format}`),
 
   // Without a model, the backend picks the fastest one for the machine.
   startTranscription: (id: string, model?: TranscriptionModel) =>

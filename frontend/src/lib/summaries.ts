@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type SummaryJob, type SummaryResult } from "@/lib/api";
+import { api, type SummaryJob } from "@/lib/api";
 
 const POLL_MS = 3000;
 
@@ -24,22 +24,4 @@ export function useSummaryJobs() {
   );
 
   return { jobs, start };
-}
-
-export function summaryToMarkdown(title: string, summary: SummaryResult): string {
-  const blocks = summary.sections.flatMap((s) => {
-    const lines =
-      s.kind === "text"
-        ? [s.text]
-        : s.kind === "list"
-          ? s.items.map((item) => `- ${item}`)
-          : s.todos.map((t) => {
-              const details = [t.owner, t.due && `due ${t.due}`].filter(Boolean).join(", ");
-              return `- [ ] ${t.task}${details ? ` (${details})` : ""}`;
-            });
-    const content = lines.filter(Boolean);
-    if (content.length === 0 && !s.always_show) return [];
-    return [`## ${s.title}\n${content.length > 0 ? content.join("\n") : "None recorded"}`];
-  });
-  return [`# ${title}`, ...blocks].join("\n\n");
 }
