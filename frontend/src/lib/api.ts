@@ -27,6 +27,8 @@ export interface RecordingMeta {
 
 export type TranscriptionStatus = "not_started" | "queued" | "running" | "done" | "failed";
 
+export type TranscriptionModel = "parakeet" | "large-v3-turbo" | "large-v3";
+
 export interface TranscriptJob {
   recording_id: string;
   status: TranscriptionStatus;
@@ -102,7 +104,12 @@ export const api = {
 
   transcriptVttUrl: (id: string) => `${API_BASE}/api/recordings/${id}/transcript/vtt`,
 
-  startTranscription: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript`, { method: "POST" }),
+  // Without a model, the backend picks the fastest one for the machine.
+  startTranscription: (id: string, model?: TranscriptionModel) =>
+    request<TranscriptJob>(`/api/recordings/${id}/transcript`, {
+      method: "POST",
+      body: JSON.stringify({ model: model ?? null }),
+    }),
 
   getTranscriptStatus: (id: string) => request<TranscriptJob>(`/api/recordings/${id}/transcript/status`),
 

@@ -1,4 +1,6 @@
 import os
+import platform
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -19,10 +21,27 @@ CHANNELS = 1
 # aligning per-track transcript timestamps before merging (ADR 0005).
 DRIFT_RESYNC_WINDOW_SECONDS = 60
 
-# faster-whisper model size. large-v3 chosen for accuracy; int8 compute type keeps
-# peak RAM well under the 10GB budget on CPU. This stage runs on CTranslate2,
-# which has no MPS backend on macOS, so it always runs on CPU (ADR 0002).
-WHISPER_MODEL = os.environ.get("TRANSCRIBE_WHISPER_MODEL", "large-v3")
+PARAKEET = "parakeet"
+PARAKEET_REPO = "mlx-community/parakeet-tdt-0.6b-v2"
+
+
+def _default_transcription_model() -> str:
+    # Parakeet runs through MLX, which needs Apple Silicon. Everything else
+    # falls back to Whisper turbo on CPU (ADR 0009).
+    if sys.platform == "darwin" and platform.machine() == "arm64":
+        return PARAKEET
+    return "large-v3-turbo"
+
+
+# "parakeet", or any faster-whisper model name (e.g. "large-v3"). Used when a
+# transcription request doesn't name a model.
+TRANSCRIPTION_MODEL = (
+    os.environ.get("TRANSCRIBE_MODEL") or _default_transcription_model()
+)
+
+# Whisper models only. This stage runs on CTranslate2, which has no MPS backend
+# on macOS, so it always runs on CPU; int8 keeps peak RAM well under the 10GB
+# budget there (ADR 0002).
 WHISPER_COMPUTE_TYPE = os.environ.get("TRANSCRIBE_WHISPER_COMPUTE", "int8")
 WHISPER_DEVICE = os.environ.get("TRANSCRIBE_WHISPER_DEVICE", "cpu")
 

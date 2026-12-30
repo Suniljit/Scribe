@@ -1,15 +1,19 @@
 import bisect
 import gc
+import math
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 
 from app.config import (
     AUX_DEVICE,
     HF_TOKEN,
+    PARAKEET,
+    PARAKEET_REPO,
+    TRANSCRIPTION_MODEL,
     TRANSCRIPTS_DIR,
     WHISPER_COMPUTE_TYPE,
     WHISPER_DEVICE,
-    WHISPER_MODEL,
 )
 from app.models import (
     TranscriptionStatus,
@@ -21,7 +25,12 @@ from app.models import (
 _jobs: dict[str, TranscriptJob] = {}
 _jobs_lock = threading.Lock()
 _whisper_model = None
+_whisper_model_name: str | None = None
 _model_lock = threading.Lock()
+_parakeet_model = None
+# MLX ties arrays to the thread that created them, and every job runs on its
+# own thread, so all Parakeet work (loading included) stays on this one.
+_parakeet_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="parakeet")
 
 
 def _transcript_path(recording_id: str):
@@ -71,16 +80,63 @@ def delete_job(recording_id: str) -> None:
         _jobs.pop(recording_id, None)
 
 
-def _get_whisper_model():
-    global _whisper_model
+def _get_whisper_model(name: str):
+    global _whisper_model, _whisper_model_name
     with _model_lock:
-        if _whisper_model is None:
+        if _whisper_model is None or _whisper_model_name != name:
             import whisperx
 
             _whisper_model = whisperx.load_model(
-                WHISPER_MODEL, WHISPER_DEVICE, compute_type=WHISPER_COMPUTE_TYPE
+                name, WHISPER_DEVICE, compute_type=WHISPER_COMPUTE_TYPE
             )
+            _whisper_model_name = name
         return _whisper_model
+
+
+def _transcribe_parakeet(audio_path: str) -> list[dict]:
+    return _parakeet_executor.submit(_run_parakeet, audio_path).result()
+
+
+def _run_parakeet(audio_path: str) -> list[dict]:
+    global _parakeet_model
+    # Only installed on Apple Silicon (see pyproject.toml).
+    from parakeet_mlx import (  # ty: ignore[unresolved-import]
+        DecodingConfig,
+        SentenceConfig,
+        from_pretrained,
+    )
+
+    if _parakeet_model is None:
+        _parakeet_model = from_pretrained(PARAKEET_REPO)
+
+    result = _parakeet_model.transcribe(
+        audio_path,
+        # Chunked so memory stays flat on long meetings.
+        chunk_duration=120.0,
+        overlap_duration=15.0,
+        # Segments normally end at punctuation; these split run-on speech so
+        # one segment doesn't span a long pause or several speakers.
+        decoding_config=DecodingConfig(
+            sentence=SentenceConfig(silence_gap=2.0, max_duration=30.0)
+        ),
+    )
+    return _parakeet_segments(result.sentences)
+
+
+def _parakeet_segments(sentences) -> list[dict]:
+    """Convert Parakeet sentences to whisperx's segment shape. `confidence` is
+    a geometric mean over tokens, so its log plays the role of Whisper's
+    `avg_logprob` when bleed dedup compares the two tracks."""
+    return [
+        {
+            "start": s.start,
+            "end": s.end,
+            "text": s.text,
+            "avg_logprob": math.log(max(s.confidence, 1e-10)),
+        }
+        for s in sentences
+        if s.text.strip()
+    ]
 
 
 def start_transcription(
@@ -89,6 +145,7 @@ def start_transcription(
     mic_audio_path: str | None = None,
     speaker_audio_path: str | None = None,
     drift_offsets: list[tuple[float, float]] | None = None,
+    model: str | None = None,
 ) -> TranscriptJob:
     existing = get_job(recording_id)
     if existing.status in (TranscriptionStatus.QUEUED, TranscriptionStatus.RUNNING):
@@ -107,6 +164,7 @@ def start_transcription(
             mic_audio_path,
             speaker_audio_path,
             drift_offsets,
+            model or TRANSCRIPTION_MODEL,
         ),
         daemon=True,
     )
@@ -120,6 +178,7 @@ def _run_pipeline(
     mic_audio_path: str | None,
     speaker_audio_path: str | None,
     drift_offsets: list[tuple[float, float]] | None,
+    model_name: str,
 ) -> None:
     try:
         if mic_audio_path and speaker_audio_path:
@@ -128,10 +187,11 @@ def _run_pipeline(
                 mic_audio_path,
                 speaker_audio_path,
                 drift_offsets or [],
+                model_name,
             )
         else:
             segments, language = _run_single_track_pipeline(
-                recording_id, audio_path, track=None
+                recording_id, audio_path, track=None, model_name=model_name
             )
 
         transcript = TranscriptResult(
@@ -161,12 +221,13 @@ def _run_dual_track_pipeline(
     mic_audio_path: str,
     speaker_audio_path: str,
     drift_offsets: list[tuple[float, float]],
+    model_name: str,
 ) -> tuple[list[TranscriptSegment], str | None]:
     mic_segments, language = _run_single_track_pipeline(
-        recording_id, mic_audio_path, track="mic"
+        recording_id, mic_audio_path, track="mic", model_name=model_name
     )
     speaker_segments, _ = _run_single_track_pipeline(
-        recording_id, speaker_audio_path, track="speaker"
+        recording_id, speaker_audio_path, track="speaker", model_name=model_name
     )
     speaker_segments = _apply_drift_correction(speaker_segments, drift_offsets)
     mic_segments, speaker_segments = _dedup_bleed_segments(mic_segments, speaker_segments)
@@ -175,7 +236,7 @@ def _run_dual_track_pipeline(
 
 
 def _run_single_track_pipeline(
-    recording_id: str, audio_path: str, track: str | None
+    recording_id: str, audio_path: str, track: str | None, model_name: str
 ) -> tuple[list[TranscriptSegment], str | None]:
     import whisperx
     import whisperx.diarize
@@ -198,30 +259,35 @@ def _run_single_track_pipeline(
             progress=f"{progress_prefix}transcribing",
         )
     )
-    model = _get_whisper_model()
-    result = model.transcribe(audio, batch_size=8, language="en")
-    language = result.get("language")
+    if model_name == PARAKEET:
+        # Parakeet's own timestamps are used as is, so there's no align stage.
+        language = "en"
+        result = {"segments": _transcribe_parakeet(audio_path)}
+    else:
+        model = _get_whisper_model(model_name)
+        result = model.transcribe(audio, batch_size=8, language="en")
+        language = result.get("language")
 
-    _set_job(
-        TranscriptJob(
-            recording_id=recording_id,
-            status=TranscriptionStatus.RUNNING,
-            progress=f"{progress_prefix}aligning",
+        _set_job(
+            TranscriptJob(
+                recording_id=recording_id,
+                status=TranscriptionStatus.RUNNING,
+                progress=f"{progress_prefix}aligning",
+            )
         )
-    )
-    align_model, align_metadata = whisperx.load_align_model(
-        language_code=language, device=AUX_DEVICE
-    )
-    result = whisperx.align(
-        result["segments"],
-        align_model,
-        align_metadata,
-        audio,
-        AUX_DEVICE,
-        return_char_alignments=False,
-    )
-    del align_model
-    gc.collect()
+        align_model, align_metadata = whisperx.load_align_model(
+            language_code=language, device=AUX_DEVICE
+        )
+        result = whisperx.align(
+            result["segments"],
+            align_model,
+            align_metadata,
+            audio,
+            AUX_DEVICE,
+            return_char_alignments=False,
+        )
+        del align_model
+        gc.collect()
 
     _set_job(
         TranscriptJob(
