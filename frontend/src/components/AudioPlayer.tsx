@@ -19,13 +19,15 @@ export interface AudioPlayerHandle {
 interface Props {
   src: string;
   ref?: Ref<AudioPlayerHandle>;
+  /** Where playback starts, in seconds. */
+  startAt?: number;
   /** Called with the clip that starts playing, and with null once it's no longer playing as a clip. */
   onClipChange?: (clip: Clip | null) => void;
   /** Called as playback moves on, and when the user jumps to another time. */
   onTimeChange?: (time: number, jumped: boolean) => void;
 }
 
-export function AudioPlayer({ src, ref, onClipChange, onTimeChange }: Props) {
+export function AudioPlayer({ src, ref, startAt = 0, onClipChange, onTimeChange }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const clipTimerRef = useRef<number | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -39,6 +41,12 @@ export function AudioPlayer({ src, ref, onClipChange, onTimeChange }: Props) {
   }, [src]);
 
   useEffect(() => () => window.clearTimeout(clipTimerRef.current), [src]);
+
+  // Otherwise onLoadedMetadata does this.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio && startAt && audio.readyState >= HTMLMediaElement.HAVE_METADATA) audio.currentTime = startAt;
+  }, [startAt]);
 
   const endClip = () => {
     window.clearTimeout(clipTimerRef.current);
@@ -103,7 +111,10 @@ export function AudioPlayer({ src, ref, onClipChange, onTimeChange }: Props) {
           endClip();
         }}
         onEnded={() => setIsPlaying(false)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          setDuration(e.currentTarget.duration);
+          if (startAt) e.currentTarget.currentTime = startAt;
+        }}
         onTimeUpdate={(e) => {
           setCurrentTime(e.currentTarget.currentTime);
           onTimeChange?.(e.currentTarget.currentTime, false);
