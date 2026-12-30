@@ -13,6 +13,8 @@ from app.voices import Embed, Voice, VoiceTracker, cut_speech
 
 _log = logging.getLogger(__name__)
 
+_PAUSE = "pause"
+
 _FRAME_SECONDS = 0.05
 # Quieter than this (about -60 dBFS) is never speech.
 _SILENCE_RMS = 0.001
@@ -55,6 +57,12 @@ class TrackSplitter:
             cut = self._cut_point()
             if cut is not None:
                 yield self._take(cut)
+
+    def pause(self) -> Iterator[tuple[float, np.ndarray]]:
+        """Ends the clip in progress, so its text doesn't wait for the pause to end."""
+        if self._levels and max(self._levels) > _SILENCE_RMS:
+            self._min_frames = _MIN_FRAMES
+            yield self._take(len(self._frames))
 
     def flush(self) -> Iterator[tuple[float, np.ndarray]]:
         if len(self._partial):
@@ -119,7 +127,10 @@ class LiveTranscriber:
         # Shared by both tracks: a call played out loud reaches the mic too, and
         # should not turn each remote person into two speakers.
         self._voices = VoiceTracker()
-        self._queue: queue.Queue[tuple[str, np.ndarray, int] | None] = queue.Queue()
+        # A string is the `_PAUSE` marker.
+        self._queue: queue.Queue[tuple[str, np.ndarray, int] | str | None] = (
+            queue.Queue()
+        )
         self._segments: dict[str, list[tuple[TranscriptSegment, Voice | None]]] = {
             "mic": [],
             "speaker": [],
@@ -138,6 +149,10 @@ class LiveTranscriber:
             return
         mono = samples.mean(axis=1) if samples.ndim > 1 else samples.copy()
         self._queue.put((track, mono, rate))
+
+    def pause(self) -> None:
+        if self.error is None:
+            self._queue.put(_PAUSE)
 
     def finish(self) -> dict[str, list[TranscriptSegment]]:
         """Transcribe whatever is still queued, then return each track's
@@ -178,6 +193,11 @@ class LiveTranscriber:
             self._start_labelling()
             self._ready = True
             while (item := self._queue.get()) is not None:
+                if isinstance(item, str):
+                    for track, splitter in self._splitters.items():
+                        for start, clip in splitter.pause():
+                            self._add_clip(track, start, clip, splitter.rate)
+                    continue
                 track, samples, rate = item
                 if track not in self._splitters:
                     self._splitters[track] = TrackSplitter(rate)
