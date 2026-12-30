@@ -19,9 +19,10 @@ a rejected idea (Q4_K_M weights, 4 CPU cores, no GPU).
 | Reversed launch date right | yes | yes |
 | Unowned to-do | listed without an owner | only under open questions |
 
-A second Gemma run through the app, with typed notes added, used the notes but
-missed one of the nine to-dos and wrote "staging" where the speaker meant
-production. Summaries need a check against the transcript, and the app says so.
+Three more Gemma runs through the app, with typed notes added, used the notes
+and each caught eight of the nine to-dos, missing a different one. One of them
+wrote "staging" where the speaker meant production. Summaries need a check
+against the transcript, and the app says so.
 One meeting can't rank models in general, but it shows Gemma is good enough to
 start with. Times on a Mac's GPU will differ. Gemma's process took 6.0 GB with
 a 32K context.
