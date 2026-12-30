@@ -173,6 +173,11 @@ export interface LocalModelStatus {
   download: { active: boolean; step: "ollama" | "model"; percent: number; error: string | null } | null;
 }
 
+export interface SetupModels {
+  models: { label: string; size: string; ready: boolean }[];
+  download: { active: boolean; percent: number; error: string | null } | null;
+}
+
 /** Everything the page stores that isn't about one meeting. */
 export interface Library {
   projects: Project[];
@@ -237,6 +242,10 @@ export const api = {
 
   saveVocabulary: (terms: string[]) =>
     request<{ terms: string[] }>("/api/vocabulary", { method: "PUT", body: JSON.stringify({ terms }) }),
+
+  getSetupModels: () => request<SetupModels>("/api/setup/models"),
+
+  downloadSetupModels: () => request<SetupModels>("/api/setup/models/download", { method: "POST" }),
 
   listVoices: () => request<SavedVoice[]>("/api/voices"),
 

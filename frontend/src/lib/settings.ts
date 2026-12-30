@@ -14,6 +14,8 @@ export interface Settings {
   callPrompt: boolean;
   /** An Electron accelerator, or "" for no shortcut. */
   markShortcut: string;
+  /** Set once the first launch guide is finished or closed. */
+  setupGuideDone: boolean;
 }
 
 export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
@@ -37,6 +39,7 @@ const DEFAULTS: Settings = {
   defaultSpeakerIndex: null,
   callPrompt: true,
   markShortcut: "Control+Alt+M",
+  setupGuideDone: false,
 };
 
 export function useSettings() {

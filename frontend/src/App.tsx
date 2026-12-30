@@ -7,6 +7,7 @@ import { RecordingBanner } from "@/components/layout/RecordingBanner";
 import { SkippedSummaryNotice } from "@/components/layout/SkippedSummaryNotice";
 import { NewRecordingModal } from "@/components/NewRecordingModal";
 import { ProjectDialog, type ProjectDraft } from "@/components/ProjectDialog";
+import { SetupGuide } from "@/components/SetupGuide";
 import { ChatPanel } from "@/components/ChatPanel";
 import { ManualNotesPanel } from "@/components/ManualNotesPanel";
 import { HomeScreen } from "@/components/screens/HomeScreen";
@@ -74,6 +75,9 @@ function App() {
   const { todos, openCount: openTodoCount, refresh: refreshTodos, setStatus: setTodoStatus } = useTodos(summaryJobs);
   const { settings, update: updateSettings } = useSettings();
   const jobs = useMeetingStatuses(recordings);
+  // Opens by itself only where there are no meetings yet, so not after an update.
+  const [setupGuideOpen, setSetupGuideOpen] = useState(false);
+  const setupGuideDoneRef = useRef(settings.setupGuideDone);
 
   const refreshRecordings = useCallback(async () => {
     const list = await api.listRecordings();
@@ -119,7 +123,11 @@ function App() {
         })
         .catch((e) => setError(String(e)));
     }
-    refreshRecordings().catch((e) => setError(String(e)));
+    refreshRecordings()
+      .then((list) => {
+        if (!setupGuideDoneRef.current && list.length === 0) setSetupGuideOpen(true);
+      })
+      .catch((e) => setError(String(e)));
   }, [captureMode, refreshRecordings]);
 
   // A finished summary can name its meeting and adds a line to the lists.
@@ -690,7 +698,13 @@ function App() {
           )}
 
           {!searching && screen === "settings" && (
-            <SettingsScreen settings={settings} onUpdate={updateSettings} captureMode={captureMode} devices={devices} />
+            <SettingsScreen
+              settings={settings}
+              onUpdate={updateSettings}
+              captureMode={captureMode}
+              devices={devices}
+              onOpenSetupGuide={() => setSetupGuideOpen(true)}
+            />
           )}
 
           {CHAT_ENABLED && chatOpen && (
@@ -738,6 +752,17 @@ function App() {
           recordingId={selectedRecording.id}
           autoFocus={selectedRecording.status === "recording"}
           onClose={() => setNotesOpen(false)}
+        />
+      )}
+
+      {setupGuideOpen && (
+        <SetupGuide
+          captureMode={captureMode}
+          onClose={() => {
+            setSetupGuideOpen(false);
+            setupGuideDoneRef.current = true;
+            updateSettings({ setupGuideDone: true });
+          }}
         />
       )}
 
