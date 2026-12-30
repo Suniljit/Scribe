@@ -16,6 +16,9 @@ Users want the text to appear while they talk, and to be ready when they stop.
   the text, never the recording.
 - Each track is cut into clips at pauses in speech, 3 to 15 seconds long, and
   each clip is transcribed whole. This works with both Parakeet and Whisper.
+  A clip that follows a cut in unbroken speech is at least 8 seconds long,
+  because Parakeet often drops capitals and punctuation from shorter ones that
+  start mid-speech (14 of 20 clips at 3 seconds, none at 8, on a Mac).
   Parakeet's own streaming mode would show words sooner, but only on Apple
   Silicon and with a second code path.
 - Live transcription always uses the default model, whatever is picked in

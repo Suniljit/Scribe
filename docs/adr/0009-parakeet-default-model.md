@@ -32,10 +32,19 @@ for turbo. Whisper Notes also measured a 5 minute podcast on an M4 Pro at
   needs Apple Silicon.
 - Use Parakeet's own timestamps and skip the wav2vec2 alignment stage.
   Diarization is unchanged.
+- Cut long audio into chunks of up to 120 s ourselves, at the quietest point,
+  instead of using `parakeet-mlx`'s fixed overlapping chunks. Parakeet can
+  return a whole chunk without punctuation, which leaves long segments that
+  may span several speakers. In a test on read-aloud speech this hit 9 of 116
+  chunks that started during speech and 0 of 91 that started in a silence.
+  Punctuation can still drop out partway through a chunk, so a chunk with a
+  long unpunctuated stretch is split and decoded again.
 - Keep Whisper large-v3 as a choice in Settings. `TRANSCRIBE_MODEL` replaces
   `TRANSCRIBE_WHISPER_MODEL` for changing the backend's default.
 
 ## Consequences
+- On an M3 Pro, 304 s of read-aloud speech transcribed in about 6 s, before
+  diarization, with 3.3% of words wrong and a 3.2 GB memory peak.
 - Diarization is likely the slowest stage now.
 - Transcribing another language needs a Whisper model or Parakeet v3, plus a
   change to the hard-coded `"en"`.
