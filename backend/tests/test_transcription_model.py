@@ -53,6 +53,18 @@ def test_parakeet_segments_rejoin_sentences_split_after_a_title():
     ]
 
 
+def test_parakeet_segments_join_a_stray_full_stop_to_the_sentence_before():
+    segments = transcription._parakeet_segments(
+        [
+            SimpleNamespace(start=0.0, end=2.0, text=" It is good", confidence=0.9),
+            SimpleNamespace(start=2.9, end=3.0, text=".", confidence=0.5),
+        ]
+    )
+    assert [(s["start"], s["end"], s["text"]) for s in segments] == [
+        (0.0, 2.0, " It is good.")
+    ]
+
+
 def _speech(seconds: int, pauses: list[int]) -> np.ndarray:
     """Noise with a one second silence starting at each given second."""
     audio = np.random.default_rng(0).uniform(-0.5, 0.5, seconds * config.SAMPLE_RATE)

@@ -43,8 +43,8 @@ for turbo. Whisper Notes also measured a 5 minute podcast on an M4 Pro at
   `TRANSCRIBE_WHISPER_MODEL` for changing the backend's default.
 
 ## Consequences
-- On an M3 Pro, 304 s of read-aloud speech transcribed in about 5 s with
-  parakeet-mlx's own chunking, before diarization, with 3.6% of words wrong.
+- On an M3 Pro, 304 s of read-aloud speech transcribed in about 6 s, before
+  diarization, with 3.3% of words wrong and a 3.2 GB memory peak.
 - Diarization is likely the slowest stage now.
 - Transcribing another language needs a Whisper model or Parakeet v3, plus a
   change to the hard-coded `"en"`.

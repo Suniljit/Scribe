@@ -230,7 +230,10 @@ def _parakeet_segments(sentences) -> list[dict]:
     `avg_logprob` when bleed dedup compares the two tracks."""
     segments: list[dict] = []
     for s in sentences:
-        if not s.text.strip():
+        if not re.search(r"\w", s.text):
+            # A full stop placed after a pause ends up on its own.
+            if segments:
+                segments[-1]["text"] += s.text.strip()
             continue
         logprob = math.log(max(s.confidence, 1e-10))
         if segments and segments[-1]["text"].split()[-1] in _TITLES:
