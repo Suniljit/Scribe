@@ -34,7 +34,13 @@ target-version = "py311"
 [tool.ty.analysis]
 # Only installed on Apple Silicon. An ignore comment on each import would itself
 # be reported as unused there.
-allowed-unresolved-imports = ["mlx.**", "parakeet_mlx.**"]
+allowed-unresolved-imports = [
+    "mlx.**",
+    "parakeet_mlx.**",
+    # Only in the summarizer's own environment.
+    "mlx_lm.**",
+    "llguidance.**",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

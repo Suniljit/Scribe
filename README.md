@@ -54,12 +54,13 @@ no other installs.
     loopback driver installed and routed via a Multi-Output Device.
 
 - **Summaries** (optional): download the model under Settings > Summaries (about
-  7 GB). On a Mac without [Ollama](https://ollama.com/download), Scribe downloads
-  that too, for its own use. On other systems, install it first. Scribe starts
-  Ollama for each summary and stops it afterwards. You can instead use OpenAI,
-  Anthropic or OpenRouter with your own API key, in which case the cleaned-up
-  transcript and your notes are sent to that provider. See
-  [ADR 0011](docs/adr/0011-ai-summaries.md).
+  5 GB). It runs on a Mac with Apple Silicon, in a helper that only lives while a
+  summary is being written, and there is nothing else to install. You can instead
+  use OpenAI, Anthropic or OpenRouter with your own API key, in which case the
+  cleaned-up transcript and your notes are sent to that provider. If an earlier
+  version used Ollama for you, you can remove its models with `ollama rm` or
+  delete `~/.ollama`, if nothing else uses them. See
+  [ADR 0018](docs/adr/0018-mlx-summaries.md).
 
 ## Setup
 

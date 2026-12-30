@@ -61,4 +61,4 @@ def test_partial_files_count_toward_progress(hub, tmp_path):
     blobs.mkdir(parents=True)
     (blobs / "abc.incomplete").write_bytes(b"12345")
 
-    assert model_downloads._downloaded_bytes([model]) == 5
+    assert model_downloads.cached_bytes([model.repo]) == 5

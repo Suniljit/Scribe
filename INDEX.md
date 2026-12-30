@@ -11,8 +11,9 @@ High-level map of this repo — what each top-level folder and root file covers.
 
 - `.claude/` — Claude Code project config; `launch.json` defines the `frontend` dev-server preview target.
 - `backend/` — Python/FastAPI service: recording, transcription (whisperx), diarization, and the HTTP/WS API.
-  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `recovery.py` (finishes recordings, including ones cut off by a crash), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `nemotron.py` (speaker labels after a recording), `voices.py` (live speaker labels), `voice_memory.py` (voices of named speakers, to suggest names later), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio.py` (reads recordings), `audio_devices.py`, `storage.py`, `data_format.py` (converts older saved files), `library.py` (projects and options), `updates.py` (checks for a newer version), `exports.py` (files to download), `search.py` (words in all meetings), `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `speaker_names.py` (puts renamed speakers into saved summaries), `llm.py` (model providers), `ollama.py` (installs, starts and stops Ollama). `todos.py` keeps the to-dos of all summaries and what the user did to each.
+  - `app/` — application code: `main.py` (FastAPI app), `recorder.py` (audio capture/mixdown), `recovery.py` (finishes recordings, including ones cut off by a crash), `transcription.py` (Parakeet/whisperx pipeline), `live.py` (transcription during recording), `nemotron.py` (speaker labels after a recording), `voices.py` (live speaker labels), `voice_memory.py` (voices of named speakers, to suggest names later), `call_detection.py` (notices Teams/Slack/Zoom calls), `audio.py` (reads recordings), `audio_devices.py`, `storage.py`, `data_format.py` (converts older saved files), `library.py` (projects and options), `updates.py` (checks for a newer version), `exports.py` (files to download), `search.py` (words in all meetings), `models.py`, `config.py`. Summaries: `summarization.py` (jobs, prompts), `summary_templates.py`, `summary_settings.py`, `transcript_cleaning.py`, `speaker_names.py` (puts renamed speakers into saved summaries), `llm.py` (model providers), `local_model.py` (downloads the local model and runs the helper that uses it). `todos.py` keeps the to-dos of all summaries and what the user did to each.
     - `routers/` — API route modules: `calls.py`, `devices.py`, `library.py`, `recordings.py`, `search.py`, `transcripts.py`, `summaries.py`, `todos.py`, `voices.py`.
+  - `summarizer/` — `worker.py`, the helper that runs the local summary model with MLX, with its own environment (ADR-0018).
   - `speaker-model/` — the model that labels speakers after a recording, shipped with Scribe.
   - `tests/` — pytest suite covering drift correction, bleed dedup, downloads, storage, and the routers.
   - `data/` — local runtime data (recordings/transcripts output).
@@ -60,13 +61,14 @@ High-level map of this repo — what each top-level folder and root file covers.
 | [ADR-0008](docs/adr/0008-system-wide-echo-cancellation.md) | proposed | Live system-wide echo cancellation on Electron 39 (amends ADR-0005, ADR-0007) |
 | [ADR-0009](docs/adr/0009-parakeet-default-model.md) | accepted | Parakeet as the default transcription model on Apple Silicon (amends ADR-0002) |
 | [ADR-0010](docs/adr/0010-live-transcription.md) | accepted | Live transcription in pause-bounded clips |
-| [ADR-0011](docs/adr/0011-ai-summaries.md) | accepted | Meeting summaries with a local model through Ollama, or a hosted one |
+| [ADR-0011](docs/adr/0011-ai-summaries.md) | accepted | Meeting summaries with a local model or a hosted one (runtime replaced by ADR-0018) |
 | [ADR-0012](docs/adr/0012-call-detection.md) | proposed | Detect calls from which app is using the microphone |
 | [ADR-0013](docs/adr/0013-live-speaker-labels.md) | accepted | Live speaker labels from voiceprints (amends ADR-0010) |
 | [ADR-0014](docs/adr/0014-data-format-and-releases.md) | accepted | Numbered data format with backups, and releases on GitHub |
 | [ADR-0015](docs/adr/0015-bundled-speaker-model.md) | accepted | Speaker model shipped with Scribe, without a Hugging Face token (amends ADR-0002) |
 | [ADR-0016](docs/adr/0016-nemotron-speaker-model.md) | accepted | NVIDIA Nemotron for speaker labels on Apple Silicon (amends ADR-0015) |
 | [ADR-0017](docs/adr/0017-voice-memory.md) | accepted | Remembering named speakers' voices to suggest their names in later meetings |
+| [ADR-0018](docs/adr/0018-mlx-summaries.md) | accepted | Local summaries with MLX instead of Ollama (amends ADR-0011) |
 
 ## Research
 

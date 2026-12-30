@@ -1,7 +1,7 @@
 """Times the summary worker on two made-up meetings. Not part of the app.
 
-    python run.py MODEL_FOLDER            (with the summarizer environment)
-    python3 run.py --ollama gemma4:e4b    (only with a model Ollama already has)
+python run.py MODEL_FOLDER            (with the summarizer environment)
+python3 run.py --ollama gemma4:e4b    (only with a model Ollama already has)
 """
 
 import json

@@ -40,6 +40,9 @@
           "app/**/*.py",
           "app/nemotron-license.txt",
           "speaker-model/**/*",
+          "summarizer/worker.py",
+          "summarizer/pyproject.toml",
+          "summarizer/uv.lock",
           "pyproject.toml",
           "uv.lock",
           ".python-version"

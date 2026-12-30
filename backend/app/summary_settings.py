@@ -33,7 +33,11 @@ class SummarySettings(BaseModel):
     api_keys: dict[Provider, str] = {}
 
     def model_for(self, provider: Provider) -> str:
-        return self.models.get(provider) or DEFAULT_MODELS[provider]
+        model = self.models.get(provider)
+        # Earlier versions saved Ollama names, like "gemma4:e4b".
+        if provider == "local" and model and "/" not in model:
+            model = None
+        return model or DEFAULT_MODELS[provider]
 
     def key_for(self, provider: Provider) -> str | None:
         return self.api_keys.get(provider) or self._env_key(provider)
