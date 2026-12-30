@@ -17,6 +17,8 @@ _ORDINARY = {
 BOOST_WEIGHT = 4.0
 # Narrower than the default of 5, which takes almost twice as long.
 BEAM_SIZE = 3
+# Searching longer than the default of 1 keeps more of the full stops.
+PATIENCE = 3.5
 
 
 def respell(text: str, terms: list[str]) -> str:

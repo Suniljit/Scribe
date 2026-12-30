@@ -245,6 +245,7 @@ def _run_parakeet(audio_path: str) -> list[dict]:
         # Only beam search can favour words, and it's slower than the default.
         config.decoding = Beam(
             beam_size=vocabulary.BEAM_SIZE,
+            patience=vocabulary.PATIENCE,
             booster=vocabulary.booster(tuple(terms), tuple(model.vocabulary))
         )
 
