@@ -98,7 +98,7 @@ export function MeetingRow({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
-            disabled={meeting.status === "recording"}
+            disabled={meeting.status !== "stopped"}
             onClick={() => onDelete(meeting.id)}
           >
             <Trash2 className="size-3.5" /> Delete

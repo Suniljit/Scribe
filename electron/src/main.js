@@ -1,17 +1,20 @@
 const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electron");
 const path = require("node:path");
-const { startBackend, waitForBackend } = require("./backend");
+const { keepBackendRunning, waitForBackend } = require("./backend");
 const { createCallPrompt } = require("./call-prompt");
 const { PAGE_URL, registerPageScheme, servePage } = require("./page");
+const { createRecordingTray } = require("./recording-tray");
 const { setUpBackend } = require("./setup");
 
 registerPageScheme();
 
-let backendProcess = null;
+let backend = null;
 let mainWindow = null;
 // Whether the main window's page has loaded far enough to be told to record.
 let rendererReady = false;
 let recordWhenReady = false;
+let recording = false;
+let quitting = false;
 
 // Answers the renderer's getDisplayMedia() with system audio, replacing the
 // BlackHole requirement (docs/adr/0007-native-audio-capture.md). The video
@@ -22,6 +25,36 @@ function enableSystemAudioCapture() {
   session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
     callback({ video: request.frame, audio: "loopback" });
   });
+}
+
+function setRecordingStartedAt(startedAt) {
+  recording = startedAt !== null;
+  callPrompt.setRecording(recording);
+  recordingTray.setStartedAt(startedAt);
+}
+
+function resetPageState() {
+  rendererReady = false;
+  setRecordingStartedAt(null);
+}
+
+function hideMainWindow() {
+  if (!mainWindow.isFullScreen()) {
+    mainWindow.hide();
+    return;
+  }
+  // Hiding a full-screen window on macOS leaves its empty space on screen.
+  mainWindow.once("leave-full-screen", () => mainWindow?.hide());
+  mainWindow.setFullScreen(false);
+}
+
+function showMainWindow() {
+  if (mainWindow) mainWindow.show();
+  else createWindow();
+}
+
+function stopRecording() {
+  mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:stop-recording"));');
 }
 
 async function createWindow() {
@@ -35,10 +68,29 @@ async function createWindow() {
     },
   });
 
+  // The page captures the audio, so closing the window mid-recording only hides it.
+  mainWindow.on("close", (event) => {
+    if (!recording || quitting) return;
+    event.preventDefault();
+    hideMainWindow();
+  });
   mainWindow.on("closed", () => {
     mainWindow = null;
-    rendererReady = false;
-    callPrompt.setRecording(false);
+    resetPageState();
+  });
+
+  // The page refuses to unload while it records, which stops a reload but must
+  // not stop the app from quitting.
+  mainWindow.webContents.on("will-prevent-unload", (event) => {
+    if (quitting) event.preventDefault();
+  });
+
+  // The backend finishes the recording that a crashed page was making.
+  mainWindow.webContents.on("render-process-gone", (_event, { reason }) => {
+    // One that crashes while loading would only do so again.
+    const reload = rendererReady && !quitting && reason !== "clean-exit";
+    resetPageState();
+    if (reload) mainWindow.webContents.reload();
   });
 
   // Links leave the app instead of opening a bare window inside it.
@@ -66,19 +118,15 @@ const callPrompt = createCallPrompt({
     recordWhenReady = true;
     if (!mainWindow) createWindow();
   },
-  stopRecording() {
-    mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:stop-recording"));');
-  },
-  showMainWindow() {
-    if (mainWindow) mainWindow.show();
-    else createWindow();
-  },
+  stopRecording,
+  showMainWindow,
 });
+const recordingTray = createRecordingTray({ stopRecording, showMainWindow });
 
-ipcMain.on("call-prompt:state", (event, { enabled, recording }) => {
+ipcMain.on("recording:state", (event, { callPrompt: enabled, recordingStartedAt }) => {
   if (event.sender !== mainWindow?.webContents) return;
   rendererReady = true;
-  callPrompt.setRecording(recording);
+  setRecordingStartedAt(recordingStartedAt);
   callPrompt.setEnabled(enabled);
   if (recordWhenReady) {
     recordWhenReady = false;
@@ -86,11 +134,30 @@ ipcMain.on("call-prompt:state", (event, { enabled, recording }) => {
   }
 });
 
+let askingToQuit = false;
+
+async function askToQuit() {
+  if (askingToQuit) return;
+  askingToQuit = true;
+  const { response } = await dialog.showMessageBox({
+    type: "warning",
+    message: "Stop recording and quit?",
+    detail: "The audio so far is kept. Scribe restores the recording the next time you open it.",
+    buttons: ["Keep Recording", "Quit"],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  askingToQuit = false;
+  if (response !== 1) return;
+  quitting = true;
+  app.quit();
+}
+
 app.whenReady().then(async () => {
   servePage();
   const setup = app.isPackaged ? await setUpBackend() : null;
   if (setup && !setup.installed) return;
-  backendProcess = startBackend(app.isPackaged, app.getPath("userData"));
+  backend = keepBackendRunning(app.isPackaged, app.getPath("userData"));
 
   const { ready, problem } = await waitForBackend();
   if (problem) {
@@ -109,15 +176,20 @@ app.whenReady().then(async () => {
   await createWindow();
   setup?.closeWindow();
 
-  app.on("activate", () => {
-    if (!mainWindow) createWindow();
-  });
+  app.on("activate", showMainWindow);
 });
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
-app.on("before-quit", () => {
-  if (backendProcess) backendProcess.kill();
+app.on("before-quit", (event) => {
+  if (recording && !quitting) {
+    event.preventDefault();
+    askToQuit();
+    return;
+  }
+  quitting = true;
 });
+
+app.on("will-quit", () => backend?.stop());

@@ -44,3 +44,6 @@ needs none.
   paid Apple developer certificate.
 - The repository is public, so the releases are too.
 - The first packaged version with the check has to be installed by hand.
+- Conversion runs before recordings are recovered. It doesn't wait for a backend
+  left over from a crash, as recovery does (`_wait_for_other_backend`), so handle
+  that along with the first conversion.

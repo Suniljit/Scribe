@@ -14,6 +14,7 @@ export function Spinner({ className }: { className?: string }) {
 
 const CHIP_VARIANTS: Record<MeetingState, string> = {
   recording: "bg-destructive/15 text-destructive",
+  recovering: "bg-brand-soft text-brand",
   none: "bg-hairline text-muted-foreground",
   transcribing: "bg-brand-soft text-brand",
   failed: "bg-destructive/15 text-destructive",
@@ -25,7 +26,7 @@ const CHIP_VARIANTS: Record<MeetingState, string> = {
 export function StatusChip({ state, label }: { state: MeetingState; label: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap", CHIP_VARIANTS[state])}>
-      {(state === "transcribing" || state === "summarizing") && <Spinner className="size-3" />}
+      {(state === "transcribing" || state === "summarizing" || state === "recovering") && <Spinner className="size-3" />}
       {label}
     </span>
   );

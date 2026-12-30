@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import data_format
+from app.recovery import recover_in_background
 from app.routers import (
     calls,
     devices,
@@ -29,6 +30,8 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     except data_format.DataProblem as exc:
         # Keep running to say what's wrong, but without touching the data.
         _data_problem = str(exc)
+    else:
+        recover_in_background()
     yield
 
 

@@ -11,7 +11,8 @@ export interface AudioDevice {
   is_likely_loopback: boolean;
 }
 
-export type RecordingStatus = "recording" | "stopped";
+/** "recovering": cut off by a crash or quit, and being restored at launch. */
+export type RecordingStatus = "recording" | "recovering" | "stopped";
 export type CaptureSource = "coreaudio" | "browser-push";
 
 export interface RecordingMeta {
@@ -25,6 +26,8 @@ export interface RecordingMeta {
   capture_source: CaptureSource;
   audio_path: string | null;
   bleed_detected: boolean;
+  /** Ended without being stopped, so the end may be missing. */
+  interrupted: boolean;
   live_transcription: boolean;
 }
 

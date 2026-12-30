@@ -24,7 +24,7 @@ import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
-import type { BrowserCapture } from "@/lib/capture";
+import type { BrowserCapture, TrackLevels } from "@/lib/capture";
 import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult } from "@/lib/api";
 
 type Screen = "home" | "todos" | "project" | "meeting" | "settings";
@@ -39,10 +39,12 @@ function App() {
 
   const [recordings, setRecordings] = useState<RecordingListItem[]>([]);
   const [activeRecordingId, setActiveRecordingId] = useState<string | null>(null);
-  const [elapsed, setElapsed] = useState(0);
+  const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null);
+  const [levels, setLevels] = useState<TrackLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stoppingRef = useRef(false);
-  const elapsedTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Recordings this page can no longer send audio to. The backend finishes them.
+  const lostRecordingsRef = useRef(new Set<string>());
 
   const [job, setJob] = useState<TranscriptJob | null>(null);
   const [transcript, setTranscript] = useState<TranscriptResult | null>(null);
@@ -76,8 +78,32 @@ function App() {
   const refreshRecordings = useCallback(async () => {
     const list = await api.listRecordings();
     setRecordings(list);
+    // Without a capture of its own, the page follows the backend: a recording may
+    // have been running since before a reload, or have been finished without it.
+    if (!browserCaptureRef.current) {
+      const running = list.find((r) => r.status === "recording" && !lostRecordingsRef.current.has(r.id));
+      setActiveRecordingId(running?.id ?? null);
+      setRecordingStartedAt((startedAt) => (running ? (startedAt ?? Date.parse(running.created_at)) : null));
+    }
     return list;
   }, []);
+
+  const unsettled = activeRecordingId !== null || recordings.some((r) => r.status !== "stopped");
+  useEffect(() => {
+    if (!unsettled) return;
+    const interval = setInterval(() => void refreshRecordings().catch(() => {}), 3000);
+    return () => clearInterval(interval);
+  }, [unsettled, refreshRecordings]);
+
+  // Reloading would end the capture. A browser asks first; the app just doesn't reload.
+  useEffect(() => {
+    if (activeRecordingId === null) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (browserCaptureRef.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [activeRecordingId]);
 
   useEffect(() => {
     if (captureMode === "coreaudio-manual") {
@@ -125,6 +151,16 @@ function App() {
       .then(setTranscript)
       .catch(() => {});
   }, [selectedMeetingId]);
+
+  // A restored recording may start transcribing by itself while its meeting is open.
+  const wasInterrupted = selectedRecording?.interrupted ?? false;
+  useEffect(() => {
+    if (!selectedMeetingId || !wasInterrupted) return;
+    api
+      .getTranscriptStatus(selectedMeetingId)
+      .then(setJob)
+      .catch(() => {});
+  }, [selectedMeetingId, wasInterrupted]);
 
   useEffect(() => {
     if (!job || (job.status !== "running" && job.status !== "queued")) return;
@@ -176,9 +212,8 @@ function App() {
         setActiveRecordingId(meta.id);
         setSelectedMeetingId(meta.id);
         setScreen("meeting");
-        setElapsed(0);
+        setRecordingStartedAt(Date.now());
         await refreshRecordings();
-        elapsedTimer.current = setInterval(() => setElapsed((e) => e + 1), 1000);
       } catch (e) {
         setError(String(e));
       }
@@ -188,8 +223,13 @@ function App() {
     try {
       const meta = await api.startBrowserRecording(settings.liveTranscription);
       try {
-        const capture = await startBrowserCapture(meta.id);
+        const capture = await startBrowserCapture(meta.id, () => handleCaptureLost(meta.id));
+        if (lostRecordingsRef.current.has(meta.id)) {
+          await capture.stop();
+          return;
+        }
         browserCaptureRef.current = capture;
+        setLevels(capture.levels);
         if (!capture.hasSpeaker) {
           setSpeakerCaptureNote(
             captureMode === "browser-displaymedia"
@@ -207,12 +247,22 @@ function App() {
       setActiveRecordingId(meta.id);
       setSelectedMeetingId(meta.id);
       setScreen("meeting");
-      setElapsed(0);
+      setRecordingStartedAt(Date.now());
       await refreshRecordings();
-      elapsedTimer.current = setInterval(() => setElapsed((e) => e + 1), 1000);
     } catch (e) {
       setError(String(e));
     }
+  };
+
+  const handleCaptureLost = (id: string) => {
+    lostRecordingsRef.current.add(id);
+    void browserCaptureRef.current?.stop();
+    browserCaptureRef.current = null;
+    setActiveRecordingId(null);
+    setRecordingStartedAt(null);
+    setLevels(null);
+    setError("Recording stopped because Scribe's background process went away. The audio so far is safe and will be restored shortly.");
+    refreshRecordings().catch(() => {});
   };
 
   const handleStop = async () => {
@@ -241,14 +291,15 @@ function App() {
       setError(String(e));
     } finally {
       stoppingRef.current = false;
-      if (elapsedTimer.current) clearInterval(elapsedTimer.current);
       setActiveRecordingId(null);
+      setRecordingStartedAt(null);
+      setLevels(null);
       await refreshRecordings();
     }
   };
 
   // The call prompt (electron/src/call-prompt.js) sends these when the user picks
-  // Record, and when that call ends.
+  // Record, and when that call ends. The menu bar (recording-tray.js) sends the second.
   useEffect(() => {
     const onStartRequest = () => {
       if (activeRecordingId === null) void handleStart();
@@ -264,8 +315,8 @@ function App() {
 
   // After the listeners above: the first message tells the app this page is ready for those events.
   useEffect(() => {
-    window.scribeNative?.setCallPromptState({ enabled: settings.callPrompt, recording: activeRecordingId !== null });
-  }, [settings.callPrompt, activeRecordingId]);
+    window.scribeNative?.setRecordingState({ callPrompt: settings.callPrompt, recordingStartedAt });
+  }, [settings.callPrompt, recordingStartedAt]);
 
   const handleDelete = async (id: string) => {
     const recording = recordings.find((r) => r.id === id);
@@ -476,7 +527,9 @@ function App() {
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
-        {activeRecordingId !== null && <RecordingBanner elapsed={elapsed} onStop={handleStop} />}
+        {recordingStartedAt !== null && (
+          <RecordingBanner startedAt={recordingStartedAt} levels={levels} onStop={handleStop} />
+        )}
         <AppNotices />
         {skippedMeeting && (
           <SkippedSummaryNotice

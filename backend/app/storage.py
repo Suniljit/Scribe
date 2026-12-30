@@ -2,7 +2,7 @@ import logging
 import os
 import threading
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -13,8 +13,8 @@ _log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
-# Held while a recording's details are read, changed and saved, so a rename by
-# the user and one from a summary can't overwrite each other.
+# Held while a recording's details are read, changed and saved, so a rename
+# and another change made at the same time can't overwrite each other.
 _meta_lock = threading.Lock()
 
 
@@ -25,6 +25,16 @@ def _meta_path(recording_id: str) -> Path:
 def save_meta(meta: RecordingMeta) -> None:
     # Swapped into place, since the recordings list can be read at any moment.
     replace_text(_meta_path(meta.id), meta.model_dump_json(indent=2))
+
+
+def update_meta(recording_id: str, **changes: Any) -> RecordingMeta | None:
+    with _meta_lock:
+        meta = load_meta(recording_id)
+        if meta is None:
+            return None
+        meta = meta.model_copy(update=changes)
+        save_meta(meta)
+        return meta
 
 
 def rename(recording_id: str, name: str) -> RecordingMeta | None:
@@ -91,7 +101,8 @@ def _read_meta(path: Path) -> RecordingMeta | None:
 
 def replace_text(path: Path, text: str) -> None:
     """Swapped into place, so a crash mid-write can't leave half a file."""
-    tmp = path.with_suffix(".tmp")
+    # Named after the thread, as two can save the same file at once.
+    tmp = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
     tmp.write_text(text, encoding="utf-8", newline="")
     tmp.replace(path)
 
@@ -126,3 +137,5 @@ def delete_recording(recording_id: str) -> None:
     (RECORDINGS_DIR / f"{recording_id}.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.mic.wav").unlink(missing_ok=True)
     (RECORDINGS_DIR / f"{recording_id}.speaker.wav").unlink(missing_ok=True)
+    (RECORDINGS_DIR / f"{recording_id}.mic.tmp.wav").unlink(missing_ok=True)
+    (RECORDINGS_DIR / f"{recording_id}.speaker.tmp.wav").unlink(missing_ok=True)
