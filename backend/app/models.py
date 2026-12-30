@@ -152,6 +152,8 @@ class LiveTranscript(BaseModel):
 class Recap(BaseModel):
     """What was just said in a meeting that is still being recorded."""
 
+    # What is being talked about at the end of it.
+    now: str
     points: list[str]
     # The stretch of the recording it covers, in seconds.
     start: float

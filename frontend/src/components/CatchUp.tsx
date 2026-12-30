@@ -51,6 +51,12 @@ export function CatchUp({ recordingId }: { recordingId: string }) {
               <X />
             </Button>
           </div>
+          {recap.now && (
+            <p className="mb-1.5 text-sm leading-relaxed">
+              <span className="font-semibold">Right now: </span>
+              {recap.now}
+            </p>
+          )}
           <ul className="list-disc pl-4 text-sm leading-relaxed">
             {recap.points.map((point, i) => (
               <li key={i}>{point}</li>

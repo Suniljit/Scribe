@@ -210,6 +210,8 @@ export interface SavedVoice {
 }
 
 export interface Recap {
+  /** What is being talked about at the end of it. */
+  now: string;
   points: string[];
   /** The stretch of the recording it covers, in seconds. */
   start: number;

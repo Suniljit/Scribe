@@ -18,7 +18,7 @@ def prompts(monkeypatch, tmp_path):
 
     def generate(system, prompt, *args, **kwargs):
         asked.append(prompt)
-        return '{"points": ["They moved the launch.", " "]}'
+        return '{"now": "The launch.", "points": ["They moved the launch.", " "]}'
 
     monkeypatch.setattr(summary_settings, "DATA_DIR", tmp_path)
     monkeypatch.setattr(local_model, "session", lambda model: nullcontext())
@@ -33,6 +33,7 @@ def test_only_the_last_few_minutes_are_summed_up(prompts):
 
     assert "Move the launch." in prompts[0]
     assert "venue" not in prompts[0]
+    assert result.now == "The launch."
     assert result.points == ["They moved the launch."]
     assert (result.start, result.end) == (600, 605)
 
