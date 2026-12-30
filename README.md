@@ -62,43 +62,30 @@ machine unless you choose a hosted model for summaries.
   transcript and your notes are sent to that provider. See
   [ADR 0011](docs/adr/0011-ai-summaries.md).
 
-## Configuration
+## Setup
 
 ```bash
-cd backend
-cp .env.example .env
-# edit .env and set HF_TOKEN=hf_xxx (required for speaker diarization)
+make setup
 ```
 
-The backend loads `backend/.env` automatically on startup (via
-`python-dotenv`), so this only needs to be done once — no `export` needed in
-each terminal session.
+This installs every dependency and creates `backend/.env`. Edit that file and
+set `HF_TOKEN=hf_xxx` (required for speaker diarization). You only need to do
+this once.
 
-## Running (browser)
+## Running
 
-```bash
-cd backend
-uv run uvicorn app.main:app --reload --port 8001
-```
+Run these from the repo root. Each one first installs dependencies that changed,
+so after a `git pull` you only need the command itself.
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+| Command | What it does |
+| --- | --- |
+| `make app` | Builds the front end if it changed, then runs the macOS app |
+| `make app-dev` | Runs the macOS app and reloads it as you edit the front end |
+| `make web` | Runs Scribe at [http://localhost:5174](http://localhost:5174), reloading as you edit |
 
-Open [http://localhost:5174](http://localhost:5174).
-
-## Running (macOS app)
-
-```bash
-cd frontend && npm run build
-cd ../electron && npm install
-npm run start
-```
-
-`npm run dev` (in `electron/`) instead points the window at the Vite dev
-server for hot-reload during development.
+Quit the macOS app with Cmd+Q, which also stops everything the command started.
+Stop `make web` with Ctrl+C. Run only one of the three at a time, because they
+share ports. `make` on its own lists every command.
 
 When a Teams, Slack or Zoom call starts, the app asks whether to record it
 (macOS 14.2+). Scribe must be running, but its window can be closed. Calls in a
@@ -108,13 +95,8 @@ browser tab aren't detected. Turn it off under Settings > Calls. See
 ## Development setup
 
 This repo uses [pre-commit](https://pre-commit.com) for lint hooks on commit
-and type-check/test hooks on push. `pre-commit` itself is pinned as a uv dev
-dependency at the repo root:
-
-```bash
-uv sync
-uv run pre-commit install --hook-type pre-commit --hook-type pre-push
-```
+and type-check/test hooks on push. Install them once with `make hooks`. To run
+every lint, type check and test yourself, use `make check`.
 
 ## Notes
 

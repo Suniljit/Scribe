@@ -22,12 +22,14 @@ High-level map of this repo — what each top-level folder and root file covers.
     - `layout/` — `AppSidebar`, `AppTopbar`, `RecordingBanner`.
     - `screens/` — `HomeScreen`, `MeetingListScreen` (project detail/unassigned), `MeetingScreen`, `SettingsScreen`.
   - `src/lib/` — `api.ts` (backend client), `capture.ts` (browser audio capture), `utils.ts`, `theme.tsx` (light/dark), `manualNotes.ts` (autosaves typed notes to the backend), `summaries.ts` (summary jobs and Markdown export), `projects.ts`/`settings.ts`/`chat.ts` (localStorage-backed, frontend-only until FR-05/06 land server-side — see `meetingStatus.ts` for derived meeting state).
+- `scripts/` — `run-together.sh`, which the Makefile uses to run two processes and stop both together.
 
 ## Root files
 
 | File | Description |
 |---|---|
 | `README.md` | Setup and usage: prerequisites, model downloads, running backend/frontend/Electron app. |
+| `Makefile` | The commands to install, run, build and check Scribe. Run `make` to list them. |
 | `pyproject.toml` / `uv.lock` | Root Python project/lockfile (uv-managed). |
 | `.pre-commit-config.yaml` | Pre-commit hook configuration. |
 
