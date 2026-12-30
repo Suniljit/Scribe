@@ -13,5 +13,7 @@ export default defineConfig({
   },
   server: {
     port: 5174,
+    // The backend and the Electron app only know this port.
+    strictPort: true,
   },
 })
