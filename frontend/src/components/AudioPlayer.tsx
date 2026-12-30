@@ -13,6 +13,8 @@ export interface Clip {
 
 export interface AudioPlayerHandle {
   playClip: (clip: Clip) => void;
+  /** Plays on from a time, in seconds. */
+  playFrom: (time: number) => void;
   pause: () => void;
 }
 
@@ -76,6 +78,11 @@ export function AudioPlayer({ src, ref, startAt = 0, onClipChange, onTimeChange 
       pauseAt(clip.end);
       // Rejects if the audio can't load, or if it's paused before it starts.
       audio.play().catch(() => audio.paused && endClip());
+    },
+    playFrom: (time) => {
+      seek(time);
+      // Rejects if the audio can't load, or if it's paused before it starts.
+      audioRef.current?.play().catch(() => {});
     },
     pause: () => audioRef.current?.pause(),
   }));

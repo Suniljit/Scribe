@@ -21,7 +21,9 @@ declare global {
   interface Window {
     scribeNative?: {
       isElectron: boolean;
-      setRecordingState: (state: { callPrompt: boolean; recordingStartedAt: number | null }) => void;
+      setRecordingState: (state: { callPrompt: boolean; markShortcut: string; recordingStartedAt: number | null }) => void;
+      /** `null` when the moment couldn't be saved. */
+      momentMarked: (at: number | null) => void;
     };
   }
 }

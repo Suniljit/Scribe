@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Pause, Play } from "lucide-react";
+import { Flag, Pause, Play } from "lucide-react";
 import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
 import { DownloadMenu } from "@/components/DownloadMenu";
@@ -23,6 +23,7 @@ interface Props {
   onTranscribe: () => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
   currentLine: CurrentLine | null;
+  marks: number[];
   playingClip: Clip | null;
   onPlayClip: (clip: Clip) => void;
   onPauseClip: () => void;
@@ -35,6 +36,7 @@ export function TranscriptView({
   onTranscribe,
   onRenameSpeaker,
   currentLine,
+  marks,
   playingClip,
   onPlayClip,
   onPauseClip,
@@ -53,6 +55,9 @@ export function TranscriptView({
     else if (previous && previous.bottom > 0 && previous.top < window.innerHeight)
       line.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [currentLine]);
+
+  // The line being said at each mark: the last to start before it.
+  const markedLines = new Set(marks.map((at) => result?.segments.findLastIndex((seg) => seg.start <= at)));
 
   const isBusy = job?.status === "queued" || job?.status === "running";
 
@@ -116,6 +121,12 @@ export function TranscriptView({
                     </Button>
                   ) : (
                     <span>{formatTime(seg.start)}</span>
+                  )}
+                  {markedLines.has(i) && (
+                    <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
+                      <Flag className="size-3" />
+                      Marked
+                    </span>
                   )}
                 </div>
                 <p className="text-sm leading-relaxed">{seg.text}</p>

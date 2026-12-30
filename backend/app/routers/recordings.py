@@ -12,6 +12,7 @@ from app.live import LiveTranscriber
 from app.models import (
     LiveTranscript,
     ManualNote,
+    Mark,
     RecordingListItem,
     RecordingMeta,
     RecordingStatus,
@@ -106,6 +107,27 @@ def set_track_start_offset(
     meta = storage.update_meta(recording_id, speaker_start_offset_ms=req.offset_ms)
     if meta is None:
         raise HTTPException(status_code=404, detail="Recording metadata not found")
+    return meta
+
+
+@router.post("/{recording_id}/marks", response_model=Mark)
+def add_mark(recording_id: str) -> Mark:
+    """Flags the present moment of a recording in progress."""
+    recorder = _active_recorders.get(recording_id)
+    position = recorder.position() if recorder else None
+    if position is None:
+        raise HTTPException(status_code=404, detail="No active recording with that id")
+    saved = storage.add_mark(recording_id, round(position, 1))
+    if saved is None:
+        raise HTTPException(status_code=404, detail="Recording metadata not found")
+    return Mark(at=saved[0], marks=saved[1])
+
+
+@router.delete("/{recording_id}/marks", response_model=RecordingMeta)
+def delete_mark(recording_id: str, at: float) -> RecordingMeta:
+    meta = storage.delete_mark(recording_id, at)
+    if meta is None:
+        raise HTTPException(status_code=404, detail="Recording not found")
     return meta
 
 

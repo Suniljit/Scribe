@@ -12,11 +12,21 @@ export interface Settings {
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
   callPrompt: boolean;
+  /** An Electron accelerator, or "" for no shortcut. */
+  markShortcut: string;
 }
 
 export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
   fast: { label: "Fast (recommended)" },
   large: { label: "Whisper large-v3 (slow)", model: "large-v3" },
+};
+
+/** Keys that mark a moment from any app while recording (electron/src/mark-moment.js). */
+export const MARK_SHORTCUTS: Record<string, string> = {
+  "Control+Alt+M": "Control + Option + M",
+  "Control+Alt+K": "Control + Option + K",
+  "Command+Alt+Shift+M": "Command + Option + Shift + M",
+  "": "No shortcut",
 };
 
 const DEFAULTS: Settings = {
@@ -26,6 +36,7 @@ const DEFAULTS: Settings = {
   defaultMicIndex: null,
   defaultSpeakerIndex: null,
   callPrompt: true,
+  markShortcut: "Control+Alt+M",
 };
 
 export function useSettings() {
