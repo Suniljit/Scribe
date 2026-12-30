@@ -17,11 +17,14 @@ const BROWSER_SAMPLE_RATE = 48000;
 const SYSTEM_AEC_MIC_DELAY_MS = 275;
 const WORKLET_URL = "/worklet-processor.js";
 
+export type Permission = "microphone" | "systemAudio";
+
 declare global {
   interface Window {
     scribeNative?: {
       isElectron: boolean;
       setRecordingState: (state: { callPrompt: boolean; recordingStartedAt: number | null }) => void;
+      openPrivacySettings: (permission: Permission) => void;
     };
   }
 }
@@ -41,7 +44,7 @@ function stripVideoTracks(stream: MediaStream): void {
   });
 }
 
-async function getSystemAudioStream(): Promise<MediaStream> {
+export async function getSystemAudioStream(): Promise<MediaStream> {
   const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
   stripVideoTracks(stream);
   return stream;

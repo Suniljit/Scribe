@@ -151,7 +151,8 @@ function ProviderFields({
   );
 }
 
-export function SummarySettingsCard() {
+/** `choosingOnly` leaves out how summaries behave, for the first launch guide. */
+export function SummarySettingsCard({ choosingOnly = false }: { choosingOnly?: boolean }) {
   const [settings, setSettings] = useState<SummarySettings | null>(null);
   const [templates, setTemplates] = useState<SummaryTemplate[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -178,37 +179,41 @@ export function SummarySettingsCard() {
       {error && <p className="py-2 text-sm text-destructive">{error}</p>}
       {settings && (
         <>
-          <div className="flex items-center justify-between gap-4 py-2">
-            <div>
-              <p id="auto-summary-label" className="text-sm">
-                Summarize automatically
-              </p>
-              <p className="text-xs text-muted-foreground">
-                As soon as a transcript is ready, with labels like Speaker 1 for anyone not named yet. Turn off to name
-                speakers first, when you click Generate summary. On this computer, only when enough memory is free.
-              </p>
-            </div>
-            <Switch
-              aria-labelledby="auto-summary-label"
-              checked={settings.auto}
-              onCheckedChange={(auto) => save({ auto })}
-            />
-          </div>
-          <div className="flex items-center justify-between gap-4 py-2">
-            <span className="text-sm">Default template</span>
-            <Select value={settings.template_id} onValueChange={(v) => save({ template_id: v as string })}>
-              <SelectTrigger className="w-56" aria-label="Default template">
-                <SelectValue>{templates.find((t) => t.id === settings.template_id)?.name}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {templates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {!choosingOnly && (
+            <>
+              <div className="flex items-center justify-between gap-4 py-2">
+                <div>
+                  <p id="auto-summary-label" className="text-sm">
+                    Summarize automatically
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    As soon as a transcript is ready, with labels like Speaker 1 for anyone not named yet. Turn off to name
+                    speakers first, when you click Generate summary. On this computer, only when enough memory is free.
+                  </p>
+                </div>
+                <Switch
+                  aria-labelledby="auto-summary-label"
+                  checked={settings.auto}
+                  onCheckedChange={(auto) => save({ auto })}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-4 py-2">
+                <span className="text-sm">Default template</span>
+                <Select value={settings.template_id} onValueChange={(v) => save({ template_id: v as string })}>
+                  <SelectTrigger className="w-56" aria-label="Default template">
+                    <SelectValue>{templates.find((t) => t.id === settings.template_id)?.name}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {templates.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          )}
           <div className="flex items-center justify-between gap-4 py-2">
             <span className="text-sm">Run summaries with</span>
             <Select value={settings.provider} onValueChange={(v) => save({ provider: v as SummaryProvider })}>

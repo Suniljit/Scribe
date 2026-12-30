@@ -169,6 +169,11 @@ export interface LocalModelStatus {
   download: { active: boolean; step: "ollama" | "model"; percent: number; error: string | null } | null;
 }
 
+export interface SetupModels {
+  models: { label: string; size: string; ready: boolean }[];
+  download: { active: boolean; percent: number; error: string | null } | null;
+}
+
 /** Everything the page stores that isn't about one meeting. */
 export interface Library {
   projects: Project[];
@@ -222,6 +227,10 @@ export const api = {
   getAppInfo: () => request<AppInfo>("/api/app"),
 
   findUpdate: () => request<AppUpdate | null>("/api/app/update"),
+
+  getSetupModels: () => request<SetupModels>("/api/setup/models"),
+
+  downloadSetupModels: () => request<SetupModels>("/api/setup/models/download", { method: "POST" }),
 
   listDevices: () => request<AudioDevice[]>("/api/devices"),
 

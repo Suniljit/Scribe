@@ -7,4 +7,6 @@ contextBridge.exposeInMainWorld("scribeNative", {
   // The call prompt setting and the recording both live in the renderer. The call
   // prompt (call-prompt.js) and the menu bar (recording-tray.js) need them.
   setRecordingState: (state) => ipcRenderer.send("recording:state", state),
+  // "microphone" or "systemAudio", for the first launch guide.
+  openPrivacySettings: (permission) => ipcRenderer.send("privacy:open", permission),
 });

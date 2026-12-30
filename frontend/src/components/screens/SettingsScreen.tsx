@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AboutCard } from "@/components/AboutCard";
@@ -13,6 +14,7 @@ interface Props {
   onUpdate: (patch: Partial<Settings>) => void;
   captureMode: CaptureMode;
   devices: AudioDevice[];
+  onOpenSetupGuide: () => void;
 }
 
 function ModelRow({
@@ -35,7 +37,7 @@ function ModelRow({
   );
 }
 
-export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Props) {
+export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpenSetupGuide }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-bold">Settings</h1>
@@ -133,6 +135,16 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices }: Pro
           </div>
         </div>
       )}
+
+      <div className="flex items-center justify-between gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+        <div>
+          <p className="text-sm">Setup guide</p>
+          <p className="text-xs text-muted-foreground">Check the microphone and call audio, and download the models.</p>
+        </div>
+        <Button size="sm" variant="outline" onClick={onOpenSetupGuide}>
+          Open
+        </Button>
+      </div>
 
       <AboutCard />
     </div>

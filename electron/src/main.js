@@ -134,6 +134,14 @@ ipcMain.on("recording:state", (event, { callPrompt: enabled, recordingStartedAt 
   }
 });
 
+// System audio is listed under Screen & System Audio Recording.
+const PRIVACY_PANES = { microphone: "Privacy_Microphone", systemAudio: "Privacy_ScreenCapture" };
+
+ipcMain.on("privacy:open", (event, permission) => {
+  if (event.sender !== mainWindow?.webContents || !Object.hasOwn(PRIVACY_PANES, permission)) return;
+  shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?${PRIVACY_PANES[permission]}`);
+});
+
 let askingToQuit = false;
 
 async function askToQuit() {

@@ -12,6 +12,8 @@ export interface Settings {
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
   callPrompt: boolean;
+  /** Set once the first launch guide is finished or closed. */
+  setupGuideDone: boolean;
 }
 
 export const TRANSCRIPTION_OPTIONS: Record<TranscriptionQuality, { label: string; model?: TranscriptionModel }> = {
@@ -26,6 +28,7 @@ const DEFAULTS: Settings = {
   defaultMicIndex: null,
   defaultSpeakerIndex: null,
   callPrompt: true,
+  setupGuideDone: false,
 };
 
 export function useSettings() {
