@@ -22,7 +22,8 @@ no other installs.
   and only for English.
 - [`uv`](https://docs.astral.sh/uv/) (Python package/venv manager)
 - Node.js 20+
-- No account for the models. A backup for telling speakers apart comes with Scribe
+- No account for the models. Speaker labels while recording, and a backup for
+  labels afterwards, come with Scribe
   ([ADR 0015](docs/adr/0015-bundled-speaker-model.md)). These are downloaded when
   first used:
 
@@ -30,7 +31,6 @@ no other installs.
   | --- | --- | --- |
   | [`mlx-community/parakeet-tdt-0.6b-v2`](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) (transcription) | ~0.6B | ~2.5 GB |
   | [`mlx-community/Nemotron-3-Diarization`](https://huggingface.co/mlx-community/Nemotron-3-Diarization) (speaker labels after a recording, on Apple Silicon) | ~0.1B | ~200 MB |
-  | [`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM) (speaker labels while recording) | ~6.6M | ~27 MB |
 
 - **Speaker audio** (e.g. Teams call audio) is captured automatically, no
   setup required — Scribe uses native OS capture (see
@@ -88,6 +88,10 @@ so after a `git pull` you only need the command itself.
 | `make app` | Builds the front end if it changed, then runs the macOS app |
 | `make app-dev` | Runs the macOS app and reloads it as you edit the front end |
 | `make web` | Runs Scribe at [http://localhost:5174](http://localhost:5174), reloading as you edit |
+
+To free disk space, `make clean` deletes build output and test caches, and
+`make clean-all` also deletes installed dependencies, which `make setup` brings
+back. Neither touches your recordings. Close Scribe first.
 
 Quit the macOS app with Cmd+Q, which also stops everything the command started.
 Stop `make web` with Ctrl+C. Run only one of the three at a time, because they

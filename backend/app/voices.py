@@ -6,10 +6,11 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from app.config import SAMPLE_RATE
+from app.config import SAMPLE_RATE, SPEAKER_MODEL_DIR
 from app.models import TranscriptSegment
 
-# Not gated, so it needs no Hugging Face token.
+# What saved voices record as their model. The copy loaded is the one shipped as
+# part of community-1, which has the same weights, so nothing is downloaded.
 EMBEDDING_MODEL = "pyannote/wespeaker-voxceleb-resnet34-LM"
 
 # Cosine similarity to a known voice below which speech counts as a new voice.
@@ -32,9 +33,9 @@ def load_embedder() -> Embed:
 
     # Stays on the CPU: a sentence takes a fraction of a second there, and the
     # GPU is busy transcribing.
-    model = Model.from_pretrained(EMBEDDING_MODEL)
+    model = Model.from_pretrained(SPEAKER_MODEL_DIR / "embedding")
     if model is None:
-        raise RuntimeError(f"Could not load {EMBEDDING_MODEL}")
+        raise RuntimeError("Could not load the voiceprint model")
     model.eval()
 
     def embed(audio: np.ndarray) -> np.ndarray:
