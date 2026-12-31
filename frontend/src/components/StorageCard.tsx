@@ -73,7 +73,7 @@ export function StorageCard({
   return (
     <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
       <div className="mb-1 flex items-center justify-between gap-4">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Storage</p>
+        <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Disk space</p>
         {usage && <p className="text-xs text-muted-foreground">{formatSize(total)} in total</p>}
       </div>
       {!usage && !error && <p className="py-2 text-sm text-muted-foreground">Checking…</p>}
