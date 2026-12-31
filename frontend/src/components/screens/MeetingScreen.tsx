@@ -1,18 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageCircle, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/common";
 import { AudioPlayer, type AudioPlayerHandle, type Clip } from "@/components/AudioPlayer";
+import { FinishUpStrip } from "@/components/FinishUpStrip";
 import { LiveTranscriptView } from "@/components/LiveTranscriptView";
 import { MarkedMoments } from "@/components/MarkedMoments";
+import { MeetingMenu } from "@/components/MeetingMenu";
 import { NameSpeakersDialog } from "@/components/NameSpeakersDialog";
 import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
@@ -47,6 +42,8 @@ interface Props {
   onRename: (name: string) => void;
   onDeleteMark: (at: number) => void;
   onDeleteAudio: () => void;
+  onDelete: () => void;
+  onCloseFinishUp: () => void;
   projects: Project[];
   currentProjectId: string | null;
   onAssign: (projectId: string | null) => void;
@@ -81,6 +78,8 @@ export function MeetingScreen({
   onRename,
   onDeleteMark,
   onDeleteAudio,
+  onDelete,
+  onCloseFinishUp,
   projects,
   currentProjectId,
   onAssign,
@@ -100,11 +99,18 @@ export function MeetingScreen({
 
   // The template of a summary that waits for the speakers to be named.
   const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
+  // Naming them from the "Finish up" strip, with no summary to follow.
+  const [naming, setNaming] = useState(false);
+  const [showTodos, setShowTodos] = useState(false);
+  const [findRequested, setFindRequested] = useState(false);
+  const findOpened = useCallback(() => setFindRequested(false), []);
+  const [exportError, setExportError] = useState("");
   const unnamed = unnamedSpeakers(transcript?.segments ?? []);
   const suggestions = useSpeakerSuggestions(transcript, job?.status === "queued" || job?.status === "running");
 
   const closeNaming = () => {
     setPendingTemplate(null);
+    setNaming(false);
     if (playingClip) playerRef.current?.pause();
   };
 
@@ -147,6 +153,35 @@ export function MeetingScreen({
       : jobState;
   const showTabs = state === "transcript-only" || state === "summarizing" || state === "ready";
   const chatDisabled = !showTabs;
+  const transcribing = jobState === "transcribing";
+  const hasSpeakers = !!transcript?.segments.some((seg) => seg.speaker);
+
+  // The summary takes a moment to load after its tab opens.
+  useEffect(() => {
+    if (!showTodos) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      const section = document.getElementById("summary-todos");
+      section?.scrollIntoView({ block: "center" });
+      if (section || ++tries > 30) setShowTodos(false);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [showTodos]);
+
+  // Command + F finds words in the transcript, from either tab.
+  useEffect(() => {
+    if (!showTabs) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "f") return;
+      // Not while a dialog covers the page.
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      onTabChange("transcript");
+      setFindRequested(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showTabs, onTabChange]);
 
   return (
     <div className={cn("relative flex flex-col gap-3", CHAT_ENABLED && "pb-16")}>
@@ -193,21 +228,43 @@ export function MeetingScreen({
           My notes
         </Button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>Move to project</DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuItem disabled={currentProjectId === null} onClick={() => onAssign(null)}>
-              Unassigned
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {projects.map((p) => (
-              <DropdownMenuItem key={p.id} disabled={currentProjectId === p.id} onClick={() => onAssign(p.id)}>
-                {p.name}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <MeetingMenu
+          recording={recording}
+          projects={projects}
+          currentProjectId={currentProjectId}
+          hasTranscript={!!transcript && recording.status === "stopped"}
+          hasSummary={!!summaryJob?.has_summary}
+          onRename={() => setTitleEdit({ from: recording.name, draft: recording.name })}
+          onAssign={onAssign}
+          onDelete={onDelete}
+          onExportError={setExportError}
+        />
       </div>
+
+      {exportError && (
+        <p role="alert" className="text-sm text-destructive">
+          Export failed: {exportError}
+        </p>
+      )}
+
+      {recording.status === "stopped" && recording.needs_finish_up && showTabs && (
+        <FinishUpStrip
+          unnamedCount={hasSpeakers ? unnamed.length : null}
+          projects={projects}
+          currentProjectId={currentProjectId}
+          summaryJob={summaryJob}
+          todos={todos}
+          busy={transcribing}
+          onNameSpeakers={() => setNaming(true)}
+          onAssign={onAssign}
+          onShowSummary={() => onTabChange("summary")}
+          onShowTodos={() => {
+            onTabChange("summary");
+            setShowTodos(true);
+          }}
+          onDone={onCloseFinishUp}
+        />
+      )}
 
       {lastTime}
 
@@ -310,7 +367,7 @@ export function MeetingScreen({
               job={summaryJob}
               todos={todos}
               highlightedTodoId={highlightedTodoId}
-              transcribing={jobState === "transcribing"}
+              transcribing={transcribing}
               onSetTodoStatus={onSetTodoStatus}
               onEdited={onSummaryEdited}
               sources={{
@@ -338,13 +395,15 @@ export function MeetingScreen({
                 playingClip={playingClip}
                 onPlayClip={(clip) => playerRef.current?.playClip(clip)}
                 onPauseClip={() => playerRef.current?.pause()}
+                findRequested={findRequested}
+                onFindOpened={findOpened}
               />
             </div>
           </TabsContent>
         </Tabs>
       )}
 
-      {pendingTemplate !== null && (
+      {(pendingTemplate !== null || naming) && (
         <NameSpeakersDialog
           speakers={unnamed}
           hasAudio={!!recording.audio_path}
@@ -353,10 +412,14 @@ export function MeetingScreen({
           onPlayClip={(clip) => playerRef.current?.playClip(clip)}
           onPauseClip={() => playerRef.current?.pause()}
           onSave={onNameSpeakers}
-          onSummarize={() => {
-            closeNaming();
-            onGenerate(pendingTemplate);
-          }}
+          onSummarize={
+            pendingTemplate === null
+              ? undefined
+              : () => {
+                  closeNaming();
+                  onGenerate(pendingTemplate);
+                }
+          }
           onClose={closeNaming}
         />
       )}

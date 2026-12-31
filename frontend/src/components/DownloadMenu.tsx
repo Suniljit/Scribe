@@ -2,30 +2,11 @@ import { useState } from "react";
 import { ChevronDown, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-
-interface DownloadOption {
-  label: string;
-  hint: string;
-  recommended?: boolean;
-  filename: string;
-  load: () => Promise<Response>;
-}
+import { download, type DownloadOption } from "@/lib/exports";
 
 interface Props {
   options: DownloadOption[];
   size?: "sm" | "default";
-}
-
-// Fetched first, not linked to: the backend is another origin, where the browser
-// ignores a link's file name and would replace the app with any error page.
-async function download({ load, filename }: DownloadOption) {
-  const url = URL.createObjectURL(await (await load()).blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  // Not at once, because the download may not have started reading it yet.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function DownloadMenu({ options, size = "default" }: Props) {

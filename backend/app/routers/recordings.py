@@ -167,6 +167,15 @@ def delete_mark(recording_id: str, at: float) -> RecordingMeta:
     return meta
 
 
+@router.delete("/{recording_id}/finish-up", response_model=RecordingMeta)
+def close_finish_up(recording_id: str) -> RecordingMeta:
+    """The user is done with the meeting's "Finish up" strip."""
+    meta = storage.update_meta(recording_id, needs_finish_up=False)
+    if meta is None:
+        raise HTTPException(status_code=404, detail="Recording not found")
+    return meta
+
+
 @router.websocket("/{recording_id}/stream")
 async def stream_audio(websocket: WebSocket, recording_id: str, track: str) -> None:
     """Ingests raw mono float32 PCM chunks pushed from a browser/Electron-side

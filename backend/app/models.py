@@ -99,6 +99,9 @@ class RecordingMeta(BaseModel):
     audio_deleted_at: str | None = None
     # Set for a meeting made from a file, whose `created_at` can be long before.
     imported_at: str | None = None
+    # Set when a meeting ends or is imported, until the user closes its
+    # "Finish up" strip. Meetings from before the strip existed never show it.
+    needs_finish_up: bool = False
 
     @model_validator(mode="after")
     def _tell_default_names_apart(self) -> "RecordingMeta":

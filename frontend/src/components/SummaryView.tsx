@@ -7,6 +7,7 @@ import { DownloadMenu } from "@/components/DownloadMenu";
 import { ExternalAiDialog } from "@/components/ExternalAiDialog";
 import { SummarySectionCard, type SectionChange } from "@/components/SummarySectionCard";
 import type { SourceControls } from "@/components/SummarySources";
+import { summaryExports } from "@/lib/exports";
 import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate, type Todo } from "@/lib/api";
 
 interface Props {
@@ -135,13 +136,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
       </Button>
       {summary && (
         <>
-          <DownloadMenu
-            options={[
-              { label: "Word (.docx)", hint: "Best for sharing and editing", recommended: true, filename: `${title} - summary.docx`, load: () => api.exportSummary(recordingId, "docx") },
-              { label: "Markdown (.md)", hint: "For Notion, Obsidian or GitHub", filename: `${title} - summary.md`, load: () => api.exportSummary(recordingId, "md") },
-              { label: "Plain text (.txt)", hint: "Opens anywhere", filename: `${title} - summary.txt`, load: () => api.exportSummary(recordingId, "txt") },
-            ]}
-          />
+          <DownloadMenu options={summaryExports(recordingId, title)} />
           <Button variant="ghost" onClick={copy}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
             {copied ? "Copied" : "Copy"}
