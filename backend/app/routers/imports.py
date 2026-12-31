@@ -64,6 +64,7 @@ def _create_meeting(
         status=RecordingStatus.STOPPED,
         duration_seconds=duration,
         audio_path=str(audio_path),
+        needs_finish_up=True,
     )
     storage.save_meta(meta)
     start_transcription(recording_id, str(audio_path))

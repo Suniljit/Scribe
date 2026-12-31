@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
+import { Highlighted } from "@/components/Highlighted";
 import { nextSpeakerLabel, speakerColor, speakerDotColor } from "@/lib/speakers";
 import type { TranscriptSegment } from "@/lib/api";
 import { formatTime } from "@/lib/utils";
@@ -20,6 +21,8 @@ interface Props {
   isCurrent: boolean;
   isPlaying: boolean;
   isMarked: boolean;
+  /** Words to highlight, and which of this line's matches is the current one. */
+  find?: { query: string; active: number | null };
   /** Missing when the recording has no audio. */
   onTogglePlay?: () => void;
   disabled: boolean;
@@ -27,7 +30,7 @@ interface Props {
   onEdit: (expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
 }
 
-export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMarked, onTogglePlay, disabled, onEdit }: Props) {
+export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMarked, find, onTogglePlay, disabled, onEdit }: Props) {
   // `from` is the line when editing began, so a change meanwhile isn't overwritten.
   const [edit, setEdit] = useState<{ from: TranscriptSegment; draft: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -143,7 +146,7 @@ export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMark
         </div>
       ) : (
         <p className="text-sm leading-relaxed" onDoubleClick={startEditing}>
-          {segment.text}
+          {find ? <Highlighted text={segment.text} {...find} /> : segment.text}
         </p>
       )}
     </div>

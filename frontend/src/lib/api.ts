@@ -37,6 +37,8 @@ export interface RecordingMeta {
   marks: number[];
   /** When the audio was deleted to save space. The rest of the meeting is kept. */
   audio_deleted_at: string | null;
+  /** The meeting's "Finish up" strip is still to be closed. */
+  needs_finish_up: boolean;
 }
 
 export interface RecordingListItem extends RecordingMeta {
@@ -406,6 +408,7 @@ export const api = {
       body: JSON.stringify({ template_id: templateId, text }),
     }),
 
+  closeFinishUp: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/finish-up`, { method: "DELETE" }),
   listTodos: () => request<Todo[]>("/api/todos"),
 
   /** Returns the to-dos that changed. */

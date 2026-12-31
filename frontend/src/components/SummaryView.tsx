@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/common";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { ExternalAiDialog } from "@/components/ExternalAiDialog";
+import { summaryExports } from "@/lib/exports";
 import { cn } from "@/lib/utils";
 import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate, type Todo } from "@/lib/api";
 
@@ -68,7 +69,7 @@ function Section({
   const empty = !section.text && section.items.length + section.todos.length === 0;
   if (empty && !section.always_show) return null;
   return (
-    <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+    <section id={section.kind === "todos" ? "summary-todos" : undefined} className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
       <h2 className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{section.title}</h2>
       {empty ? (
         <p className="text-sm text-muted-foreground">None recorded.</p>
@@ -195,13 +196,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
       </Button>
       {summary && (
         <>
-          <DownloadMenu
-            options={[
-              { label: "Word (.docx)", hint: "Best for sharing and editing", recommended: true, filename: `${title} - summary.docx`, load: () => api.exportSummary(recordingId, "docx") },
-              { label: "Markdown (.md)", hint: "For Notion, Obsidian or GitHub", filename: `${title} - summary.md`, load: () => api.exportSummary(recordingId, "md") },
-              { label: "Plain text (.txt)", hint: "Opens anywhere", filename: `${title} - summary.txt`, load: () => api.exportSummary(recordingId, "txt") },
-            ]}
-          />
+          <DownloadMenu options={summaryExports(recordingId, title)} />
           <Button variant="ghost" onClick={copy}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
             {copied ? "Copied" : "Copy"}
