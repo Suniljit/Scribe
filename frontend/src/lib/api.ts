@@ -190,6 +190,11 @@ export interface SummarySettings {
   providers: Record<SummaryProvider, { model: string; default_model: string; key_source: KeySource | null }>;
 }
 
+export interface ModelChoice {
+  id: string;
+  name: string;
+}
+
 export interface SummarySettingsPatch {
   provider?: SummaryProvider;
   auto?: boolean;
@@ -417,6 +422,9 @@ export const api = {
     request<SummaryTemplate[]>(`/api/summary/templates/${id}`, { method: "DELETE" }),
 
   getSummarySettings: () => request<SummarySettings>("/api/summary/settings"),
+
+  listSummaryModels: (provider: SummaryProvider) =>
+    request<ModelChoice[]>(`/api/summary/models?provider=${provider}`),
 
   updateSummarySettings: (patch: SummarySettingsPatch) =>
     request<SummarySettings>("/api/summary/settings", { method: "PATCH", body: JSON.stringify(patch) }),

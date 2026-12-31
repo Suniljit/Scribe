@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
-from app import local_model, storage, template_store
+from app import local_model, model_lists, storage, template_store
 from app.errors import LLMError
 from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
 from app.models import (
@@ -148,6 +148,14 @@ def update_settings(patch: SettingsPatch) -> SettingsView:
         settings.api_keys[target] = patch.api_key.strip()
     save_settings(settings)
     return _view()
+
+
+@router.get("/summary/models", response_model=list[model_lists.ModelChoice])
+def list_models(provider: Provider) -> list[model_lists.ModelChoice]:
+    try:
+        return model_lists.list_models(provider, load_settings().key_for(provider))
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/summary/local")
