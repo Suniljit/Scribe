@@ -162,10 +162,25 @@ export interface SourceLine {
   text: string;
 }
 
-export interface SummaryTemplate {
-  id: string;
+export interface TemplateSection {
+  title: string;
+  kind: "text" | "list" | "todos";
+  /** Tells the model what to write under the heading. */
+  guidance: string;
+  always_show: boolean;
+}
+
+export interface SummaryTemplateInput {
   name: string;
   description: string;
+  sections: TemplateSection[];
+}
+
+export interface SummaryTemplate extends SummaryTemplateInput {
+  id: string;
+  builtin: boolean;
+  /** A built-in one the user changed, which can be put back. */
+  changed: boolean;
 }
 
 export interface SummarySettings {
@@ -395,6 +410,16 @@ export const api = {
   getTranscript: (id: string) => request<TranscriptResult>(`/api/recordings/${id}/transcript`),
 
   listSummaryTemplates: () => request<SummaryTemplate[]>("/api/summary/templates"),
+
+  createSummaryTemplate: (template: SummaryTemplateInput) =>
+    request<SummaryTemplate>("/api/summary/templates", { method: "POST", body: JSON.stringify(template) }),
+
+  updateSummaryTemplate: (id: string, template: SummaryTemplateInput) =>
+    request<SummaryTemplate>(`/api/summary/templates/${id}`, { method: "PUT", body: JSON.stringify(template) }),
+
+  /** Deletes a template the user made, or puts a built-in one back. Returns the ones left. */
+  deleteSummaryTemplate: (id: string) =>
+    request<SummaryTemplate[]>(`/api/summary/templates/${id}`, { method: "DELETE" }),
 
   getSummarySettings: () => request<SummarySettings>("/api/summary/settings"),
 

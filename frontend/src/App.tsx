@@ -16,6 +16,7 @@ import { HomeScreen } from "@/components/screens/HomeScreen";
 import { MeetingListScreen } from "@/components/screens/MeetingListScreen";
 import { MeetingScreen } from "@/components/screens/MeetingScreen";
 import { SearchScreen } from "@/components/screens/SearchScreen";
+import { TemplatesScreen } from "@/components/screens/TemplatesScreen";
 import { TodosScreen } from "@/components/screens/TodosScreen";
 import { SettingsScreen } from "@/components/screens/SettingsScreen";
 import { api } from "@/lib/api";
@@ -31,7 +32,7 @@ import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture, TrackLevels } from "@/lib/capture";
 import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
 
-type Screen = "home" | "todos" | "project" | "meeting" | "settings";
+type Screen = "home" | "todos" | "templates" | "project" | "meeting" | "settings";
 
 function App() {
   const [captureMode] = useState(() => detectCaptureMode());
@@ -524,6 +525,11 @@ function App() {
     setChatOpen(false);
     setQuery("");
   };
+  const goTemplates = () => {
+    setScreen("templates");
+    setChatOpen(false);
+    setQuery("");
+  };
   const goUnassigned = () => {
     setScreen("project");
     setSelectedProjectId(null);
@@ -665,6 +671,8 @@ function App() {
       ? "Home"
       : screen === "todos"
         ? "To-dos"
+      : screen === "templates"
+        ? "Templates"
       : screen === "settings"
         ? "Settings"
         : screen === "project"
@@ -695,6 +703,7 @@ function App() {
           onSearch={showResults}
           onHome={goHome}
           onTodos={goTodos}
+          onTemplates={goTemplates}
           onUnassigned={goUnassigned}
           onProject={goProject}
           onSettings={goSettings}
@@ -754,6 +763,8 @@ function App() {
               onOpenMeeting={openMeeting}
             />
           )}
+
+          {!searching && screen === "templates" && <TemplatesScreen />}
 
           {!searching && screen === "home" && (
             <HomeScreen

@@ -35,10 +35,10 @@ from app.summary_templates import (
     TITLE_GUIDANCE,
     TITLE_KEY,
     SummaryTemplate,
-    get_template,
     output_schema,
     with_marked_moments,
 )
+from app.template_store import DEFAULT_TEMPLATE_ID, get_template
 from app.transcript_cleaning import clean_transcript, marked_excerpts, raw_transcript
 from app.transcription import get_result, release_models
 
@@ -323,7 +323,9 @@ def summarize_automatically(recording_id: str) -> None:
     try:
         settings = load_settings()
         transcript = get_result(recording_id)
-        template = get_template(settings.template_id)
+        template = get_template(settings.template_id) or get_template(
+            DEFAULT_TEMPLATE_ID
+        )
         if not settings.auto or transcript is None or template is None:
             return
         # Notes the user brought in or changed are theirs to replace, not ours.

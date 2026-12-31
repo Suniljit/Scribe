@@ -26,7 +26,8 @@ from app.models import (
 from app.routers import recordings, summaries
 from app.summary_settings import DEFAULT_MODELS, SummarySettings, save_settings
 from app.summary_sources import find_sources
-from app.summary_templates import TEMPLATES, get_template, output_schema
+from app.summary_templates import TEMPLATES, output_schema
+from app.template_store import get_template
 
 ID = "abc123"
 URL = f"/api/recordings/{ID}/summary"

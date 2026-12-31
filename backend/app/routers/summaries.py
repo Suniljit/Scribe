@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
-from app import local_model, model_lists, storage
+from app import local_model, model_lists, storage, template_store
 from app.errors import LLMError
 from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
 from app.models import (
@@ -31,7 +31,14 @@ from app.summary_settings import (
     save_settings,
 )
 from app.summary_sources import find_sources
-from app.summary_templates import TEMPLATES, SummaryTemplate, get_template
+from app.summary_templates import SummaryTemplate
+from app.template_store import (
+    DEFAULT_TEMPLATE_ID,
+    InvalidTemplate,
+    TemplateInput,
+    TemplateView,
+    get_template,
+)
 from app.todos import edit_summary
 from app.transcription import get_result
 
@@ -81,9 +88,41 @@ def _view() -> SettingsView:
     )
 
 
-@router.get("/summary/templates", response_model=list[SummaryTemplate])
-def list_templates() -> list[SummaryTemplate]:
-    return TEMPLATES
+@router.get("/summary/templates", response_model=list[TemplateView])
+def list_templates() -> list[TemplateView]:
+    return template_store.list_templates()
+
+
+@router.post("/summary/templates", response_model=TemplateView)
+def create_template(body: TemplateInput) -> TemplateView:
+    try:
+        return template_store.create_template(body)
+    except InvalidTemplate as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.put("/summary/templates/{template_id}", response_model=TemplateView)
+def update_template(template_id: str, body: TemplateInput) -> TemplateView:
+    try:
+        return template_store.update_template(template_id, body)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Template not found") from exc
+    except InvalidTemplate as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.delete("/summary/templates/{template_id}", response_model=list[TemplateView])
+def delete_template(template_id: str) -> list[TemplateView]:
+    """Deletes a template the user made, or puts a built-in one back as it was."""
+    try:
+        template_store.delete_template(template_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Template not found") from exc
+    settings = load_settings()
+    if get_template(settings.template_id) is None:
+        settings.template_id = DEFAULT_TEMPLATE_ID
+        save_settings(settings)
+    return template_store.list_templates()
 
 
 @router.get("/summary/settings", response_model=SettingsView)
