@@ -3,6 +3,7 @@
 ## Status
 Accepted. Amends [ADR 0002](0002-transcription-stack.md). On Apple Silicon this model
 is now the backup: see [ADR 0016](0016-nemotron-speaker-model.md).
+The pipeline was removed by [ADR 0028](0028-voice-model-on-onnx-runtime.md).
 
 ## Context
 The speaker pipeline used `pyannote/speaker-diarization-3.1`. Hugging Face only
