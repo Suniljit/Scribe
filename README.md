@@ -61,6 +61,10 @@ no other installs.
   version used Ollama for you, you can remove its models with `ollama rm` or
   delete `~/.ollama`, if nothing else uses them. See
   [ADR 0019](docs/adr/0019-mlx-summaries.md).
+- **Summaries from another AI** (optional): on a meeting, **Use another AI**
+  copies the transcript, your notes and the template's instructions to paste into
+  ChatGPT, GitHub Copilot or similar, and saves the answer you paste back as the
+  meeting's summary. Scribe sends nothing anywhere for this.
 
 ## Setup
 

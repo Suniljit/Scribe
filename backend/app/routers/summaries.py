@@ -1,13 +1,25 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import Response
-from pydantic import BaseModel
+from fastapi.responses import PlainTextResponse, Response
+from pydantic import BaseModel, Field
 
 from app import local_model, storage
+from app.errors import LLMError
 from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
-from app.models import SummarizeRequest, SummaryJob, SummaryResult
-from app.summarization import get_summary, list_jobs, start_summary
+from app.models import (
+    SummarizeRequest,
+    SummaryJob,
+    SummaryResult,
+    TranscriptResult,
+)
+from app.summarization import (
+    get_summary,
+    import_summary,
+    list_jobs,
+    prompt_for_another_ai,
+    start_summary,
+)
 from app.summary_settings import (
     DEFAULT_MODELS,
     KeySource,
@@ -113,13 +125,43 @@ def summary_jobs() -> dict[str, SummaryJob]:
 
 @router.post("/recordings/{recording_id}/summary", response_model=SummaryJob)
 def summarize(recording_id: str, body: SummarizeRequest) -> SummaryJob:
+    transcript, template = _inputs(recording_id, body.template_id)
+    return start_summary(recording_id, transcript, template)
+
+
+class ImportRequest(BaseModel):
+    text: str = Field(max_length=500_000)
+    template_id: str
+
+
+def _inputs(
+    recording_id: str, template_id: str
+) -> tuple[TranscriptResult, SummaryTemplate]:
     transcript = get_result(recording_id)
     if transcript is None:
         raise HTTPException(status_code=404, detail="Transcript not found")
-    template = get_template(body.template_id)
+    template = get_template(template_id)
     if template is None:
         raise HTTPException(status_code=422, detail="Unknown template")
-    return start_summary(recording_id, transcript, template)
+    return transcript, template
+
+
+@router.get("/recordings/{recording_id}/summary/prompt")
+def summary_prompt(recording_id: str, template_id: str) -> PlainTextResponse:
+    transcript, template = _inputs(recording_id, template_id)
+    return PlainTextResponse(
+        prompt_for_another_ai(recording_id, transcript, template)
+    )
+
+
+@router.put("/recordings/{recording_id}/summary", response_model=SummaryResult)
+def save_imported_summary(recording_id: str, body: ImportRequest) -> SummaryResult:
+    transcript, template = _inputs(recording_id, body.template_id)
+    try:
+        import_summary(recording_id, transcript, template, body.text)
+    except LLMError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return read_summary(recording_id)
 
 
 @router.get("/recordings/{recording_id}/summary", response_model=SummaryResult)

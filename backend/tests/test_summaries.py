@@ -453,3 +453,48 @@ def test_settings_file_round_trips(prompts):
     save_settings(SummarySettings(provider="anthropic", auto=False))
     loaded = summary_settings.load_settings()
     assert (loaded.provider, loaded.auto) == ("anthropic", False)
+
+
+PASTED = """# Launch plan
+## Summary
+Speaker 2 will email partners.
+## To-dos
+- [ ] Email partners (owner: Speaker 2)
+"""
+
+
+def paste(client, text=PASTED):
+    return client.put(URL, json={"template_id": "general", "text": text})
+
+
+def test_a_pasted_summary_replaces_the_meetings_summary(client):
+    prompt = client.get(f"{URL}/prompt", params={"template_id": "general"})
+    assert "Yes, I'll email partners." in prompt.text
+
+    meta = storage.load_meta(ID)
+    assert meta
+    meta.named_by = "default"
+    storage.save_meta(meta)
+
+    body = paste(client).json()
+    assert body["provider"] == "imported"
+    assert not body["outdated"]
+    assert body["sections"][1]["todos"][0]["owner"] == "Speaker 2"
+    meta = storage.load_meta(ID)
+    assert meta and meta.name == "Launch plan"
+    job = client.get("/api/summary/jobs").json()[ID]
+    assert job["status"] == "done" and job["has_summary"]
+
+
+def test_pasting_nothing_keeps_the_summary(client):
+    summarize(client)
+    assert paste(client, "  ").status_code == 422
+    assert client.get(URL).json()["provider"] == "local"
+
+
+def test_an_automatic_summary_leaves_a_pasted_one_alone(client, prompts):
+    paste(client)
+    save_settings(SummarySettings())
+    summarization.summarize_automatically(ID)
+    assert client.get(URL).json()["provider"] == "imported"
+    assert not prompts
