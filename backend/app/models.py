@@ -246,6 +246,8 @@ class SummaryResult(BaseModel):
     transcript_edited: bool = False
     # Share of the transcript's text that cleaning removed, 0 to 1.
     trimmed: float
+    # The user changed some of it, which writing it again would undo.
+    edited: bool = False
     # A name for the meeting, or "" if the model gave none that's usable.
     title: str = ""
     sections: list[SummarySection]
@@ -277,6 +279,30 @@ class Todo(BaseModel):
     # Its place among the to-dos of the meeting's current summary, or None when
     # that summary doesn't list it.
     position: int | None = None
+    # The user added or reworded it, so a new summary leaving it out doesn't
+    # take it off the list.
+    by_user: bool = False
+
+
+class EditSectionRequest(BaseModel):
+    """One section of a summary as the user left it."""
+
+    # The section as the user saw it, so a summary that changed meanwhile isn't
+    # overwritten. None for a section the summary doesn't have yet.
+    expected: SummarySection | None = None
+    section: SummarySection
+    # For each to-do of `section`, its place among those of `expected`, or None
+    # for a new one.
+    todo_origins: list[int | None] = []
+
+
+class SourceLine(BaseModel):
+    # Its place in the transcript.
+    line: int
+    start: float
+    end: float
+    speaker: str | None = None
+    text: str
 
 
 class UpdateTodosRequest(BaseModel):

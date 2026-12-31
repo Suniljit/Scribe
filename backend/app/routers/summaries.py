@@ -8,12 +8,15 @@ from app import local_model, storage
 from app.errors import LLMError
 from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
 from app.models import (
+    EditSectionRequest,
+    SourceLine,
     SummarizeRequest,
     SummaryJob,
     SummaryResult,
     TranscriptResult,
 )
 from app.summarization import (
+    SummaryChanged,
     get_summary,
     import_summary,
     list_jobs,
@@ -27,7 +30,9 @@ from app.summary_settings import (
     load_settings,
     save_settings,
 )
+from app.summary_sources import find_sources
 from app.summary_templates import TEMPLATES, SummaryTemplate, get_template
+from app.todos import edit_summary
 from app.transcription import get_result
 
 router = APIRouter(prefix="/api", tags=["summaries"])
@@ -170,6 +175,34 @@ def read_summary(recording_id: str) -> SummaryResult:
     if summary is None:
         raise HTTPException(status_code=404, detail="Summary not found")
     return summary
+
+
+@router.patch(
+    "/recordings/{recording_id}/summary/sections/{title:path}",
+    response_model=SummaryResult,
+)
+def edit_summary_section(
+    recording_id: str, title: str, body: EditSectionRequest
+) -> SummaryResult:
+    try:
+        edit_summary(recording_id, title, body)
+    except SummaryChanged as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="The summary changed while you were editing it. Try again.",
+        ) from exc
+    return read_summary(recording_id)
+
+
+@router.get(
+    "/recordings/{recording_id}/summary/sources", response_model=list[list[SourceLine]]
+)
+def summary_sources(recording_id: str, text: str) -> list[list[SourceLine]]:
+    """The passages of the transcript closest to a line of the summary."""
+    transcript = get_result(recording_id)
+    if transcript is None:
+        raise HTTPException(status_code=404, detail="Transcript not found")
+    return find_sources(text, transcript.segments)
 
 
 @router.get("/recordings/{recording_id}/summary/download")

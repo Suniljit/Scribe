@@ -16,8 +16,14 @@ from pydantic import BaseModel
 
 from app import storage
 from app.config import TODOS_DIR
-from app.models import SummaryResult, SummaryTodo, Todo, TodoStatus
-from app.summarization import get_summary
+from app.models import (
+    EditSectionRequest,
+    SummaryResult,
+    SummaryTodo,
+    Todo,
+    TodoStatus,
+)
+from app.summarization import edit_section, get_summary
 
 _lock = threading.Lock()
 
@@ -80,6 +86,91 @@ def set_status(ids: list[str], status: TodoStatus) -> list[Todo]:
                 _save(path, meeting)
                 found += matches
     return found
+
+
+def edit_summary(recording_id: str, title: str, edit: EditSectionRequest) -> None:
+    """Saves the user's changes to a section of a summary. To-dos keep what was
+    done to them while they are reworded, added or removed around them."""
+    todos = [(t, o) for t, o in _tidy(edit) if t.task]
+    edit.section.todos = [t for t, _ in todos]
+    with _lock:
+        _synced(recording_id)
+        summary = get_summary(recording_id)
+        edit_section(recording_id, title, edit)
+        if edit.section.kind != "todos" or summary is None:
+            return
+        path = _path(recording_id)
+        meeting = _load(path)
+        if meeting is None:
+            return
+        _move(recording_id, meeting, summary, title, edit, [o for _, o in todos])
+        _save(path, meeting)
+
+
+def _tidy(edit: EditSectionRequest) -> list[tuple[SummaryTodo, int | None]]:
+    """Trims what the user typed and drops lines left blank."""
+    section = edit.section
+    section.text = section.text.strip()
+    section.items = [item.strip() for item in section.items if item.strip()]
+    origins = [*edit.todo_origins, *[None] * len(section.todos)]
+    return [
+        (
+            SummaryTodo(
+                task=todo.task.strip(),
+                owner=(todo.owner or "").strip() or None,
+                due=(todo.due or "").strip() or None,
+            ),
+            origin,
+        )
+        for todo, origin in zip(section.todos, origins)
+    ]
+
+
+def _move(
+    recording_id: str,
+    meeting: _MeetingTodos,
+    before: SummaryResult,
+    title: str,
+    edit: EditSectionRequest,
+    origins: list[int | None],
+) -> None:
+    """Gives each to-do its place in the edited summary. `before` is the summary
+    the edit was made to."""
+    # Positions count the to-dos of all sections, in the order they are shown.
+    start = 0
+    for section in before.sections:
+        if section.title == title:
+            break
+        start += len(section.todos)
+    old = edit.expected.todos if edit.expected else []
+    change = len(edit.section.todos) - len(old)
+
+    listed = {t.position: t for t in meeting.todos if t.position is not None}
+    for position, todo in listed.items():
+        if position >= start + len(old):
+            todo.position = position + change
+        elif position >= start:
+            todo.position = None
+
+    for offset, (new, origin) in enumerate(zip(edit.section.todos, origins)):
+        known = listed.pop(start + origin, None) if origin is not None else None
+        if known is None:
+            known = Todo(
+                id=uuid.uuid4().hex,
+                recording_id=recording_id,
+                task=new.task,
+                by_user=True,
+            )
+            meeting.todos.append(known)
+        elif (new.task, new.owner, new.due) != (known.task, known.owner, known.due):
+            known.by_user = True
+        known.task, known.owner, known.due = new.task, new.owner, new.due
+        known.position = start + offset
+
+    # What is left in the section was removed by the user.
+    for position, todo in listed.items():
+        if start <= position < start + len(old) and todo.status == TodoStatus.OPEN:
+            todo.status, todo.changed_at = TodoStatus.DELETED, _now()
 
 
 def delete_todos(recording_id: str) -> None:
@@ -145,7 +236,12 @@ def _match_to_new_summary(
         if known.position is not None and known.status == TodoStatus.REPLACED:
             known.status, known.changed_at = TodoStatus.OPEN, _now()
         # One the user restored from an older summary isn't replaced again.
-        elif known.position is None and was_listed and known.status == TodoStatus.OPEN:
+        elif (
+            known.position is None
+            and was_listed
+            and known.status == TodoStatus.OPEN
+            and not known.by_user
+        ):
             known.status, known.changed_at = TodoStatus.REPLACED, _now()
 
     known_todos = {t.position: t for t in meeting.todos if t.position is not None}

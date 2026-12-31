@@ -13,6 +13,7 @@ from app import (
     storage,
     summarization,
     summary_settings,
+    todos,
     transcription,
 )
 from app.errors import LLMError
@@ -24,6 +25,7 @@ from app.models import (
 )
 from app.routers import recordings, summaries
 from app.summary_settings import DEFAULT_MODELS, SummarySettings, save_settings
+from app.summary_sources import find_sources
 from app.summary_templates import TEMPLATES, get_template, output_schema
 
 ID = "abc123"
@@ -65,6 +67,7 @@ def prompts(tmp_path, monkeypatch):
     for module, name in (
         (transcription, "TRANSCRIPTS_DIR"),
         (summarization, "SUMMARIES_DIR"),
+        (todos, "TODOS_DIR"),
     ):
         path = tmp_path / name.lower()
         path.mkdir()
@@ -498,3 +501,147 @@ def test_an_automatic_summary_leaves_a_pasted_one_alone(client, prompts):
     summarization.summarize_automatically(ID)
     assert client.get(URL).json()["provider"] == "imported"
     assert not prompts
+
+
+def section(summary: dict, title: str) -> dict:
+    return next(s for s in summary["sections"] if s["title"] == title)
+
+
+def edit(client, expected: dict, origins: list | None = None, **changes):
+    body = {
+        "expected": expected,
+        "section": {**expected, **changes},
+        "todo_origins": origins or [],
+    }
+    return client.patch(f"{URL}/sections/{expected['title']}", json=body)
+
+
+def statuses() -> dict[str, str]:
+    return {t.task: t.status for t in todos.list_todos()}
+
+
+def test_editing_a_line_keeps_the_summary_current(client):
+    summary = summarize(client)
+
+    res = edit(client, section(summary, "Decisions"), items=["Launch on 1 April", "  "])
+
+    assert res.status_code == 200
+    saved = client.get(URL).json()
+    assert section(saved, "Decisions")["items"] == ["Launch on 1 April"]
+    assert saved["edited"] is True
+    assert saved["outdated"] is False
+
+
+def test_an_edit_of_a_section_that_changed_is_refused(client):
+    old = section(summarize(client), "Decisions")
+    edit(client, old, items=["First"])
+
+    assert edit(client, old, items=["Second"]).status_code == 409
+
+
+def test_done_todos_stay_done_when_others_are_added_removed_and_reworded(client):
+    old = section(summarize(client), "To-dos")
+    ids = {t.task: t.id for t in todos.list_todos()}
+    todos.set_status([ids["Write the report"]], todos.TodoStatus.DONE)
+    _, report, _, slides = old["todos"]
+
+    res = edit(
+        client,
+        old,
+        origins=[1, 3, None],
+        todos=[
+            report,
+            {**slides, "task": "Send the final slides"},
+            {"task": "Order lunch", "owner": "Priya", "due": None},
+        ],
+    )
+
+    assert res.status_code == 200
+    assert statuses() == {
+        "Write the report": "done",
+        "Send the final slides": "open",
+        "Order lunch": "open",
+        "Email partners": "deleted",
+        "Book a room": "deleted",
+    }
+    listed = {t.task: t for t in todos.list_todos()}
+    assert listed["Send the final slides"].id == ids["Send slides"]
+    assert listed["Write the report"].position == 0
+    assert listed["Order lunch"].position == 2
+
+
+def test_a_todo_the_user_added_stays_open_after_regenerating(client):
+    old = section(summarize(client), "To-dos")
+    added = {"task": "Order lunch", "owner": None, "due": None}
+    edit(client, old, origins=[0, 1, 2, 3, None], todos=[*old["todos"], added])
+
+    summarize(client)
+
+    assert statuses()["Order lunch"] == "open"
+    assert client.get(URL).json()["edited"] is False
+
+
+def test_an_edited_summary_is_not_replaced_automatically(client):
+    old = section(summarize(client), "Decisions")
+    edit(client, old, items=["Mine"])
+
+    summarization.summarize_automatically(ID)
+
+    assert section(client.get(URL).json(), "Decisions")["items"] == ["Mine"]
+
+
+def test_marked_moments_are_sent_and_get_a_section(client, prompts, monkeypatch):
+    meta = storage.load_meta(ID)
+    assert meta is not None
+    meta.marks = [1.5]
+    storage.save_meta(meta)
+    monkeypatch.setitem(ANSWER, "marked", ["The launch date was agreed."])
+
+    summary = summarize(client)
+
+    assert "<marked>" in prompts[-1]
+    assert section(summary, "Marked moments")["items"] == [
+        "The launch date was agreed."
+    ]
+
+
+def test_without_marks_nothing_is_said_about_them(client, prompts):
+    titles = [s["title"] for s in summarize(client)["sections"]]
+
+    assert "<marked>" not in prompts[-1]
+    assert "Marked moments" not in titles
+
+
+def lines(*texts: str) -> list[TranscriptSegment]:
+    return [
+        TranscriptSegment(start=i * 5, end=i * 5 + 4, speaker="Speaker 1", text=t)
+        for i, t in enumerate(texts)
+    ]
+
+
+def test_sources_are_the_lines_sharing_the_rarest_words():
+    segments = lines(
+        "Morning, how was the weekend?",
+        "Pretty good, we went hiking.",
+        "So when are we launching the billing page?",
+        "I think the thirty first of March works.",
+        "Fine, ship the billing page on 31 March.",
+        "Anyway, the coffee machine is broken again.",
+        "Someone should call facilities.",
+    )
+
+    (passage,) = find_sources("Launch the billing page on 31 March", segments)
+
+    assert [line.line for line in passage] == [2, 3, 4]
+
+
+def test_no_source_is_shown_for_words_nobody_said():
+    segments = lines("Morning all.", "The weather is nice.")
+
+    assert find_sources("Renegotiate the supplier contract", segments) == []
+
+
+def test_sources_are_served_for_a_line(client):
+    res = client.get(f"{URL}/sources", params={"text": "Email partners"})
+
+    assert [line["line"] for line in res.json()[0]] == [1]

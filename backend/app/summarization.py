@@ -20,6 +20,7 @@ from app.llm import (
     generate_json,
 )
 from app.models import (
+    EditSectionRequest,
     SummaryJob,
     SummaryResult,
     SummarySection,
@@ -36,8 +37,9 @@ from app.summary_templates import (
     SummaryTemplate,
     get_template,
     output_schema,
+    with_marked_moments,
 )
-from app.transcript_cleaning import clean_transcript, raw_transcript
+from app.transcript_cleaning import clean_transcript, marked_excerpts, raw_transcript
 from app.transcription import get_result, release_models
 
 _log = logging.getLogger(__name__)
@@ -98,6 +100,39 @@ def get_summary(recording_id: str) -> SummaryResult | None:
     ):
         rename_in_summary(summary, renames)
     return summary
+
+
+class SummaryChanged(Exception):
+    """The summary isn't the one the user was editing."""
+
+
+def edit_section(recording_id: str, title: str, edit: EditSectionRequest) -> None:
+    """Saves one section as the user left it."""
+    with _jobs_lock:
+        job = _jobs.get(recording_id)
+        summary = get_summary(recording_id)
+        if summary is None or (job and job.status == SummaryStatus.RUNNING):
+            raise SummaryChanged
+        current = next((s for s in summary.sections if s.title == title), None)
+        if current != edit.expected or edit.section.title != title:
+            raise SummaryChanged
+
+        transcript = get_result(recording_id)
+        # The text now has the speakers' current names, so record those as the
+        # ones it was written with.
+        if transcript is not None and _fits(recording_id):
+            if not summary.outdated:
+                note = storage.load_note(recording_id)
+                summary.source_fingerprint = _fingerprint(transcript, note)
+            summary.source_speakers = [s.speaker for s in transcript.segments]
+            summary.transcript_fingerprint = _fingerprint(transcript, "")
+
+        if current is None:
+            summary.sections.append(edit.section)
+        else:
+            summary.sections[summary.sections.index(current)] = edit.section
+        summary.edited = True
+        _save(recording_id, summary)
 
 
 @contextmanager
@@ -199,7 +234,18 @@ def delete_summary(recording_id: str) -> None:
 def prompt_for_another_ai(
     recording_id: str, transcript: TranscriptResult, template: SummaryTemplate
 ) -> str:
-    return external_prompt(template, transcript, storage.load_note(recording_id))
+    template, marked = _with_marks(recording_id, transcript, template)
+    note = storage.load_note(recording_id)
+    return external_prompt(template, transcript, note, marked)
+
+
+def _with_marks(
+    recording_id: str, transcript: TranscriptResult, template: SummaryTemplate
+) -> tuple[SummaryTemplate, list[str]]:
+    """The template to use and what was said at the moments the user flagged."""
+    meta = storage.load_meta(recording_id)
+    marked = marked_excerpts(transcript.segments, meta.marks) if meta else []
+    return (with_marked_moments(template) if marked else template), marked
 
 
 def import_summary(
@@ -211,7 +257,8 @@ def import_summary(
     """Saves notes written outside Scribe as the meeting's summary. A summary
     still being written is dropped, since this one replaces it."""
     speakers = list({s.speaker for s in transcript.segments if s.speaker})
-    imported = parse_summary(text, template, speakers)
+    marked_template, _ = _with_marks(recording_id, transcript, template)
+    imported = parse_summary(text, marked_template, speakers)
     if not imported.sections:
         raise LLMError("There are no notes in that text.")
     note = storage.load_note(recording_id)
@@ -279,9 +326,11 @@ def summarize_automatically(recording_id: str) -> None:
         template = get_template(settings.template_id)
         if not settings.auto or transcript is None or template is None:
             return
-        # Notes the user brought in are theirs to replace, not ours.
+        # Notes the user brought in or changed are theirs to replace, not ours.
         existing_summary = get_summary(recording_id)
-        if existing_summary is not None and existing_summary.provider == "imported":
+        if existing_summary is not None and (
+            existing_summary.provider == "imported" or existing_summary.edited
+        ):
             return
         reason = _reason_to_wait(recording_id, settings)
         if reason is None:
@@ -340,7 +389,10 @@ def _run(
     error = None
     summary = None
     try:
-        summary = summarize(transcript, storage.load_note(recording_id), template)
+        template, marked = _with_marks(recording_id, transcript, template)
+        summary = summarize(
+            transcript, storage.load_note(recording_id), template, marked
+        )
     except LLMError as exc:
         error = str(exc)
     except Exception as exc:  # noqa: BLE001 - reported to the user
@@ -363,28 +415,32 @@ def _run(
 
 
 def summarize(
-    transcript: TranscriptResult, note: str, template: SummaryTemplate
+    transcript: TranscriptResult,
+    note: str,
+    template: SummaryTemplate,
+    marked: list[str] | None = None,
 ) -> SummaryResult:
+    """`template` must have a section for the moments in `marked`, if any."""
+    marked = marked or []
     settings = load_settings()
     provider = settings.provider
     model = settings.model_for(provider)
-    schema = output_schema(template)
     text = clean_transcript(transcript.segments)
     if not text:
         raise LLMError("There's no speech in this transcript to summarize.")
 
-    def ask(prompt: str) -> dict[str, Any]:
-        return generate_json(
-            provider, model, settings.key_for(provider), _SYSTEM, prompt, schema
-        )
+    def ask(prompt: str, asked: SummaryTemplate = template) -> dict[str, Any]:
+        key = settings.key_for(provider)
+        schema = output_schema(asked)
+        return generate_json(provider, model, key, _SYSTEM, prompt, schema)
 
     if provider == "local":
         if not _is_recording():
             release_models()
         with local_model.session(model):
-            answer = _ask_in_parts(ask, template, text, note)
+            answer = _ask_in_parts(ask, template, text, note, marked)
     else:
-        answer = ask(_prompt(template, text, note))
+        answer = ask(_prompt(template, text, note, marked=marked))
 
     source = f"{text}\n{note}".lower()
     return SummaryResult(
@@ -403,19 +459,24 @@ def summarize(
 
 
 def _ask_in_parts(
-    ask: Callable[[str], dict[str, Any]],
+    ask: Callable[..., dict[str, Any]],
     template: SummaryTemplate,
     text: str,
     note: str,
+    marked: list[str],
 ) -> dict[str, Any]:
     parts = _split(text, _LOCAL_TRANSCRIPT_TOKENS)
     if len(parts) == 1:
-        return ask(_prompt(template, text, note))
+        return ask(_prompt(template, text, note, marked=marked))
+    # The marked moments are dealt with once, when the parts are combined.
+    plain = template.model_copy(
+        update={"sections": [s for s in template.sections if s.key != "marked"]}
+    )
     partials = [
-        _as_text(template, ask(_prompt(template, part, "", (i, len(parts)))))
+        _as_text(plain, ask(_prompt(plain, part, "", (i, len(parts))), plain))
         for i, part in enumerate(parts, 1)
     ]
-    return ask(_merge_prompt(template, partials, note))
+    return ask(_merge_prompt(template, partials, note, marked))
 
 
 def _split(text: str, max_tokens: int) -> list[str]:
@@ -474,21 +535,36 @@ def _notes_block(note: str) -> str:
     )
 
 
+def _marked_block(marked: list[str]) -> str:
+    if not marked:
+        return ""
+    moments = "\n".join(f"<moment>\n{m}\n</moment>" for m in marked)
+    return (
+        "\n\nMoments the user flagged as important while the meeting was going on. "
+        "Make sure the notes cover what was said in them:\n"
+        f"<marked>\n{moments}\n</marked>"
+    )
+
+
 def _prompt(
     template: SummaryTemplate,
     transcript: str,
     note: str,
     part: tuple[int, int] | None = None,
+    marked: list[str] | None = None,
 ) -> str:
     # Instructions go last: small models follow them better after a long text.
     which = f" (part {part[0]} of {part[1]})" if part else ""
     return (
         f"Meeting transcript{which}:\n<transcript>\n{transcript}\n</transcript>"
-        f"{_notes_block(note)}\n\n{_instructions(template)}"
+        f"{_notes_block(note)}{_marked_block(marked or [])}"
+        f"\n\n{_instructions(template)}"
     )
 
 
-def _merge_prompt(template: SummaryTemplate, partials: list[str], note: str) -> str:
+def _merge_prompt(
+    template: SummaryTemplate, partials: list[str], note: str, marked: list[str]
+) -> str:
     parts = "\n\n".join(
         f"<part number={i}>\n{p}\n</part>" for i, p in enumerate(partials, 1)
     )
@@ -496,7 +572,7 @@ def _merge_prompt(template: SummaryTemplate, partials: list[str], note: str) -> 
         "A long meeting was summarized in parts, in order. Combine them into one "
         "summary of the whole meeting. Merge repeats, and where a later part "
         f"changes an earlier one, keep the later outcome.\n\n{parts}"
-        f"{_notes_block(note)}\n\n{_instructions(template)}"
+        f"{_notes_block(note)}{_marked_block(marked)}\n\n{_instructions(template)}"
     )
 
 

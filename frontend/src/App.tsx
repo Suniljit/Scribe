@@ -838,6 +838,8 @@ function App() {
               onTabChange={setTab}
               onTranscribe={handleTranscribe}
               onGenerate={handleGenerate}
+              onSetTodoStatus={setTodoStatus}
+              onSummaryEdited={() => void refreshTodos()}
               onRenameSpeaker={handleRenameSpeaker}
               onEditLine={handleEditLine}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}

@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/common";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { ExternalAiDialog } from "@/components/ExternalAiDialog";
+import { SummarySectionCard, type SectionChange } from "@/components/SummarySectionCard";
+import type { SourceControls } from "@/components/SummarySources";
 import { summaryExports } from "@/lib/exports";
-import { cn } from "@/lib/utils";
 import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate, type Todo } from "@/lib/api";
 
 interface Props {
@@ -19,93 +20,30 @@ interface Props {
   /** The transcript is being redone, so summarizing it now would be wasted. */
   transcribing: boolean;
   onGenerate: (templateId: string) => void;
+  sources: SourceControls;
+  onSetTodoStatus: (ids: string[], status: "open" | "done") => Promise<void>;
+  /** The user changed the summary, which can change its to-dos. */
+  onEdited: () => void;
 }
 
-function TodoItem({
-  todo,
-  state,
-  highlighted,
-}: {
-  todo: SummarySection["todos"][number];
-  state: Todo | undefined;
-  highlighted: boolean;
-}) {
-  const ref = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    if (highlighted) ref.current?.scrollIntoView({ block: "center" });
-  }, [highlighted]);
-
-  return (
-    <li
-      ref={ref}
-      aria-current={highlighted || undefined}
-      className={cn(
-        "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-1.5",
-        highlighted && "-mx-2 rounded-lg bg-brand-soft px-2",
-      )}
-    >
-      <span className={cn("min-w-0 flex-1 basis-60", state?.status === "done" && "text-muted-foreground line-through")}>
-        {todo.task}
-      </span>
-      <span className="text-xs text-muted-foreground">
-        <span className={todo.owner ? "font-semibold text-foreground" : "italic"}>{todo.owner ?? "No owner"}</span>
-        {todo.due && ` · ${todo.due}`}
-        {state?.status === "done" && " · Done"}
-        {state?.status === "deleted" && " · Deleted from To-dos"}
-      </span>
-    </li>
-  );
+/** To-dos and decisions first, since they are what people come back for. */
+function inReadingOrder(sections: SummarySection[]) {
+  const rank = (s: SummarySection) => (s.kind === "todos" ? 0 : s.title === "Decisions" ? 1 : 2);
+  // A pasted summary can lack to-dos, and the user may want to add one.
+  const all = sections.some((s) => s.kind === "todos") ? sections : [...sections, NO_TODOS];
+  return [...all].sort((a, b) => rank(a) - rank(b));
 }
 
-function Section({
-  section,
-  todos,
-  highlightedTodoId,
-}: {
-  section: SummarySection;
-  todos: Todo[];
-  highlightedTodoId: string | null;
-}) {
-  const empty = !section.text && section.items.length + section.todos.length === 0;
-  if (empty && !section.always_show) return null;
-  return (
-    <section id={section.kind === "todos" ? "summary-todos" : undefined} className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-      <h2 className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{section.title}</h2>
-      {empty ? (
-        <p className="text-sm text-muted-foreground">None recorded.</p>
-      ) : section.kind !== "todos" ? (
-        // A pasted summary can have both paragraphs and a list under one heading.
-        <div className="flex flex-col gap-2 text-sm leading-relaxed">
-          {section.text && <p className="whitespace-pre-line">{section.text}</p>}
-          {section.items.length > 0 && (
-            <ul className="flex list-disc flex-col gap-1 pl-4 marker:text-muted-foreground">
-              {section.items.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ) : (
-        <ul className="flex flex-col divide-y divide-hairline text-sm">
-          {section.todos.map((todo, i) => {
-            const state = todos.find((t) => t.position === i);
-            return (
-              <TodoItem key={i} todo={todo} state={state} highlighted={!!state && state.id === highlightedTodoId} />
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
-}
+const NO_TODOS: SummarySection = { title: "To-dos", kind: "todos", always_show: true, text: "", items: [], todos: [] };
 
-export function SummaryView({ recordingId, title, job, todos, highlightedTodoId, transcribing, onGenerate }: Props) {
+export function SummaryView({ recordingId, title, job, todos, highlightedTodoId, transcribing, onGenerate, sources, onSetTodoStatus, onEdited }: Props) {
   const [summary, setSummary] = useState<SummaryResult | null>(null);
   const [templates, setTemplates] = useState<SummaryTemplate[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [defaultTemplate, setDefaultTemplate] = useState("general");
   const [copied, setCopied] = useState(false);
   const [usingOtherAi, setUsingOtherAi] = useState(false);
+  const [tickError, setTickError] = useState<string | null>(null);
 
   useEffect(() => {
     api.listSummaryTemplates().then(setTemplates).catch(() => {});
@@ -165,6 +103,8 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
   const generate = () => {
     // It can't be written again, unlike one of Scribe's own.
     if (imported && !window.confirm("Replace the summary you pasted in with one written by Scribe?")) return;
+    const losing = "Regenerate? Your edits to this summary will be replaced. To-dos you added or reworded stay on the To-dos page.";
+    if (!imported && summary?.edited && !window.confirm(losing)) return;
     onGenerate(templateId);
   };
 
@@ -211,7 +151,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
       recordingId={recordingId}
       title={title}
       template={template}
-      replaces={!!summary}
+      replaces={summary ? (summary.edited ? "edited" : "summary") : null}
       onSaved={(saved) => {
         setSummary(saved);
         setChosen(null);
@@ -247,6 +187,23 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
     );
   }
 
+  const saveSection = async (from: SummarySection, { section, todoOrigins }: SectionChange) => {
+    const expected = summary.sections.some((s) => s.title === from.title) ? from : null;
+    setSummary(await api.editSummarySection(recordingId, { expected, section, todo_origins: todoOrigins }));
+    onEdited();
+  };
+
+  const tick = (id: string, done: boolean) => {
+    setTickError(null);
+    onSetTodoStatus([id], done ? "done" : "open").catch((e) => setTickError(String(e)));
+  };
+
+  // To-dos are counted across sections in the order they are saved.
+  const firstPosition = (title: string) => {
+    const index = summary.sections.findIndex((s) => s.title === title);
+    return summary.sections.slice(0, Math.max(index, 0)).reduce((n, s) => n + s.todos.length, 0);
+  };
+
   return (
     <div className="flex flex-col gap-3">
       {controls}
@@ -259,8 +216,23 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
             : "The transcript or your notes changed after this summary. Regenerate to include the changes."}
         </p>
       )}
-      {summary.sections.map((s) => (
-        <Section key={s.title} section={s} todos={todos} highlightedTodoId={highlightedTodoId} />
+      {tickError && (
+        <p role="alert" className="text-sm text-destructive">
+          {tickError}
+        </p>
+      )}
+      {inReadingOrder(summary.sections).map((s) => (
+        <SummarySectionCard
+          key={s.title}
+          recordingId={recordingId}
+          section={s}
+          todos={todos}
+          firstPosition={firstPosition(s.title)}
+          highlightedTodoId={highlightedTodoId}
+          sources={sources}
+          onTick={tick}
+          onSave={saveSection}
+        />
       ))}
       <p className="text-xs text-muted-foreground">
         {imported
