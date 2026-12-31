@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AboutCard } from "@/components/AboutCard";
+import { CreditsCard } from "@/components/CreditsCard";
 import { DeviceSelector } from "@/components/DeviceSelector";
 import { SavedVoicesCard } from "@/components/SavedVoicesCard";
 import { SettingsNav, SettingsSection } from "@/components/settings/SettingsNav";
@@ -255,6 +256,8 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
           </div>
 
           <AboutCard />
+
+          <CreditsCard />
           </SettingsSection>
         </div>
       </div>

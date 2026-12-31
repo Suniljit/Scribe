@@ -186,6 +186,23 @@ This repo uses [pre-commit](https://pre-commit.com) for lint hooks on commit
 and type-check/test hooks on push. Install them once with `make hooks`. To run
 every lint, type check and test yourself, use `make check`.
 
+## Credits
+
+Scribe is built on these models. The app lists them under Settings > Help and about.
+
+| Model | By | Used for | Licence |
+| --- | --- | --- | --- |
+| [pyannote speaker diarization community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) | [pyannoteAI](https://www.pyannote.ai) | Speaker labels. [Comes with Scribe](backend/speaker-model/README.md), unchanged | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) | NVIDIA | Transcription, [converted to MLX](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v2) by mlx-community | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) | NVIDIA | Speaker labels after a recording, [converted to MLX](https://huggingface.co/mlx-community/Nemotron-3-Diarization) by mlx-community | [OpenMDW 1.1](https://openmdw.ai/license/1-1/) |
+| [Gemma 4 E4B](https://huggingface.co/google/gemma-4-E4B-it) | Google DeepMind | Summaries on your Mac, [quantized and converted to MLX](https://huggingface.co/mlx-community/gemma-4-E4B-it-qat-4bit) by mlx-community | [Apache 2.0](https://ai.google.dev/gemma/docs/gemma_4_license) |
+
+The pyannote pipeline includes a segmentation model (Plaquet and Bredin, 2023), a
+[WeSpeaker](https://github.com/wenet-e2e/wespeaker) voice model (Wang et al., 2023)
+and VBx clustering from BUT Speech@FIT (Landini et al., 2022). The code that runs
+Nemotron is adapted from [mlx-audio](https://github.com/Blaizzy/mlx-audio) by Prince
+Canuma ([MIT](backend/app/nemotron-license.txt)).
+
 ## Notes
 
 - The first transcription downloads the speech model weights
