@@ -185,6 +185,9 @@ every lint, type check and test yourself, use `make check`.
   converted the next time Scribe opens. **Delete audio** on a meeting removes only
   its audio, and Settings can do that for audio older than a number of days. See
   [ADR 0020](docs/adr/0020-smaller-recordings.md).
+- Storage in Settings shows what the models and recordings take up, and removes
+  them. It only ever offers models Scribe itself used, since other apps share the
+  same model folders.
 - If Scribe quits or crashes while recording, it restores the audio so far the
   next time it opens. With Real-time transcription on, it transcribes it too.
 - The pyannote speaker model uses the GPU (MPS) when available. Set

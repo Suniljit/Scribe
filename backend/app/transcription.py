@@ -65,6 +65,15 @@ def get_job(recording_id: str) -> TranscriptJob:
     )
 
 
+def is_busy() -> bool:
+    """Whether any meeting is being transcribed now."""
+    with _jobs_lock:
+        return any(
+            job.status in (TranscriptionStatus.QUEUED, TranscriptionStatus.RUNNING)
+            for job in _jobs.values()
+        )
+
+
 def get_result(recording_id: str) -> TranscriptResult | None:
     path = _transcript_path(recording_id)
     if not path.exists():

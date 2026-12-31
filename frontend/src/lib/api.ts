@@ -183,6 +183,15 @@ export interface SetupModels {
   download: { active: boolean; percent: number; error: string | null } | null;
 }
 
+/** What Scribe takes up on disk, in bytes. */
+export interface StorageUsage {
+  /** Only models that are on this computer. */
+  models: { id: string; name: string; detail: string; size: number }[];
+  audio: { size: number; recordings: number; deletable_size: number; deletable_recordings: number };
+  /** Transcripts, summaries, notes and saved voices. */
+  other_size: number;
+}
+
 /** Everything the page stores that isn't about one meeting. */
 export interface Library {
   projects: Project[];
@@ -247,6 +256,12 @@ export const api = {
 
   saveVocabulary: (terms: string[]) =>
     request<{ terms: string[] }>("/api/vocabulary", { method: "PUT", body: JSON.stringify({ terms }) }),
+
+  getStorage: () => request<StorageUsage>("/api/storage"),
+
+  removeModel: (id: string) => request<StorageUsage>(`/api/storage/models/${id}`, { method: "DELETE" }),
+
+  deleteAllAudio: () => request<StorageUsage>("/api/storage/audio", { method: "DELETE" }),
 
   getSetupModels: () => request<SetupModels>("/api/setup/models"),
 

@@ -81,16 +81,16 @@ def delete_expired(now: datetime | None = None) -> list[str]:
     # Anything but a whole number of days keeps the audio.
     if type(days) is not int or days <= 0:
         return []
-    cutoff = (now or datetime.now(UTC)) - timedelta(days=days)
+    return delete_transcribed((now or datetime.now(UTC)) - timedelta(days=days))
+
+
+def delete_transcribed(before: datetime | None = None) -> list[str]:
+    """Deletes the audio of every transcribed recording, or of those made before
+    a time."""
     deleted = []
     for meta in storage.list_meta():
-        if (
-            meta.audio_path is None
-            or meta.status != RecordingStatus.STOPPED
-            or datetime.fromisoformat(meta.created_at) > cutoff
-            # Without a transcript, the audio is all there is of the meeting.
-            or transcription.get_job(meta.id).status != TranscriptionStatus.DONE
-            or transcription.get_result(meta.id) is None
+        if not can_delete(meta) or (
+            before is not None and datetime.fromisoformat(meta.created_at) > before
         ):
             continue
         try:
@@ -99,6 +99,17 @@ def delete_expired(now: datetime | None = None) -> list[str]:
         except (AudioInUse, OSError):
             _log.warning("Couldn't delete the audio of %s yet", meta.id, exc_info=True)
     return deleted
+
+
+def can_delete(meta: RecordingMeta) -> bool:
+    """Whether the meeting has audio it can do without."""
+    # Without a transcript, the audio is all there is of the meeting.
+    return (
+        meta.audio_path is not None
+        and meta.status == RecordingStatus.STOPPED
+        and transcription.get_job(meta.id).status == TranscriptionStatus.DONE
+        and transcription.get_result(meta.id) is not None
+    )
 
 
 def compress_saved() -> None:
