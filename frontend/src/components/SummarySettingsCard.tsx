@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { ModelPicker } from "@/components/ModelPicker";
 import { SecretField } from "@/components/SecretField";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -73,7 +73,7 @@ function LocalModel({ model }: { model: string }) {
   return (
     <div className="flex flex-col items-start gap-2">
       <p className="text-sm">
-        The model isn't downloaded yet. The default one is about 7 GB.
+        The model isn't downloaded yet. It's a download of several gigabytes.
       </p>
       {status.download?.error && <p className="text-sm text-destructive">{status.download.error}</p>}
       <Button size="sm" onClick={() => api.downloadLocalModel().then(setStatus).catch(() => {})}>
@@ -83,7 +83,7 @@ function LocalModel({ model }: { model: string }) {
   );
 }
 
-/** Remounted per provider (see `key` below), so drafts never cross over. */
+/** Remounted per provider (see `key` below), so lists and drafts never cross over. */
 function ProviderFields({
   settings,
   onSave,
@@ -93,28 +93,10 @@ function ProviderFields({
 }) {
   const { provider } = settings;
   const info = settings.providers[provider];
-  const [model, setModel] = useState(info.model);
-
-  const saveModel = () => {
-    const next = model.trim();
-    if (next !== info.model) onSave({ target: provider, model: next });
-    if (!next) setModel(info.default_model);
-  };
 
   return (
     <>
-      <label className="flex items-center justify-between gap-4 py-2">
-        <span className="text-sm">Model name</span>
-        <Input
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          onBlur={saveModel}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          placeholder={info.default_model}
-          spellCheck={false}
-          className="w-56"
-        />
-      </label>
+      <ModelPicker provider={provider} info={info} onSelect={(model) => onSave({ target: provider, model })} />
 
       {provider === "local" ? (
         <div className="py-2">

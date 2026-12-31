@@ -25,7 +25,8 @@ Other options:
 - **Schema:** `llguidance` limits each token to those that keep the answer
   matching the schema.
 - **Model:** `mlx-community/gemma-4-E4B-it-qat-4bit`, pinned to a revision. Settings
-  takes any MLX model on Hugging Face. Ollama names saved by earlier versions fall
+  offers a short list to choose from (`backend/app/model_lists.py`), and keeps
+  showing a model saved by an earlier version. Ollama names saved by earlier versions fall
   back to the default.
 - **One at a time:** a second local summary waits for the first.
 - **Cleanup:** the copy of Ollama that Scribe downloaded is deleted on start. An

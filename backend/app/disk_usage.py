@@ -17,18 +17,16 @@ from huggingface_hub import constants
 from app import local_model, model_downloads, storage, transcription
 from app.config import (
     DATA_DIR,
-    LOCAL_SUMMARY_MODEL,
     NEMOTRON_REPO,
     PARAKEET_REPO,
     RECORDINGS_DIR,
 )
+from app.model_lists import LOCAL_MODELS
 from app.models import RecordingStatus
 from app.summary_settings import load_settings
 
 _log = logging.getLogger(__name__)
 
-# What earlier versions downloaded and this one doesn't use.
-_EARLIER_SUMMARY_MODELS = ("mlx-community/gemma-4-e4b-it-4bit",)
 _WHISPER_MODELS = (
     "Systran/faster-whisper-large-v3",
     "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
@@ -87,11 +85,7 @@ def models() -> list[Item]:
             "earlier-summary",
             "Earlier summary models",
             "Not the model chosen for summaries now.",
-            [
-                repo
-                for repo in (LOCAL_SUMMARY_MODEL, *_EARLIER_SUMMARY_MODELS)
-                if repo != summary
-            ],
+            [repo for repo in (model.id for model in LOCAL_MODELS) if repo != summary],
         ),
         _hub_item(
             "whisper",
@@ -147,7 +141,7 @@ def _hub_item(
     """Models in the Hugging Face cache, and any other files that go with them."""
     paths = [
         Path(constants.HF_HUB_CACHE, "models--" + repo.replace("/", "--"))
-        # A name typed in Settings only counts if it is a repo, "owner/name".
+        # A saved model name only counts if it is a repo, "owner/name".
         for repo in repos
         if repo.count("/") == 1 and ".." not in repo
     ]
