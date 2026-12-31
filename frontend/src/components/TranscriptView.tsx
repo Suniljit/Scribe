@@ -1,11 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
 import { DownloadMenu } from "@/components/DownloadMenu";
+import { FindBar } from "@/components/FindBar";
 import { SpeakerNames } from "@/components/SpeakerNames";
 import { TranscriptLine } from "@/components/TranscriptLine";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { api } from "@/lib/api";
+import { transcriptExports } from "@/lib/exports";
+import { findMatches, type LineMatch } from "@/lib/transcriptFind";
 import type { RecordingMeta, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
 
 /** The line at the player's position. `jumped` is true if the user moved there. */
@@ -27,6 +30,9 @@ interface Props {
   playingClip: Clip | null;
   onPlayClip: (clip: Clip) => void;
   onPauseClip: () => void;
+  /** Command + F was pressed: open the find box, or go back to it. */
+  findRequested: boolean;
+  onFindOpened: () => void;
 }
 
 export function TranscriptView({
@@ -42,9 +48,44 @@ export function TranscriptView({
   playingClip,
   onPlayClip,
   onPauseClip,
+  findRequested,
+  onFindOpened,
 }: Props) {
   const linesRef = useRef<HTMLDivElement>(null);
   const previousLineRef = useRef<Element | null>(null);
+  // Null while the find box is closed.
+  const [query, setQuery] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const findRef = useRef<HTMLInputElement>(null);
+  const matches: LineMatch[] = findMatches(result?.segments ?? [], query ?? "");
+  // Corrections can leave fewer matches than there were.
+  const current = matches.length > 0 ? Math.min(active, matches.length - 1) : 0;
+  const match = matches[current];
+
+  useEffect(() => {
+    if (!findRequested || !result) return;
+    if (query === null) setQuery("");
+    else {
+      findRef.current?.focus();
+      findRef.current?.select();
+      onFindOpened();
+    }
+  }, [findRequested, result, query, onFindOpened]);
+
+  const step = (by: number) => {
+    if (matches.length === 0) return;
+    setActive((current + by + matches.length) % matches.length);
+    // With a single match, nothing changes, so scroll to it here.
+    if (matches.length === 1) scrollToMatch();
+  };
+
+  // A block body: newer browsers return a promise here, which an effect mustn't.
+  const scrollToMatch = () => {
+    linesRef.current?.querySelector("[data-find-active]")?.scrollIntoView({ block: "center" });
+  };
+
+  // Only when the user moves, not when the transcript changes under them.
+  useEffect(scrollToMatch, [query, current]);
 
   // Keep the current line on screen, unless the user has scrolled away to read
   // something else while the recording plays.
@@ -88,6 +129,23 @@ export function TranscriptView({
   };
 
   return (
+    <>
+    {query !== null && (
+      <FindBar
+        ref={findRef}
+        query={query}
+        count={matches.length}
+        current={current}
+        belowPlayer={!!recording.audio_path}
+        onChange={(value) => {
+          setQuery(value);
+          setActive(0);
+        }}
+        onStep={step}
+        onClose={() => setQuery(null)}
+        onOpened={onFindOpened}
+      />
+    )}
     <ScrollArea className="h-full pr-4">
       {job?.error && <p className="mb-3 text-sm text-destructive">{job.error}</p>}
       <SpeakerNames
@@ -98,16 +156,11 @@ export function TranscriptView({
       />
       <div className="flex flex-col gap-2 px-2">
         <div className="-mx-2 mb-1 flex gap-2">
-          <DownloadMenu
-            size="sm"
-            options={[
-              { label: "Plain text (.txt)", hint: "Every word, with times", recommended: true, filename: `${recording.name} - transcript.txt`, load: () => api.exportTranscript(recording.id, "txt") },
-              { label: "Clean text for AI (.txt)", hint: "Shorter, to paste into ChatGPT or similar", filename: `${recording.name} - clean transcript.txt`, load: () => api.exportTranscript(recording.id, "clean") },
-              { label: "Word (.docx)", hint: "For sharing and editing", filename: `${recording.name} - transcript.docx`, load: () => api.exportTranscript(recording.id, "docx") },
-              { label: "Subtitles (.srt)", hint: "For most video players and editors", filename: `${recording.name}.srt`, load: () => api.exportTranscript(recording.id, "srt") },
-              { label: "Web subtitles (.vtt)", hint: "For video on web pages", filename: `${recording.name}.vtt`, load: () => api.exportTranscript(recording.id, "vtt") },
-            ]}
-          />
+          <Button variant="outline" size="sm" title="Find in transcript (Command + F)" onClick={() => setQuery((q) => q ?? "")}>
+            <Search className="size-4" />
+            Find
+          </Button>
+          <DownloadMenu size="sm" options={transcriptExports(recording.id, recording.name)} />
           {recording.audio_path && (
             <Button variant="outline" size="sm" onClick={retranscribe} disabled={isBusy}>
               {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
@@ -125,6 +178,7 @@ export function TranscriptView({
                 isCurrent={playingClip ? isPlaying : currentLine?.index === i}
                 isPlaying={isPlaying}
                 isMarked={markedLines.has(i)}
+                find={query ? { query, active: match?.line === i ? match.index : null } : undefined}
                 onTogglePlay={
                   recording.audio_path
                     ? () => (isPlaying ? onPauseClip() : onPlayClip({ start: seg.start, end: seg.end }))
@@ -138,5 +192,6 @@ export function TranscriptView({
         </div>
       </div>
     </ScrollArea>
+    </>
   );
 }

@@ -55,3 +55,16 @@ def test_delete_mark_and_no_marking_after_stop(client):
     assert client.post(f"/api/recordings/{recording_id}/marks").status_code == 404
     deleted = client.delete(f"/api/recordings/{recording_id}/marks", params={"at": 1.0})
     assert deleted.json()["marks"] == []
+
+
+def test_a_stopped_recording_asks_to_be_finished_up_until_closed(client):
+    recording_id = _start(client)
+    meta = storage.load_meta(recording_id)
+    assert meta is not None and not meta.needs_finish_up
+    _push(client, recording_id, 1)
+
+    assert client.post(f"/api/recordings/{recording_id}/stop").json()["needs_finish_up"]
+    closed = client.delete(f"/api/recordings/{recording_id}/finish-up")
+
+    assert closed.json()["needs_finish_up"] is False
+    assert client.delete("/api/recordings/nope/finish-up").status_code == 404

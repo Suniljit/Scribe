@@ -424,6 +424,15 @@ function App() {
     }
   };
 
+  const handleCloseFinishUp = async (id: string) => {
+    try {
+      await api.closeFinishUp(id);
+      await refreshRecordings();
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   const handleRename = async (id: string, name: string) => {
     try {
       await api.renameRecording(id, name);
@@ -833,6 +842,8 @@ function App() {
               onEditLine={handleEditLine}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
               onDeleteAudio={() => void handleDeleteAudio(selectedRecording.id)}
+              onDelete={() => void handleDelete(selectedRecording.id)}
+              onCloseFinishUp={() => void handleCloseFinishUp(selectedRecording.id)}
               onNameSpeakers={handleNameSpeakers}
               onRename={(name) => handleRename(selectedRecording.id, name)}
               projects={projects}

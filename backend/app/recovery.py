@@ -35,6 +35,7 @@ def finish_recording(recorder: Recorder, interrupted: bool = False) -> Recording
         status=RecordingStatus.STOPPED,
         paused_at=None,
         interrupted=interrupted,
+        needs_finish_up=True,
         duration_seconds=recorder.audio_seconds if interrupted else duration,
         audio_path=str(audio_path),
         mic_audio_path=str(mic) if mic else None,
