@@ -61,6 +61,10 @@ no other installs.
   version used Ollama for you, you can remove its models with `ollama rm` or
   delete `~/.ollama`, if nothing else uses them. See
   [ADR 0019](docs/adr/0019-mlx-summaries.md).
+- **Summaries from another AI** (optional): on a meeting, **Use another AI**
+  copies the transcript, your notes and the template's instructions to paste into
+  ChatGPT, GitHub Copilot or similar, and saves the answer you paste back as the
+  meeting's summary. Scribe sends nothing anywhere for this.
 
 ## Setup
 
@@ -184,6 +188,9 @@ every lint, type check and test yourself, use `make check`.
   converted the next time Scribe opens. **Delete audio** on a meeting removes only
   its audio, and Settings can do that for audio older than a number of days. See
   [ADR 0020](docs/adr/0020-smaller-recordings.md).
+- Storage in Settings shows what the models and recordings take up, and removes
+  them. It only ever offers models Scribe itself used, since other apps share the
+  same model folders.
 - If Scribe quits or crashes while recording, it restores the audio so far the
   next time it opens. With Real-time transcription on, it transcribes it too.
 - The pyannote speaker model uses the GPU (MPS) when available. Set

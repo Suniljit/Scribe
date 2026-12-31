@@ -774,6 +774,7 @@ function App() {
               captureMode={captureMode}
               devices={devices}
               onOpenSetupGuide={() => setSetupGuideOpen(true)}
+              onAudioDeleted={() => void refreshRecordings().catch(() => {})}
             />
           )}
 
