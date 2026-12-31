@@ -32,6 +32,12 @@ function enableSystemAudioCapture() {
   });
 }
 
+// Earlier versions let the page's cache keep copies of meeting audio, which
+// would outlast cutting or deleting it.
+function clearCachedAudio() {
+  session.defaultSession.clearCache().catch(() => {});
+}
+
 function setRecordingState(recordingId, startedAt, pausedAt = null) {
   recording = startedAt !== null;
   callPrompt.setRecording(recording);
@@ -258,6 +264,7 @@ app.whenReady().then(async () => {
   }
 
   enableSystemAudioCapture();
+  clearCachedAudio();
   addAppMenu();
   menuBar.show();
   await createWindow();

@@ -11,12 +11,13 @@ import { MeetingMenu } from "@/components/MeetingMenu";
 import { NameSpeakersDialog } from "@/components/NameSpeakersDialog";
 import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
+import { TrimDialog } from "@/components/TrimDialog";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { unnamedSpeakers } from "@/lib/unnamedSpeakers";
 import { useSpeakerSuggestions } from "@/lib/speakerSuggestions";
 import { api } from "@/lib/api";
 import { CHAT_ENABLED } from "@/lib/chat";
-import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
+import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult, TranscriptSegment, TrimPlan } from "@/lib/api";
 import type { Project } from "@/lib/projects";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,8 @@ interface Props {
   onRename: (name: string) => void;
   onDeleteMark: (at: number) => void;
   onDeleteAudio: () => void;
+  /** Rejects if nothing was cut. */
+  onTrim: (plan: TrimPlan) => Promise<void>;
   onDelete: () => void;
   onCloseFinishUp: () => void;
   projects: Project[];
@@ -78,6 +81,7 @@ export function MeetingScreen({
   onRename,
   onDeleteMark,
   onDeleteAudio,
+  onTrim,
   onDelete,
   onCloseFinishUp,
   projects,
@@ -101,6 +105,7 @@ export function MeetingScreen({
   const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
   // Naming them from the "Finish up" strip, with no summary to follow.
   const [naming, setNaming] = useState(false);
+  const [trimming, setTrimming] = useState(false);
   const [showTodos, setShowTodos] = useState(false);
   const [findRequested, setFindRequested] = useState(false);
   const findOpened = useCallback(() => setFindRequested(false), []);
@@ -236,6 +241,11 @@ export function MeetingScreen({
           hasSummary={!!summaryJob?.has_summary}
           onRename={() => setTitleEdit({ from: recording.name, draft: recording.name })}
           onAssign={onAssign}
+          onTrim={
+            recording.status === "stopped" && transcript?.segments.length && !transcribing && summaryJob?.status !== "running"
+              ? () => setTrimming(true)
+              : undefined
+          }
           onDelete={onDelete}
           onExportError={setExportError}
         />
@@ -282,7 +292,7 @@ export function MeetingScreen({
         <AudioPlayer
           ref={playerRef}
           startAt={startAt}
-          src={api.audioUrl(recording.id)}
+          src={api.audioUrl(recording.id, recording.trimmed_at)}
           onClipChange={setPlayingClip}
           onTimeChange={handleTimeChange}
           onDelete={onDeleteAudio}
@@ -401,6 +411,22 @@ export function MeetingScreen({
             </div>
           </TabsContent>
         </Tabs>
+      )}
+
+      {trimming && transcript && (
+        <TrimDialog
+          recordingId={recording.id}
+          segments={transcript.segments}
+          hasAudio={!!recording.audio_path}
+          playingClip={playingClip}
+          onPlayClip={(clip) => playerRef.current?.playClip(clip)}
+          onPauseClip={() => playerRef.current?.pause()}
+          onTrim={onTrim}
+          onClose={() => {
+            setTrimming(false);
+            if (playingClip) playerRef.current?.pause();
+          }}
+        />
       )}
 
       {(pendingTemplate !== null || naming) && (

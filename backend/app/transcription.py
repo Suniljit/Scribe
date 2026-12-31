@@ -142,6 +142,11 @@ def _write_transcript(result: TranscriptResult) -> None:
     )
 
 
+def replace_result(result: TranscriptResult) -> None:
+    with _transcript_lock:
+        _write_transcript(result)
+
+
 def _set_job(job: TranscriptJob) -> None:
     with _jobs_lock:
         _jobs[job.recording_id] = job

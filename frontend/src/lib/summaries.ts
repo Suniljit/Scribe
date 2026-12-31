@@ -53,5 +53,5 @@ export function useSummaryJobs() {
     [],
   );
 
-  return { jobs, start };
+  return { jobs, start, refresh };
 }

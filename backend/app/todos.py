@@ -290,6 +290,15 @@ def _move(
             todo.status, todo.changed_at = TodoStatus.DELETED, _now()
 
 
+def meeting_todo_count(recording_id: str) -> int:
+    """How many to-dos deleting this meeting's would take off the list."""
+    with _lock:
+        return sum(
+            t.status in (TodoStatus.OPEN, TodoStatus.DONE)
+            for t in _synced(recording_id)
+        )
+
+
 def delete_todos(recording_id: str) -> None:
     with _lock:
         _path(recording_id).unlink(missing_ok=True)

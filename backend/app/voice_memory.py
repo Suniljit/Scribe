@@ -79,6 +79,13 @@ def refresh(recording_id: str) -> None:
     _executor.submit(_logged, _refresh, recording_id)
 
 
+def relearn(recording_id: str) -> None:
+    """Call after part of a meeting is cut. Its voiceprints could hold speech
+    that was cut, so they go at once and are then remade from what is left."""
+    names = _executor.submit(_drop_meeting, recording_id).result()
+    remember(recording_id, names)
+
+
 def wait() -> None:
     """Returns once everything asked for so far is saved."""
     _executor.submit(lambda: None).result()
@@ -167,6 +174,16 @@ def _refresh(recording_id: str) -> None:
     for sample in _load().samples:
         if sample.recording_id == recording_id:
             _learn(recording_id, sample.name)
+
+
+def _drop_meeting(recording_id: str) -> list[str]:
+    """Deletes the voiceprints from a meeting, and returns whose they were."""
+    for key in [key for key in _prints if key[0] == recording_id]:
+        del _prints[key]
+    names = [s.name for s in _load().samples if s.recording_id == recording_id]
+    if names:
+        _replace(lambda s: s.recording_id == recording_id)
+    return names
 
 
 def _learn(recording_id: str, name: str) -> None:

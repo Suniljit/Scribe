@@ -37,6 +37,8 @@ export interface RecordingMeta {
   marks: number[];
   /** When the audio was deleted to save space. The rest of the meeting is kept. */
   audio_deleted_at: string | null;
+  /** When the start or end of the meeting was last cut off. */
+  trimmed_at: string | null;
   /** The meeting's "Finish up" strip is still to be closed. */
   needs_finish_up: boolean;
 }
@@ -269,6 +271,21 @@ export interface Recap {
   end: number;
 }
 
+/** What keeping a range of transcript lines would remove. */
+export interface TrimPlan {
+  first_line: number;
+  last_line: number;
+  /** The part that is kept, in seconds. */
+  start: number;
+  end: number;
+  total: number;
+  removed_lines: number[];
+  removed_marks: number;
+  has_summary: boolean;
+  todos: number;
+  version: string;
+}
+
 /** "clean" is the shortened text that summaries are made from. */
 export type TranscriptFormat = "txt" | "clean" | "docx" | "srt" | "vtt";
 export type SummaryFormat = "docx" | "md" | "txt";
@@ -377,6 +394,18 @@ export const api = {
 
   deleteAudio: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/audio`, { method: "DELETE" }),
 
+  planTrim: (id: string, firstLine: number, lastLine: number) =>
+    request<TrimPlan>(`/api/recordings/${id}/trim/plan`, {
+      method: "POST",
+      body: JSON.stringify({ first_line: firstLine, last_line: lastLine }),
+    }),
+
+  trim: (id: string, plan: TrimPlan) =>
+    request<RecordingMeta>(`/api/recordings/${id}/trim`, {
+      method: "POST",
+      body: JSON.stringify({ first_line: plan.first_line, last_line: plan.last_line, version: plan.version }),
+    }),
+
   renameRecording: (id: string, name: string) =>
     request<RecordingMeta>(`/api/recordings/${id}`, {
       method: "PATCH",
@@ -392,7 +421,9 @@ export const api = {
       keepalive,
     }),
 
-  audioUrl: (id: string) => `${API_BASE}/api/recordings/${id}/audio`,
+  /** `trimmedAt` changes the address once part is cut, so the old audio isn't played again. */
+  audioUrl: (id: string, trimmedAt?: string | null) =>
+    `${API_BASE}/api/recordings/${id}/audio${trimmedAt ? `?v=${encodeURIComponent(trimmedAt)}` : ""}`,
 
   exportTranscript: (id: string, format: TranscriptFormat) =>
     send(`/api/recordings/${id}/transcript/download?format=${format}`),

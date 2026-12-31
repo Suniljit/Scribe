@@ -133,6 +133,11 @@ To correct a transcript, double-click a line to edit its words, or click the
 speaker's name on a line to move it to someone else. An existing summary is then
 marked out of date. Transcribing again discards the corrections.
 
+To remove private chat from before or after a meeting, choose **Cut start or
+end…** in its menu and pick the first and last lines to keep. The rest is cut
+from the audio and transcript for good, and the meeting's summary and to-dos are
+deleted with it. See [ADR 0026](docs/adr/0026-cutting-the-start-or-end.md).
+
 On the Summary tab you can edit any line, add to-dos and check them off. Click a
 decision or to-do to see and play the closest lines of the transcript. Moments
 you marked during the call are covered in the summary.
