@@ -1,13 +1,17 @@
-const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Notification, session, shell } = require("electron");
 const path = require("node:path");
+const { setAppMenu } = require("./app-menu");
 const { keepBackendRunning, waitForBackend } = require("./backend");
 const { createCallPrompt } = require("./call-prompt");
 const { createMarkMoment } = require("./mark-moment");
+const { createMenuBar } = require("./menu-bar");
+const { createNoteWindow } = require("./note-window");
 const { PAGE_URL, registerPageScheme, servePage } = require("./page");
-const { createRecordingTray } = require("./recording-tray");
 const { setUpBackend } = require("./setup");
 
 registerPageScheme();
+
+const START_URL = process.env.ELECTRON_START_URL || PAGE_URL;
 
 let backend = null;
 let mainWindow = null;
@@ -28,16 +32,17 @@ function enableSystemAudioCapture() {
   });
 }
 
-function setRecordingTime(startedAt, pausedAt = null) {
+function setRecordingState(recordingId, startedAt, pausedAt = null) {
   recording = startedAt !== null;
   callPrompt.setRecording(recording);
   markMoment.setRecording(recording);
-  recordingTray.setTime(startedAt, pausedAt);
+  noteWindow.setRecording(recording ? recordingId : null);
+  menuBar.setTime(startedAt, pausedAt);
 }
 
 function resetPageState() {
   rendererReady = false;
-  setRecordingTime(null);
+  setRecordingState(null, null);
 }
 
 function hideMainWindow() {
@@ -55,8 +60,17 @@ function showMainWindow() {
   else createWindow();
 }
 
+/** Tells the page to do something. See the `scribe:` listeners in App.tsx. */
+function sendToPage(event, detail, userGesture = false) {
+  const options = JSON.stringify({ detail });
+  mainWindow?.webContents.executeJavaScript(
+    `window.dispatchEvent(new CustomEvent("scribe:${event}", ${options}));`,
+    userGesture,
+  );
+}
+
 function stopRecording() {
-  mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:stop-recording"));');
+  sendToPage("stop-recording");
 }
 
 async function createWindow() {
@@ -70,9 +84,10 @@ async function createWindow() {
     },
   });
 
-  // The page captures the audio, so closing the window mid-recording only hides it.
+  // The page captures the audio and hears when a summary is ready, so closing
+  // the window only hides it. On a Mac the app stays open either way.
   mainWindow.on("close", (event) => {
-    if (!recording || quitting) return;
+    if (quitting || (!recording && process.platform !== "darwin")) return;
     event.preventDefault();
     hideMainWindow();
   });
@@ -101,53 +116,89 @@ async function createWindow() {
     return { action: "deny" };
   });
 
-  const startUrl = process.env.ELECTRON_START_URL || PAGE_URL;
-  await mainWindow.loadURL(startUrl);
-}
-
-function requestTogglePause() {
-  mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:toggle-pause"));');
-}
-
-function requestMark() {
-  mainWindow?.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:mark-moment"));');
+  await mainWindow.loadURL(START_URL);
 }
 
 // The page can only capture system audio in response to a user gesture. The click
-// on the prompt happened in another window, so pass it on with `true`.
+// that asked for a recording happened outside it, so pass it on with `true`.
 function sendStartRecording() {
-  mainWindow.webContents.executeJavaScript('window.dispatchEvent(new Event("scribe:start-recording"));', true);
+  sendToPage("start-recording", null, true);
 }
 
-const callPrompt = createCallPrompt({
-  startRecording() {
-    if (rendererReady) {
-      sendStartRecording();
-      return;
-    }
-    recordWhenReady = true;
-    if (!mainWindow) createWindow();
-  },
+// Without showing the window, as the user is usually in the call's window.
+function startRecording() {
+  if (rendererReady) {
+    sendStartRecording();
+    return;
+  }
+  recordWhenReady = true;
+  if (!mainWindow) createWindow();
+}
+
+const callPrompt = createCallPrompt({ startRecording, stopRecording, showMainWindow });
+const menuBar = createMenuBar({
+  startRecording,
   stopRecording,
   showMainWindow,
-});
-const recordingTray = createRecordingTray({
-  stopRecording,
-  showMainWindow,
-  markMoment: requestMark,
-  togglePause: requestTogglePause,
+  markMoment: () => sendToPage("mark-moment"),
+  togglePause: () => sendToPage("toggle-pause"),
+  openNote: () => noteWindow.toggle(),
+  quit: () => app.quit(),
 });
 const markMoment = createMarkMoment({
-  requestMark,
-  onShortcut: (shortcut) => recordingTray.setMarkShortcut(shortcut),
+  requestMark: () => sendToPage("mark-moment"),
+  onShortcut: (shortcut) => menuBar.setMarkShortcut(shortcut),
+});
+const noteWindow = createNoteWindow({
+  pageUrl: START_URL,
+  onShortcut: (shortcut) => menuBar.setNoteShortcut(shortcut),
 });
 
-ipcMain.on("recording:state", (event, { callPrompt: enabled, markShortcut, recordingStartedAt, recordingPausedAt }) => {
+function addAppMenu() {
+  setAppMenu({
+    newRecording() {
+      showMainWindow();
+      if (!recording) startRecording();
+    },
+    search() {
+      showMainWindow();
+      sendToPage("search");
+    },
+    toggleNotes() {
+      showMainWindow();
+      sendToPage("toggle-notes");
+    },
+  });
+}
+
+// Kept here, as a notification that is garbage collected stops answering clicks.
+const notifications = new Set();
+
+ipcMain.on("summary:ready", (event, { id, name }) => {
+  if (event.sender !== mainWindow?.webContents || mainWindow.isFocused()) return;
+  const notification = new Notification({ title: "Summary ready", body: name });
+  notifications.add(notification);
+  notification.on("click", () => {
+    notifications.delete(notification);
+    showMainWindow();
+    sendToPage("open-meeting", id);
+  });
+  notification.on("close", () => notifications.delete(notification));
+  notification.show();
+});
+
+// Shows why a recording asked for from outside the window didn't start.
+ipcMain.on("recording:failed", (event) => {
+  if (event.sender === mainWindow?.webContents) showMainWindow();
+});
+
+ipcMain.on("recording:state", (event, state) => {
   if (event.sender !== mainWindow?.webContents) return;
   rendererReady = true;
-  markMoment.setShortcut(markShortcut);
-  setRecordingTime(recordingStartedAt, recordingPausedAt);
-  callPrompt.setEnabled(enabled);
+  markMoment.setShortcut(state.markShortcut);
+  noteWindow.setShortcut(state.noteShortcut);
+  setRecordingState(state.recordingId, state.recordingStartedAt, state.recordingPausedAt);
+  callPrompt.setEnabled(state.callPrompt);
   if (recordWhenReady) {
     recordWhenReady = false;
     sendStartRecording();
@@ -207,6 +258,8 @@ app.whenReady().then(async () => {
   }
 
   enableSystemAudioCapture();
+  addAppMenu();
+  menuBar.show();
   await createWindow();
   setup?.closeWindow();
 
