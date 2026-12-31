@@ -21,7 +21,7 @@ _CHAT_URLS: dict[Provider, str] = {
     "openai": "https://api.openai.com/v1/chat/completions",
     "openrouter": "https://openrouter.ai/api/v1/chat/completions",
 }
-_NAMES: dict[Provider, str] = {
+NAMES: dict[Provider, str] = {
     "local": "The local model",
     "openai": "OpenAI",
     "anthropic": "Anthropic",
@@ -44,7 +44,7 @@ def generate_json(
     schema: dict,
 ) -> dict[str, Any]:
     if provider != "local" and not api_key:
-        raise LLMError(f"Add your {_NAMES[provider]} API key in Settings first.")
+        raise LLMError(f"Add your {NAMES[provider]} API key in Settings first.")
     try:
         if provider == "local":
             # The model is the one the caller's `local_model.session` loaded.
@@ -58,11 +58,11 @@ def generate_json(
                 provider, model, api_key or "", system, prompt, schema
             )
     except httpx.ConnectError as exc:
-        raise LLMError(f"Couldn't reach {_NAMES[provider]}.") from exc
+        raise LLMError(f"Couldn't reach {NAMES[provider]}.") from exc
     except httpx.TimeoutException as exc:
-        raise LLMError(f"{_NAMES[provider]} took too long to answer.") from exc
+        raise LLMError(f"{NAMES[provider]} took too long to answer.") from exc
     except httpx.HTTPError as exc:
-        raise LLMError(f"The connection to {_NAMES[provider]} failed.") from exc
+        raise LLMError(f"The connection to {NAMES[provider]} failed.") from exc
 
     try:
         result = json.loads(text)
@@ -81,13 +81,13 @@ def _raise_for_status(provider: Provider, model: str, response: httpx.Response) 
         detail = error.get("message") if isinstance(error, dict) else error
     except (ValueError, AttributeError):
         detail = None
-    raise _status_error(provider, model, response.status_code, detail)
+    raise status_error(provider, model, response.status_code, detail)
 
 
-def _status_error(
+def status_error(
     provider: Provider, model: str, status: int, detail: str | None
 ) -> LLMError:
-    name = _NAMES[provider]
+    name = NAMES[provider]
     if status in (401, 403):
         return LLMError(f"{name} rejected the API key. Check it in Settings.")
     if status == 404:
@@ -125,7 +125,7 @@ def _chat_completions(
     choice = choices[0]
     content = (choice.get("message") or {}).get("content")
     if choice.get("finish_reason") == "length" or not content:
-        raise LLMError(f"{_NAMES[provider]} didn't return a complete summary.")
+        raise LLMError(f"{NAMES[provider]} didn't return a complete summary.")
     return content
 
 
@@ -151,7 +151,7 @@ def _anthropic(model: str, api_key: str, system: str, prompt: str, schema: dict)
         ) as stream:
             message = stream.get_final_message()
     except anthropic.APIStatusError as exc:
-        raise _status_error("anthropic", model, exc.status_code, exc.message) from exc
+        raise status_error("anthropic", model, exc.status_code, exc.message) from exc
     except anthropic.APIConnectionError as exc:
         raise LLMError("Couldn't reach Anthropic.") from exc
     if message.stop_reason != "end_turn":
