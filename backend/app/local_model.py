@@ -79,6 +79,11 @@ def is_busy() -> bool:
     return _session_lock.locked()
 
 
+def is_downloading() -> bool:
+    with _download_lock:
+        return _download is not None and _download["active"]
+
+
 @contextmanager
 def session(model: str) -> Iterator[None]:
     """Keeps the model loaded for the calls to `generate` made inside, and gives

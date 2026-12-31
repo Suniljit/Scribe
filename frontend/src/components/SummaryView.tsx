@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/common";
 import { DownloadMenu } from "@/components/DownloadMenu";
+import { ExternalAiDialog } from "@/components/ExternalAiDialog";
 import { cn } from "@/lib/utils";
 import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate, type Todo } from "@/lib/api";
 
@@ -64,21 +65,25 @@ function Section({
   todos: Todo[];
   highlightedTodoId: string | null;
 }) {
-  const empty = section.kind === "text" ? !section.text : section.items.length + section.todos.length === 0;
+  const empty = !section.text && section.items.length + section.todos.length === 0;
   if (empty && !section.always_show) return null;
   return (
     <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
       <h2 className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{section.title}</h2>
       {empty ? (
         <p className="text-sm text-muted-foreground">None recorded.</p>
-      ) : section.kind === "text" ? (
-        <p className="text-sm leading-relaxed">{section.text}</p>
-      ) : section.kind === "list" ? (
-        <ul className="flex list-disc flex-col gap-1 pl-4 text-sm leading-relaxed marker:text-muted-foreground">
-          {section.items.map((item, i) => (
-            <li key={i}>{item}</li>
-          ))}
-        </ul>
+      ) : section.kind !== "todos" ? (
+        // A pasted summary can have both paragraphs and a list under one heading.
+        <div className="flex flex-col gap-2 text-sm leading-relaxed">
+          {section.text && <p className="whitespace-pre-line">{section.text}</p>}
+          {section.items.length > 0 && (
+            <ul className="flex list-disc flex-col gap-1 pl-4 marker:text-muted-foreground">
+              {section.items.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       ) : (
         <ul className="flex flex-col divide-y divide-hairline text-sm">
           {section.todos.map((todo, i) => {
@@ -99,6 +104,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
   const [chosen, setChosen] = useState<string | null>(null);
   const [defaultTemplate, setDefaultTemplate] = useState("general");
   const [copied, setCopied] = useState(false);
+  const [usingOtherAi, setUsingOtherAi] = useState(false);
 
   useEffect(() => {
     api.listSummaryTemplates().then(setTemplates).catch(() => {});
@@ -154,6 +160,13 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
     setTimeout(() => setCopied(false), 1500);
   };
 
+  const imported = summary?.provider === "imported";
+  const generate = () => {
+    // It can't be written again, unlike one of Scribe's own.
+    if (imported && !window.confirm("Replace the summary you pasted in with one written by Scribe?")) return;
+    onGenerate(templateId);
+  };
+
   const controls = (
     <div className="flex flex-wrap items-center gap-2">
       <Select value={templateId} onValueChange={(v) => setChosen(v as string)}>
@@ -169,12 +182,16 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
         </SelectContent>
       </Select>
       <Button
-        onClick={() => onGenerate(templateId)}
+        onClick={generate}
         disabled={transcribing}
         variant={summary ? "outline" : "default"}
         className={summary ? undefined : "bg-brand text-brand-foreground hover:bg-brand/90"}
       >
-        {summary ? "Regenerate" : "Generate summary"}
+        {imported ? "Generate with Scribe" : summary ? "Regenerate" : "Generate summary"}
+      </Button>
+      <Button variant="outline" onClick={() => setUsingOtherAi(true)} disabled={transcribing || !template}>
+        <Sparkles className="size-4" />
+        Use another AI
       </Button>
       {summary && (
         <>
@@ -192,6 +209,21 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
         </>
       )}
     </div>
+  );
+
+  const otherAi = usingOtherAi && template && (
+    <ExternalAiDialog
+      recordingId={recordingId}
+      title={title}
+      template={template}
+      replaces={!!summary}
+      onSaved={(saved) => {
+        setSummary(saved);
+        setChosen(null);
+        setUsingOtherAi(false);
+      }}
+      onClose={() => setUsingOtherAi(false)}
+    />
   );
 
   const problem =
@@ -215,6 +247,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
         </div>
         {problem}
         {controls}
+        {otherAi}
       </div>
     );
   }
@@ -222,18 +255,23 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
   return (
     <div className="flex flex-col gap-3">
       {controls}
+      {otherAi}
       {problem}
       {summary.outdated && !problem && (
         <p role="status" className="text-sm text-muted-foreground">
-          The transcript or your notes changed after this summary. Regenerate to include the changes.
+          {imported
+            ? "The transcript or your notes changed after you pasted this summary."
+            : "The transcript or your notes changed after this summary. Regenerate to include the changes."}
         </p>
       )}
       {summary.sections.map((s) => (
         <Section key={s.title} section={s} todos={todos} highlightedTodoId={highlightedTodoId} />
       ))}
       <p className="text-xs text-muted-foreground">
-        {summary.template_name} template, written by {summary.model}
-        {summary.provider === "local" ? " on this computer" : ""}. Check anything important against the transcript.
+        {imported
+          ? "Pasted in from another AI tool."
+          : `${summary.template_name} template, written by ${summary.model}${summary.provider === "local" ? " on this computer" : ""}.`}{" "}
+        Check anything important against the transcript.
       </p>
     </div>
   );

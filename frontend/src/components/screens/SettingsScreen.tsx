@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AboutCard } from "@/components/AboutCard";
 import { DeviceSelector } from "@/components/DeviceSelector";
 import { SavedVoicesCard } from "@/components/SavedVoicesCard";
+import { StorageCard } from "@/components/StorageCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { VocabularyCard } from "@/components/VocabularyCard";
 import { CHAT_ENABLED } from "@/lib/chat";
@@ -17,6 +19,8 @@ interface Props {
   captureMode: CaptureMode;
   devices: AudioDevice[];
   onOpenSetupGuide: () => void;
+  /** Call after audio is deleted here, so that meetings stop offering it. */
+  onAudioDeleted: () => void;
 }
 
 function ModelRow({
@@ -39,7 +43,10 @@ function ModelRow({
   );
 }
 
-export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpenSetupGuide }: Props) {
+export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpenSetupGuide, onAudioDeleted }: Props) {
+  // Bumped when a model is removed, so the cards above look again.
+  const [removals, setRemovals] = useState(0);
+
   const setAudioRetention = (days: number) => {
     const current = settings.audioRetentionDays;
     // Asks only when the change deletes more than before.
@@ -106,9 +113,11 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
 
       <VocabularyCard />
 
-      <SummarySettingsCard />
+      <SummarySettingsCard key={removals} />
 
       <SavedVoicesCard />
+
+      <StorageCard onModelRemoved={() => setRemovals((n) => n + 1)} onAudioDeleted={onAudioDeleted} />
 
       <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Default Devices</p>

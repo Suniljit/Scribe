@@ -15,6 +15,7 @@ from app.routers import (
     recordings,
     search,
     setup,
+    storage_usage,
     summaries,
     todos,
     transcripts,
@@ -68,6 +69,7 @@ app.include_router(transcripts.router)
 app.include_router(summaries.router)
 app.include_router(search.router)
 app.include_router(setup.router)
+app.include_router(storage_usage.router)
 app.include_router(todos.router)
 app.include_router(voices.router)
 

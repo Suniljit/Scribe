@@ -140,7 +140,8 @@ export type SummaryProvider = "local" | "openai" | "anthropic" | "openrouter";
 export interface SummaryResult {
   template_id: string;
   template_name: string;
-  provider: SummaryProvider;
+  /** "imported" was pasted in from another AI tool, and has no model. */
+  provider: SummaryProvider | "imported";
   model: string;
   created_at: string;
   sections: SummarySection[];
@@ -180,6 +181,15 @@ export interface LocalModelStatus {
 export interface SetupModels {
   models: { label: string; size: string; ready: boolean }[];
   download: { active: boolean; percent: number; error: string | null } | null;
+}
+
+/** What Scribe takes up on disk, in bytes. */
+export interface StorageUsage {
+  /** Only models that are on this computer. */
+  models: { id: string; name: string; detail: string; size: number }[];
+  audio: { size: number; recordings: number; deletable_size: number; deletable_recordings: number };
+  /** Transcripts, summaries, notes and saved voices. */
+  other_size: number;
 }
 
 /** Everything the page stores that isn't about one meeting. */
@@ -255,6 +265,12 @@ export const api = {
 
   saveVocabulary: (terms: string[]) =>
     request<{ terms: string[] }>("/api/vocabulary", { method: "PUT", body: JSON.stringify({ terms }) }),
+
+  getStorage: () => request<StorageUsage>("/api/storage"),
+
+  removeModel: (id: string) => request<StorageUsage>(`/api/storage/models/${id}`, { method: "DELETE" }),
+
+  deleteAllAudio: () => request<StorageUsage>("/api/storage/audio", { method: "DELETE" }),
 
   getSetupModels: () => request<SetupModels>("/api/setup/models"),
 
@@ -372,6 +388,16 @@ export const api = {
     }),
 
   getSummary: (id: string) => request<SummaryResult>(`/api/recordings/${id}/summary`),
+
+  /** Everything to paste into another AI tool, so it writes the summary. */
+  getSummaryPrompt: (id: string, templateId: string) =>
+    send(`/api/recordings/${id}/summary/prompt?template_id=${encodeURIComponent(templateId)}`),
+
+  importSummary: (id: string, templateId: string, text: string) =>
+    request<SummaryResult>(`/api/recordings/${id}/summary`, {
+      method: "PUT",
+      body: JSON.stringify({ template_id: templateId, text }),
+    }),
 
   listTodos: () => request<Todo[]>("/api/todos"),
 
