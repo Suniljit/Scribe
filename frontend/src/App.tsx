@@ -48,6 +48,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [importingName, setImportingName] = useState<string | null>(null);
   const stoppingRef = useRef(false);
+  const startingRef = useRef(false);
   // Recordings this page can no longer send audio to. The backend finishes them.
   const lostRecordingsRef = useRef(new Set<string>());
 
@@ -211,7 +212,7 @@ function App() {
     };
   }, [liveRecordingId]);
 
-  const handleStart = async () => {
+  const startNewRecording = async () => {
     setError(null);
     setQuery("");
     setOpenAtLine(null);
@@ -264,7 +265,25 @@ function App() {
       await refreshRecordings();
     } catch (e) {
       setError(String(e));
+      window.scribeNative?.recordingFailed();
     }
+  };
+
+  // A second click, or the menu bar, can ask while the first is still starting.
+  const handleStart = async () => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    try {
+      await startNewRecording();
+    } finally {
+      startingRef.current = false;
+    }
+  };
+
+  // The app captures the call's audio by itself, so there is nothing to choose.
+  const handleNewRecording = () => {
+    if (captureMode === "electron-loopback") void handleStart();
+    else setNewRecordingOpen(true);
   };
 
   const handleCaptureLost = (id: string) => {
@@ -369,39 +388,6 @@ function App() {
       setError(String(e));
     }
   };
-
-  // The call prompt (electron/src/call-prompt.js) sends these when the user picks
-  // Record, and when that call ends. The menu bar (recording-tray.js) sends the second
-  // and the pause one.
-  // The menu bar and the mark shortcut (mark-moment.js) send the third.
-  useEffect(() => {
-    const onStartRequest = () => {
-      if (activeRecordingId === null) void handleStart();
-    };
-    const onStopRequest = () => void handleStop();
-    window.addEventListener("scribe:start-recording", onStartRequest);
-    window.addEventListener("scribe:stop-recording", onStopRequest);
-    const onMarkRequest = () => void handleMark();
-    window.addEventListener("scribe:mark-moment", onMarkRequest);
-    const onPauseRequest = () => void handleTogglePause();
-    window.addEventListener("scribe:toggle-pause", onPauseRequest);
-    return () => {
-      window.removeEventListener("scribe:start-recording", onStartRequest);
-      window.removeEventListener("scribe:stop-recording", onStopRequest);
-      window.removeEventListener("scribe:mark-moment", onMarkRequest);
-      window.removeEventListener("scribe:toggle-pause", onPauseRequest);
-    };
-  });
-
-  // After the listeners above: the first message tells the app this page is ready for those events.
-  useEffect(() => {
-    window.scribeNative?.setRecordingState({
-      callPrompt: settings.callPrompt,
-      markShortcut: settings.markShortcut,
-      recordingStartedAt,
-      recordingPausedAt,
-    });
-  }, [settings.callPrompt, settings.markShortcut, recordingStartedAt, recordingPausedAt]);
 
   const handleDelete = async (id: string) => {
     const recording = recordings.find((r) => r.id === id);
@@ -557,6 +543,58 @@ function App() {
     setQuery("");
   };
 
+  // What the app asks for from outside the page (electron/src/main.js): the call
+  // prompt, the menu bar, the mark shortcut, the app menu and notifications.
+  useEffect(() => {
+    const onStartRequest = () => {
+      if (activeRecordingId === null) void handleStart();
+    };
+    const onStopRequest = () => void handleStop();
+    window.addEventListener("scribe:start-recording", onStartRequest);
+    window.addEventListener("scribe:stop-recording", onStopRequest);
+    const onMarkRequest = () => void handleMark();
+    window.addEventListener("scribe:mark-moment", onMarkRequest);
+    const onPauseRequest = () => void handleTogglePause();
+    window.addEventListener("scribe:toggle-pause", onPauseRequest);
+    const onSearchRequest = () => {
+      setSidebarCollapsed(false);
+      showResults();
+      // After the sidebar is back, if it was hidden.
+      setTimeout(() => document.getElementById("meeting-search")?.focus());
+    };
+    window.addEventListener("scribe:search", onSearchRequest);
+    const onNotesRequest = () => setNotesOpen((v) => !v);
+    window.addEventListener("scribe:toggle-notes", onNotesRequest);
+    const onOpenRequest = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (!recordings.some((r) => r.id === id)) return;
+      setQuery("");
+      openMeeting(id);
+    };
+    window.addEventListener("scribe:open-meeting", onOpenRequest);
+    return () => {
+      window.removeEventListener("scribe:start-recording", onStartRequest);
+      window.removeEventListener("scribe:stop-recording", onStopRequest);
+      window.removeEventListener("scribe:mark-moment", onMarkRequest);
+      window.removeEventListener("scribe:toggle-pause", onPauseRequest);
+      window.removeEventListener("scribe:search", onSearchRequest);
+      window.removeEventListener("scribe:toggle-notes", onNotesRequest);
+      window.removeEventListener("scribe:open-meeting", onOpenRequest);
+    };
+  });
+
+  // After the listeners above: the first message tells the app this page is ready for those events.
+  useEffect(() => {
+    window.scribeNative?.setRecordingState({
+      callPrompt: settings.callPrompt,
+      markShortcut: settings.markShortcut,
+      noteShortcut: settings.noteShortcut,
+      recordingId: activeRecordingId,
+      recordingStartedAt,
+      recordingPausedAt,
+    });
+  }, [settings.callPrompt, settings.markShortcut, settings.noteShortcut, activeRecordingId, recordingStartedAt, recordingPausedAt]);
+
   const rowActions = {
     jobs,
     summaryJobs,
@@ -628,7 +666,7 @@ function App() {
           onUnassigned={goUnassigned}
           onProject={goProject}
           onSettings={goSettings}
-          onNewRecording={() => setNewRecordingOpen(true)}
+          onNewRecording={handleNewRecording}
           onImport={(file) => void handleImport(file)}
           importing={importingName !== null}
           onNewProject={() => {

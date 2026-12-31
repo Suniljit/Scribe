@@ -101,6 +101,20 @@ Quit the macOS app with Cmd+Q, which also stops everything the command started.
 Stop `make web` with Ctrl+C. Run only one of the three at a time, because they
 share ports. `make` on its own lists every command.
 
+**New Recording** starts straight away in the macOS app, as does **Start
+Recording** in the menu bar. When a summary is ready and Scribe isn't in front, a
+notification opens the meeting. Closing the window keeps Scribe running.
+
+| Shortcut | What it does |
+| --- | --- |
+| Command + N | New recording |
+| Command + K | Search all meetings |
+| Command + Shift + N | Show or hide **My notes** |
+| Control + Option + N | While recording, from any app: a small box to write notes over your call |
+| Control + Option + M | While recording, from any app: mark a moment |
+
+The last two can be changed in Settings.
+
 To flag something important, press Control + Option + M from any app, or click
 **Mark moment**. Afterwards, click the flag on the meeting to hear it from 15
 seconds before. You can change the shortcut in Settings.

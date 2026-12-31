@@ -13,6 +13,10 @@ const inFlight = new Set<string>();
 const failed = new Set<string>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
+// The notes box (NoteBox.tsx) is a second window that can edit the same note.
+const otherWindows = new BroadcastChannel("scribe:manual-notes");
+type Edit = { id: string; text: string };
+const remoteListeners = new Set<(edit: Edit) => void>();
 
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -52,6 +56,15 @@ export function discardManualNote(id: string) {
   failed.delete(id);
 }
 
+// Text typed in the other window is saved from here too: that window can close
+// before it has saved, and its last request can be lost with it.
+otherWindows.onmessage = ({ data }: MessageEvent<Edit>) => {
+  unsaved.set(data.id, data.text);
+  scheduleSave(data.id, SAVE_DELAY_MS);
+  remoteListeners.forEach((listener) => listener(data));
+  notify();
+};
+
 window.addEventListener("pagehide", () => {
   // keepalive lets the request outlive the page.
   unsaved.forEach((text, id) => void api.saveManualNote(id, text, true).catch(() => {}));
@@ -70,9 +83,14 @@ export function useManualNote(id: string) {
 
   useEffect(() => {
     const listener = () => setStatus(statusOf(id));
+    const onRemoteEdit = (edit: Edit) => {
+      if (edit.id === id) setText(edit.text);
+    };
     listeners.add(listener);
+    remoteListeners.add(onRemoteEdit);
     return () => {
       listeners.delete(listener);
+      remoteListeners.delete(onRemoteEdit);
     };
   }, [id]);
 
@@ -92,6 +110,7 @@ export function useManualNote(id: string) {
     (next: string) => {
       setText(next);
       unsaved.set(id, next);
+      otherWindows.postMessage({ id, text: next } satisfies Edit);
       scheduleSave(id, SAVE_DELAY_MS);
       notify();
     },
