@@ -137,6 +137,12 @@ On the Summary tab you can edit any line, add to-dos and check them off. Click a
 decision or to-do to see and play the closest lines of the transcript. Moments
 you marked during the call are covered in the summary.
 
+To move your meetings to another Mac, or keep a copy, use **Settings > Storage
+and backup**. **Back up** saves one file to Downloads. **Restore from a backup**
+on the other Mac adds its meetings and leaves the ones already there as they are.
+API keys are never in the file. See
+[ADR 0026](docs/adr/0026-backup-and-restore.md).
+
 To transcribe a meeting recorded elsewhere, click **Import File** and pick an audio
 or video file. Scribe keeps only the sound, not the file itself.
 

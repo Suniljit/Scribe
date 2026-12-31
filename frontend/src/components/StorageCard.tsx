@@ -1,13 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, type StorageUsage } from "@/lib/api";
-
-/** Decimal units, as Finder shows them. */
-function formatSize(bytes: number): string {
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
-  if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
-  return bytes ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : "0 KB";
-}
+import { formatSize } from "@/lib/format";
 
 const count = (n: number) => (n === 1 ? "1 recording" : `${n} recordings`);
 
