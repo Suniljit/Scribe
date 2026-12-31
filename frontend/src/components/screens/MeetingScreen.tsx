@@ -247,7 +247,7 @@ export function MeetingScreen({
       {!showTabs ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
           {recording.status === "recording" && recording.live_transcription ? (
-            <LiveTranscriptView live={liveTranscript} paused={recording.paused_at !== null} onRenameSpeaker={onRenameSpeaker} />
+            <LiveTranscriptView recordingId={recording.id} live={liveTranscript} paused={recording.paused_at !== null} onRenameSpeaker={onRenameSpeaker} />
           ) : recording.status === "recording" ? (
             <p className="text-sm text-muted-foreground">Stop the recording before transcribing.</p>
           ) : recording.status === "recovering" ? (
