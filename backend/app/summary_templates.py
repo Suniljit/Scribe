@@ -1,6 +1,7 @@
 """What each kind of meeting summary contains. A template is a list of
 sections, and both the prompt and the JSON schema the model must fill are
-built from it, so adding a template needs no other change."""
+built from it, so adding a template needs no other change. These are the
+built-in ones; `template_store` adds what the user changed or made."""
 
 from typing import Literal
 
@@ -32,13 +33,13 @@ TITLE_GUIDANCE = (
     '"Speaker 1", and not a generic name such as "Team meeting".'
 )
 
-_TODOS = TemplateSection(
+TODOS = TemplateSection(
     key="todos",
     title="To-dos",
     kind="todos",
     guidance=(
         "Every action someone agreed to do or was asked to do. Someone saying "
-        "\"I'll do X\" owns X, so use their speaker label as owner. Include work "
+        '"I\'ll do X" owns X, so use their speaker label as owner. Include work '
         "the group said must be done but nobody took on."
     ),
     always_show=True,
@@ -87,7 +88,7 @@ TEMPLATES = [
                 "2 to 5 sentences: what it was about, where it landed, what happens next."
             ),
             _DECISIONS,
-            _TODOS,
+            TODOS,
             TemplateSection(
                 key="key_points",
                 title="Key points",
@@ -128,7 +129,7 @@ TEMPLATES = [
                 kind="list",
                 guidance="Career, learning and goals.",
             ),
-            _TODOS,
+            TODOS,
         ],
     ),
     SummaryTemplate(
@@ -156,7 +157,7 @@ TEMPLATES = [
                 guidance="What is stuck, who is stuck and what they need.",
                 always_show=True,
             ),
-            _TODOS,
+            TODOS,
         ],
     ),
     SummaryTemplate(
@@ -184,7 +185,7 @@ TEMPLATES = [
                 guidance="Prices, budget, dates and who decides, exactly as stated.",
             ),
             _DECISIONS,
-            _TODOS,
+            TODOS,
             _OPEN_QUESTIONS,
         ],
     ),
@@ -214,7 +215,7 @@ TEMPLATES = [
                 kind="list",
                 guidance="What the candidate asked, and the reply.",
             ),
-            _TODOS,
+            TODOS,
         ],
     ),
 ]
@@ -233,13 +234,6 @@ _MARKED = TemplateSection(
 
 def with_marked_moments(template: SummaryTemplate) -> SummaryTemplate:
     return template.model_copy(update={"sections": [*template.sections, _MARKED]})
-
-
-_BY_ID = {template.id: template for template in TEMPLATES}
-
-
-def get_template(template_id: str) -> SummaryTemplate | None:
-    return _BY_ID.get(template_id)
 
 
 def output_schema(template: SummaryTemplate) -> dict:

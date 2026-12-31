@@ -48,7 +48,7 @@ class Vocabulary(BaseModel):
     terms: list[str] = []
 
 
-def _load(name: str, model: type[T]) -> T:
+def load_file(name: str, model: type[T]) -> T:
     path = DATA_DIR / name
     if not path.exists():
         return model()
@@ -66,34 +66,34 @@ def _set_aside(path: Path) -> None:
     _log.error("Couldn't read %s, so it was renamed", path)
 
 
-def _save(name: str, value: BaseModel) -> None:
+def save_file(name: str, value: BaseModel) -> None:
     replace_text(DATA_DIR / name, value.model_dump_json(indent=2))
 
 
 def load_projects() -> Projects:
     with _lock:
-        return _load("projects.json", Projects)
+        return load_file("projects.json", Projects)
 
 
 def save_projects(projects: Projects) -> None:
     with _lock:
-        _save("projects.json", projects)
+        save_file("projects.json", projects)
 
 
 def load_preferences() -> dict[str, Any]:
     with _lock:
-        return _load("preferences.json", Preferences).values
+        return load_file("preferences.json", Preferences).values
 
 
 def update_preferences(changes: dict[str, Any]) -> None:
     with _lock:
-        values = _load("preferences.json", Preferences).values | changes
-        _save("preferences.json", Preferences(values=values))
+        values = load_file("preferences.json", Preferences).values | changes
+        save_file("preferences.json", Preferences(values=values))
 
 
 def load_vocabulary() -> list[str]:
     with _lock:
-        return _load("vocabulary.json", Vocabulary).terms
+        return load_file("vocabulary.json", Vocabulary).terms
 
 
 def save_vocabulary(terms: list[str]) -> list[str]:
@@ -105,5 +105,5 @@ def save_vocabulary(terms: list[str]) -> list[str]:
             unique.setdefault(term.lower(), term)
     value = Vocabulary(terms=list(unique.values()))
     with _lock:
-        _save("vocabulary.json", value)
+        save_file("vocabulary.json", value)
     return value.terms

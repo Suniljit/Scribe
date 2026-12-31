@@ -75,7 +75,9 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
     };
   }, [recordingId, hasSummary, running]);
 
-  const templateId = chosen ?? summary?.template_id ?? defaultTemplate;
+  // A summary can be from a template that has since been deleted.
+  const templateId =
+    [chosen, summary?.template_id, defaultTemplate].find((id) => templates.some((t) => t.id === id)) ?? "general";
   const template = templates.find((t) => t.id === templateId);
 
   if (running) {
