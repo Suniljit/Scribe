@@ -25,7 +25,10 @@ Rules:
 
 
 def external_prompt(
-    template: SummaryTemplate, transcript: TranscriptResult, note: str
+    template: SummaryTemplate,
+    transcript: TranscriptResult,
+    note: str,
+    marked: list[str] | None = None,
 ) -> str:
     """Everything to paste into another AI tool, in one piece."""
     layout = [f"# <{TITLE_GUIDANCE}>"]
@@ -48,6 +51,12 @@ def external_prompt(
             'spelling of names beats the transcript\'s. "Me" and "I" in them mean me, so '
             'write "You" as the owner of those to-dos:\n'
             f"<notes>\n{note.strip()}\n</notes>"
+        )
+    if marked:
+        moments = "\n".join(f"<moment>\n{m}\n</moment>" for m in marked)
+        notes += (
+            "\n\nMoments I flagged as important while the meeting was going on. Make "
+            f"sure the notes cover what was said in them:\n<marked>\n{moments}\n</marked>"
         )
     return (
         f"{_RULES}\n\n<transcript>\n{clean_transcript(transcript.segments)}\n</transcript>"

@@ -99,5 +99,26 @@ def clean_transcript(segments: list[TranscriptSegment]) -> str:
     return "\n".join(f"{speaker}: {' '.join(texts)}" for speaker, texts in turns)
 
 
+# A moment is flagged after it was heard, so most of what it's about came before.
+_BEFORE_MARK_SECONDS = 30
+_AFTER_MARK_SECONDS = 5
+
+
+def marked_excerpts(
+    segments: list[TranscriptSegment], marks: list[float]
+) -> list[str]:
+    """What was being said around each mark, cleaned like the transcript."""
+    excerpts = []
+    for at in sorted(marks):
+        near = [
+            s
+            for s in segments
+            if s.end > at - _BEFORE_MARK_SECONDS and s.start <= at + _AFTER_MARK_SECONDS
+        ]
+        if text := clean_transcript(near):
+            excerpts.append(text)
+    return excerpts
+
+
 def raw_transcript(segments: list[TranscriptSegment]) -> str:
     return "\n".join(f"{s.speaker or 'Unknown'}: {s.text.strip()}" for s in segments)

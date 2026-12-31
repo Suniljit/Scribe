@@ -38,6 +38,8 @@ interface Props {
   onTabChange: (tab: "summary" | "transcript") => void;
   onTranscribe: () => void;
   onGenerate: (templateId: string) => void;
+  onSetTodoStatus: (ids: string[], status: "open" | "done") => Promise<void>;
+  onSummaryEdited: () => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
   onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
   /** Rejects if the names, by current label, couldn't be saved. */
@@ -69,6 +71,8 @@ export function MeetingScreen({
   onTabChange,
   onTranscribe,
   onGenerate,
+  onSetTodoStatus,
+  onSummaryEdited,
   onRenameSpeaker,
   onEditLine,
   onNameSpeakers,
@@ -122,6 +126,12 @@ export function MeetingScreen({
     // The same object while the line is the same, so the transcript only
     // renders again when the line changes.
     setCurrentLine((line) => (line?.index === index && !jumped ? line : { index, jumped }));
+  };
+
+  const showLine = (index: number) => {
+    setCurrentLine({ index, jumped: true });
+    setStartAt(transcript?.segments[index]?.start ?? 0);
+    onTabChange("transcript");
   };
 
   const jobState = deriveMeetingState(recording, job ?? undefined, summaryJob);
@@ -296,6 +306,14 @@ export function MeetingScreen({
               todos={todos}
               highlightedTodoId={highlightedTodoId}
               transcribing={jobState === "transcribing"}
+              onSetTodoStatus={onSetTodoStatus}
+              onEdited={onSummaryEdited}
+              sources={{
+                playingClip,
+                onPlayClip: recording.audio_path ? (clip) => playerRef.current?.playClip(clip) : undefined,
+                onPauseClip: () => playerRef.current?.pause(),
+                onShowLine: showLine,
+              }}
               onGenerate={(templateId) => (unnamed.length > 0 ? setPendingTemplate(templateId) : onGenerate(templateId))}
             />
           </TabsContent>

@@ -146,6 +146,18 @@ export interface SummaryResult {
   created_at: string;
   sections: SummarySection[];
   outdated: boolean;
+  /** The user changed some of it, which writing it again would undo. */
+  edited: boolean;
+}
+
+/** A line of the transcript that a line of the summary seems to come from. */
+export interface SourceLine {
+  /** Its place in the transcript. */
+  line: number;
+  start: number;
+  end: number;
+  speaker: string | null;
+  text: string;
 }
 
 export interface SummaryTemplate {
@@ -395,6 +407,19 @@ export const api = {
     }),
 
   getSummary: (id: string) => request<SummaryResult>(`/api/recordings/${id}/summary`),
+
+  /** Saves one section as the user left it. `expected` is what they started from. */
+  editSummarySection: (
+    id: string,
+    body: { expected: SummarySection | null; section: SummarySection; todo_origins: (number | null)[] },
+  ) =>
+    request<SummaryResult>(`/api/recordings/${id}/summary/sections/${encodeURIComponent(body.section.title)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  getSummarySources: (id: string, text: string) =>
+    request<SourceLine[][]>(`/api/recordings/${id}/summary/sources?text=${encodeURIComponent(text)}`),
 
   /** Everything to paste into another AI tool, so it writes the summary. */
   getSummaryPrompt: (id: string, templateId: string) =>

@@ -219,6 +219,22 @@ TEMPLATES = [
     ),
 ]
 
+# Added to a template when the user flagged moments during the meeting.
+_MARKED = TemplateSection(
+    key="marked",
+    title="Marked moments",
+    kind="list",
+    guidance=(
+        "One short sentence for each moment in <marked>, in order: what was said "
+        "or settled then."
+    ),
+)
+
+
+def with_marked_moments(template: SummaryTemplate) -> SummaryTemplate:
+    return template.model_copy(update={"sections": [*template.sections, _MARKED]})
+
+
 _BY_ID = {template.id: template for template in TEMPLATES}
 
 

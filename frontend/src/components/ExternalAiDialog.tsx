@@ -9,8 +9,8 @@ interface Props {
   recordingId: string;
   title: string;
   template: SummaryTemplate;
-  /** The meeting has a summary, which saving would replace. */
-  replaces: boolean;
+  /** What saving would replace: a summary, one the user edited, or nothing. */
+  replaces: "summary" | "edited" | null;
   onSaved: (summary: SummaryResult) => void;
   onClose: () => void;
 }
@@ -99,7 +99,7 @@ export function ExternalAiDialog({ recordingId, title, template, replaces, onSav
               placeholder="Use the tool's Copy button so headings and to-dos come through."
               className="field-sizing-fixed h-44 resize-none"
             />
-            {replaces && <p className="text-xs text-muted-foreground">Saving replaces the current summary.</p>}
+            {replaces && <p className="text-xs text-muted-foreground">Saving replaces the current summary{replaces === "edited" && " and your edits to it"}.</p>}
           </div>
 
           {error && (
