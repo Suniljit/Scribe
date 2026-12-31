@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageCircle, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -57,6 +57,8 @@ interface Props {
   onOpenChat: () => void;
   notesOpen: boolean;
   onToggleNotes: () => void;
+  /** The project's previous meeting. */
+  lastTime?: ReactNode;
 }
 
 export function MeetingScreen({
@@ -88,6 +90,7 @@ export function MeetingScreen({
   onOpenChat,
   notesOpen,
   onToggleNotes,
+  lastTime,
 }: Props) {
   // `from` is the name when editing began: a summary can rename the meeting meanwhile.
   const [titleEdit, setTitleEdit] = useState<{ from: string; draft: string } | null>(null);
@@ -205,6 +208,8 @@ export function MeetingScreen({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {lastTime}
 
       {recording.status === "stopped" && recording.interrupted && (
         <p className="text-sm text-muted-foreground">

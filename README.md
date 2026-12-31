@@ -119,6 +119,10 @@ To correct a transcript, double-click a line to edit its words, or click the
 speaker's name on a line to move it to someone else. An existing summary is then
 marked out of date. Transcribing again discards the corrections.
 
+On the Summary tab you can edit any line, add to-dos and check them off. Click a
+decision or to-do to see and play the closest lines of the transcript. Moments
+you marked during the call are covered in the summary.
+
 To transcribe a meeting recorded elsewhere, click **Import File** and pick an audio
 or video file. Scribe keeps only the sound, not the file itself.
 
