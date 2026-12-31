@@ -86,6 +86,7 @@ export function AppSidebar({
       <div className="relative mb-1">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
+          id="meeting-search"
           type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
@@ -93,6 +94,7 @@ export function AppSidebar({
             if (e.key === "Enter") onSearch();
           }}
           placeholder="Search all meetings"
+          title={window.scribeNative ? "Search all meetings (⌘K)" : undefined}
           aria-label="Search all meetings"
           className="w-full rounded-lg border border-hairline bg-card/60 py-1.5 pl-8 pr-2.5 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         />
@@ -101,6 +103,7 @@ export function AppSidebar({
       <Button
         onClick={onNewRecording}
         disabled={recordingActive}
+        title={window.scribeNative ? "New Recording (⌘N)" : undefined}
         className="h-8 w-full justify-center bg-brand text-brand-foreground hover:bg-brand/90"
       >
         <Plus className="size-4" />

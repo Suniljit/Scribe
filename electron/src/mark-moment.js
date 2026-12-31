@@ -1,5 +1,6 @@
-const { BrowserWindow, globalShortcut, screen } = require("electron");
+const { BrowserWindow, screen } = require("electron");
 const path = require("node:path");
+const { createRecordingShortcut } = require("./recording-shortcut");
 
 const WIDTH = 240;
 const HEIGHT = 64;
@@ -16,9 +17,7 @@ function formatTime(seconds) {
  * recording. `requestMark` asks the page to save the mark. `onShortcut` is told
  * which keys are in effect, or `null`. */
 function createMarkMoment({ requestMark, onShortcut }) {
-  let shortcut = "";
-  let recording = false;
-  let registered = null;
+  const shortcut = createRecordingShortcut(requestMark, onShortcut);
   let notice = null; // { window, timer }
 
   function closeNotice() {
@@ -27,18 +26,6 @@ function createMarkMoment({ requestMark, onShortcut }) {
     notice = null;
     clearTimeout(timer);
     if (!window.isDestroyed()) window.destroy();
-  }
-
-  function update() {
-    const wanted = recording && shortcut ? shortcut : null;
-    if (wanted === registered) return;
-    if (registered) globalShortcut.unregister(registered);
-    registered = null;
-    if (wanted) {
-      if (globalShortcut.register(wanted, requestMark)) registered = wanted;
-      else console.warn(`[marks] could not register ${wanted}`);
-    }
-    onShortcut(registered);
   }
 
   /** Says the moment at `at` seconds was marked, or that it wasn't if `null`. */
@@ -70,17 +57,7 @@ function createMarkMoment({ requestMark, onShortcut }) {
     window.loadFile(path.join(__dirname, "mark-notice.html"), { query: { message } });
   }
 
-  return {
-    setShortcut(next) {
-      shortcut = next;
-      update();
-    },
-    setRecording(next) {
-      recording = next;
-      update();
-    },
-    confirm,
-  };
+  return { ...shortcut, confirm };
 }
 
 module.exports = { createMarkMoment };

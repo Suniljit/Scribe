@@ -10,7 +10,7 @@ import { StorageCard } from "@/components/StorageCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { VocabularyCard } from "@/components/VocabularyCard";
 import { CHAT_ENABLED } from "@/lib/chat";
-import { AUDIO_RETENTION_OPTIONS, MARK_SHORTCUTS, type ModelLocation, type Settings } from "@/lib/settings";
+import { AUDIO_RETENTION_OPTIONS, MARK_SHORTCUTS, NOTE_SHORTCUTS, type ModelLocation, type Settings } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
 
@@ -127,7 +127,7 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
 
           {captureMode === "electron-loopback" && (
             <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Marked moments</p>
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Shortcuts while recording</p>
               <div className="flex items-center justify-between gap-4 py-2">
                 <div>
                   <p id="mark-shortcut-label" className="text-sm">
@@ -143,6 +143,28 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
                   </SelectTrigger>
                   <SelectContent>
                     {Object.entries(MARK_SHORTCUTS).map(([key, label]) => (
+                      <SelectItem key={key} value={key}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-2">
+                <div>
+                  <p id="note-shortcut-label" className="text-sm">
+                    Shortcut to write a note
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Opens a small notes box over your call. Press it again, or Escape, to close it.
+                  </p>
+                </div>
+                <Select value={settings.noteShortcut} onValueChange={(v) => onUpdate({ noteShortcut: v as string })}>
+                  <SelectTrigger aria-labelledby="note-shortcut-label" className="w-64">
+                    <SelectValue>{NOTE_SHORTCUTS[settings.noteShortcut]}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(NOTE_SHORTCUTS).map(([key, label]) => (
                       <SelectItem key={key} value={key}>
                         {label}
                       </SelectItem>

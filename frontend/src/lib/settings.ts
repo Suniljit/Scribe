@@ -12,6 +12,8 @@ export interface Settings {
   callPrompt: boolean;
   /** An Electron accelerator, or "" for no shortcut. */
   markShortcut: string;
+  /** Like `markShortcut`, for the small notes box. */
+  noteShortcut: string;
   /** Set once the first launch guide is finished or closed. */
   setupGuideDone: boolean;
   /** Audio older than this many days is deleted (backend/app/audio_files.py). 0 keeps it. */
@@ -25,6 +27,14 @@ export const MARK_SHORTCUTS: Record<string, string> = {
   "Control+Alt+M": "Control + Option + M",
   "Control+Alt+K": "Control + Option + K",
   "Command+Alt+Shift+M": "Command + Option + Shift + M",
+  "": "No shortcut",
+};
+
+/** Keys that open the small notes box from any app while recording (electron/src/note-window.js). */
+export const NOTE_SHORTCUTS: Record<string, string> = {
+  "Control+Alt+N": "Control + Option + N",
+  "Control+Alt+J": "Control + Option + J",
+  "Command+Alt+Shift+N": "Command + Option + Shift + N",
   "": "No shortcut",
 };
 
@@ -43,6 +53,7 @@ const DEFAULTS: Settings = {
   defaultSpeakerIndex: null,
   callPrompt: true,
   markShortcut: "Control+Alt+M",
+  noteShortcut: "Control+Alt+N",
   setupGuideDone: false,
   audioRetentionDays: 0,
   dismissedAttention: [],
