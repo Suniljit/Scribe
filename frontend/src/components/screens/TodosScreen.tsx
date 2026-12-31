@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/common";
+import { OwnerPicker } from "@/components/OwnerPicker";
 import { cn } from "@/lib/utils";
 import type { RecordingMeta, Todo } from "@/lib/api";
 import type { Project } from "@/lib/projects";
@@ -64,7 +65,7 @@ function SelectBox({
 function Details({ todo }: { todo: Todo }) {
   return (
     <span className="text-xs text-muted-foreground">
-      <span className={todo.owner ? "font-semibold text-foreground" : "italic"}>{todo.owner ?? "No owner"}</span>
+      <OwnerPicker todo={todo} owner={todo.owner} />
       {todo.due && ` · ${todo.due}`}
     </span>
   );

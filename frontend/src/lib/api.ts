@@ -110,6 +110,13 @@ export interface Todo {
   position: number | null;
 }
 
+export interface TodoPeople {
+  /** The meeting's speakers, each with something they said. */
+  speakers: { label: string; line: string }[];
+  /** Names used elsewhere in its project. */
+  names: string[];
+}
+
 export interface SearchTextPart {
   text: string;
   match: boolean;
@@ -468,6 +475,11 @@ export const api = {
 
   closeFinishUp: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/finish-up`, { method: "DELETE" }),
   listTodos: () => request<Todo[]>("/api/todos"),
+
+  getTodoPeople: (recordingId: string) => request<TodoPeople>(`/api/todos/people/${recordingId}`),
+
+  setTodoOwner: (todoId: string, owner: string | null) =>
+    request<Todo>(`/api/todos/${todoId}/owner`, { method: "PATCH", body: JSON.stringify({ owner }) }),
 
   /** Returns the to-dos that changed. */
   updateTodos: (ids: string[], status: "open" | "done" | "deleted") =>

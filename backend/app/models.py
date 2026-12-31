@@ -282,6 +282,30 @@ class Todo(BaseModel):
     # The user added or reworded it, so a new summary leaving it out doesn't
     # take it off the list.
     by_user: bool = False
+    # The user picked the owner, so a new summary doesn't change it.
+    owner_chosen: bool = False
+    # For a chosen "Speaker N": when their first line starts. Transcribing again
+    # can give the number to someone else.
+    owner_heard: float | None = None
+
+
+class TodoOwnerRequest(BaseModel):
+    # None for nobody.
+    owner: str | None = Field(default=None, max_length=200)
+
+
+class PeopleSpeaker(BaseModel):
+    label: str
+    # Something they said, to tell who they are.
+    line: str
+
+
+class People(BaseModel):
+    """Who can own a to-do of a meeting."""
+
+    speakers: list[PeopleSpeaker]
+    # Names used elsewhere in the meeting's project.
+    names: list[str]
 
 
 class EditSectionRequest(BaseModel):

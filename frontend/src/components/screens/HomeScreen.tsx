@@ -89,7 +89,7 @@ export function HomeScreen({
             <OpenTodoList
               todos={openTodos.slice(0, TODO_COUNT)}
               limit={TODO_COUNT}
-              meetingName={(id) => meetings.find((m) => m.id === id)?.name}
+              meetingName={(todo) => meetings.find((m) => m.id === todo.recording_id)?.name}
               onSetStatus={onSetTodoStatus}
               onOpen={onOpenTodo}
             />

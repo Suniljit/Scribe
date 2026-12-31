@@ -56,6 +56,9 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
   const hasSummary = job?.has_summary ?? false;
   const running = job?.status === "running";
 
+  // A changed owner is written into the summary, so it is loaded again.
+  const owners = JSON.stringify(todos.map((t) => t.owner));
+
   useEffect(() => {
     if (!hasSummary || running) return;
     let cancelled = false;
@@ -73,7 +76,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
       cancelled = true;
       clearInterval(interval);
     };
-  }, [recordingId, hasSummary, running]);
+  }, [recordingId, hasSummary, running, owners]);
 
   // A summary can be from a template that has since been deleted.
   const templateId =
@@ -105,7 +108,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
   const generate = () => {
     // It can't be written again, unlike one of Scribe's own.
     if (imported && !window.confirm("Replace the summary you pasted in with one written by Scribe?")) return;
-    const losing = "Regenerate? Your edits to this summary will be replaced. To-dos you added or reworded stay on the To-dos page.";
+    const losing = "Regenerate? Your edits to this summary will be replaced. To-dos you added or reworded stay on the To-dos page, and owners you chose are kept.";
     if (!imported && summary?.edited && !window.confirm(losing)) return;
     onGenerate(templateId);
   };

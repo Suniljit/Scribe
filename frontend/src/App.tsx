@@ -23,6 +23,7 @@ import { api } from "@/lib/api";
 import { useProjects } from "@/lib/projects";
 import { useSummaryJobs } from "@/lib/summaries";
 import { useTodos } from "@/lib/todos";
+import { OwnerContext, type OwnerActions } from "@/lib/owners";
 import { useSettings } from "@/lib/settings";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
@@ -509,6 +510,18 @@ function App() {
     }
   };
 
+  const ownerActions: OwnerActions = {
+    setOwner: async (todoId, owner) => {
+      await api.setTodoOwner(todoId, owner);
+      await refreshTodos();
+    },
+    nameSpeaker: async (recordingId, label, name) => {
+      const result = await api.renameSpeaker(recordingId, label, name);
+      if (selectedMeetingIdRef.current === recordingId) setTranscript(result);
+      await refreshTodos();
+    },
+  };
+
   const searching = resultsOpen && query.trim() !== "";
   const showResults = () => {
     setResultsOpen(true);
@@ -682,6 +695,7 @@ function App() {
           : (selectedRecording?.name ?? "Meeting");
 
   return (
+    <OwnerContext.Provider value={ownerActions}>
     <div className="flex h-screen w-screen overflow-hidden bg-app-bg text-foreground">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-24 left-10 size-80 rounded-full bg-blob-a blur-[80px]" />
@@ -964,6 +978,7 @@ function App() {
         }}
       />
     </div>
+    </OwnerContext.Provider>
   );
 }
 

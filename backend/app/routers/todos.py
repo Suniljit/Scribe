@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
-from app.models import Todo, UpdateTodosRequest
-from app.todos import list_todos, set_status
+from app.models import People, Todo, TodoOwnerRequest, UpdateTodosRequest
+from app.todos import list_todos, people, set_owner, set_status
 
 router = APIRouter(prefix="/api/todos", tags=["todos"])
 
@@ -19,3 +19,16 @@ def update_todos(req: UpdateTodosRequest) -> list[Todo]:
     if not updated:
         raise HTTPException(status_code=404, detail="To-do not found")
     return updated
+
+
+@router.get("/people/{recording_id}", response_model=People)
+def get_people(recording_id: str) -> People:
+    return people(recording_id)
+
+
+@router.patch("/{todo_id}/owner", response_model=Todo)
+def update_owner(todo_id: str, req: TodoOwnerRequest) -> Todo:
+    todo = set_owner(todo_id, req.owner)
+    if todo is None:
+        raise HTTPException(status_code=404, detail="To-do not found")
+    return todo

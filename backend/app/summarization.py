@@ -117,22 +117,40 @@ def edit_section(recording_id: str, title: str, edit: EditSectionRequest) -> Non
         if current != edit.expected or edit.section.title != title:
             raise SummaryChanged
 
-        transcript = get_result(recording_id)
-        # The text now has the speakers' current names, so record those as the
-        # ones it was written with.
-        if transcript is not None and _fits(recording_id):
-            if not summary.outdated:
-                note = storage.load_note(recording_id)
-                summary.source_fingerprint = _fingerprint(transcript, note)
-            summary.source_speakers = [s.speaker for s in transcript.segments]
-            summary.transcript_fingerprint = _fingerprint(transcript, "")
-
+        _take_current_names(recording_id, summary)
         if current is None:
             summary.sections.append(edit.section)
         else:
             summary.sections[summary.sections.index(current)] = edit.section
         summary.edited = True
         _save(recording_id, summary)
+
+
+def set_owners(recording_id: str, owners: dict[int, str | None]) -> None:
+    """Changes who owns to-dos, by their place among all of the summary's."""
+    with _jobs_lock:
+        summary = get_summary(recording_id)
+        if summary is None:
+            return
+        todos = [todo for section in summary.sections for todo in section.todos]
+        for position, owner in owners.items():
+            if position < len(todos):
+                todos[position].owner = owner
+        _take_current_names(recording_id, summary)
+        _save(recording_id, summary)
+
+
+def _take_current_names(recording_id: str, summary: SummaryResult) -> None:
+    """Call before saving a summary read with `get_summary`. Its text has the
+    speakers' current names, so record those as the ones it was written with."""
+    transcript = get_result(recording_id)
+    if transcript is None or not _fits(recording_id):
+        return
+    if not summary.outdated:
+        note = storage.load_note(recording_id)
+        summary.source_fingerprint = _fingerprint(transcript, note)
+    summary.source_speakers = [s.speaker for s in transcript.segments]
+    summary.transcript_fingerprint = _fingerprint(transcript, "")
 
 
 @contextmanager

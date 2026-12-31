@@ -3,6 +3,7 @@ import { Pencil, Plus, Quote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { OwnerPicker } from "@/components/OwnerPicker";
 import { SummarySources, type SourceControls } from "@/components/SummarySources";
 import { cn } from "@/lib/utils";
 import type { SummarySection, Todo } from "@/lib/api";
@@ -358,7 +359,11 @@ export function SummarySectionCard({
                   }
                   meta={
                     <span className="text-xs text-muted-foreground">
-                      <span className={todo.owner ? "font-semibold text-foreground" : "italic"}>{todo.owner ?? "No owner"}</span>
+                      {state ? (
+                        <OwnerPicker todo={state} owner={todo.owner} />
+                      ) : (
+                        <span className={todo.owner ? "font-semibold text-foreground" : "italic"}>{todo.owner ?? "No owner"}</span>
+                      )}
                       {todo.due && ` · ${todo.due}`}
                       {state?.status === "deleted" && " · Deleted from To-dos"}
                     </span>

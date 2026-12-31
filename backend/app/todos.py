@@ -14,16 +14,19 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from app import storage
+from app import library, storage
 from app.config import TODOS_DIR
 from app.models import (
     EditSectionRequest,
+    People,
+    PeopleSpeaker,
     SummaryResult,
     SummaryTodo,
     Todo,
     TodoStatus,
 )
-from app.summarization import edit_section, get_summary
+from app.summarization import edit_section, get_summary, set_owners
+from app.transcription import get_result
 
 _lock = threading.Lock()
 
@@ -31,6 +34,11 @@ _lock = threading.Lock()
 # Too low hides a new to-do behind a finished one, which is worse than having to
 # check something off twice.
 _SAME_TODO = 0.7
+
+_UNNAMED = re.compile(r"Speaker \d+")
+
+# Long enough to tell who is speaking, unlike a "yeah".
+_SAMPLE_SECONDS = 2
 
 _FILLER_WORDS = frozenset(
     {"a", "an", "and", "at", "by", "for", "from", "in", "into", "it", "its"}
@@ -86,6 +94,113 @@ def set_status(ids: list[str], status: TodoStatus) -> list[Todo]:
                 _save(path, meeting)
                 found += matches
     return found
+
+
+def set_owner(todo_id: str, owner: str | None) -> Todo | None:
+    """Who the user says will do it. None if there is no such to-do."""
+    owner = (owner or "").strip() or None
+    with _lock:
+        for path in TODOS_DIR.glob("*.json"):
+            meeting = _load(path)
+            if meeting is None or all(t.id != todo_id for t in meeting.todos):
+                continue
+            todo = next((t for t in _synced(path.stem) if t.id == todo_id), None)
+            if todo is None:
+                return None
+            _choose(todo, owner)
+            if todo.position is not None:
+                set_owners(path.stem, {todo.position: owner})
+            meeting = _load(path)
+            if meeting is None:
+                return None
+            meeting.todos = [todo if t.id == todo_id else t for t in meeting.todos]
+            _save(path, meeting)
+            return todo
+    return None
+
+
+def rename_owner(recording_id: str, old_label: str, new_name: str) -> None:
+    """Call after a speaker is renamed. A summary follows by itself, but not for
+    the to-dos it no longer lists, or an owner picked after it went out of date."""
+    with _lock:
+        path = _path(recording_id)
+        meeting = _load(path)
+        if meeting is None:
+            return
+        owned = [
+            t
+            for t in meeting.todos
+            if t.owner == old_label and (t.owner_chosen or t.position is None)
+        ]
+        if not owned:
+            return
+        for todo in owned:
+            todo.owner = new_name
+        _save(path, meeting)
+        listed: dict[int, str | None] = {
+            t.position: new_name for t in owned if t.position is not None
+        }
+        if listed:
+            set_owners(recording_id, listed)
+
+
+def people(recording_id: str) -> People:
+    transcript = get_result(recording_id)
+    lines: dict[str, list[tuple[float, str]]] = {}
+    for segment in transcript.segments if transcript else []:
+        if segment.speaker:
+            lines.setdefault(segment.speaker, []).append(
+                (segment.end - segment.start, segment.text)
+            )
+    speakers = [
+        PeopleSpeaker(
+            label=label,
+            line=next(
+                (text for seconds, text in said if seconds >= _SAMPLE_SECONDS),
+                max(said)[1],
+            ),
+        )
+        for label, said in lines.items()
+    ]
+
+    assignments = library.load_projects().assignments
+    project = assignments.get(recording_id)
+    meetings = [recording_id]
+    if project is not None:
+        meetings += [m for m, p in assignments.items() if p == project]
+    names: set[str] = set()
+    for meeting_id in set(meetings):
+        saved = get_result(meeting_id)
+        if saved:
+            names.update(s.speaker for s in saved.segments if s.speaker)
+        meeting = _load(_path(meeting_id))
+        if meeting is not None:
+            names.update(t.owner for t in meeting.todos if t.owner)
+    return People(
+        speakers=speakers,
+        names=sorted(
+            (n for n in names if n not in lines and not _UNNAMED.fullmatch(n)),
+            key=str.lower,
+        ),
+    )
+
+
+def _choose(todo: Todo, owner: str | None) -> None:
+    todo.owner, todo.owner_chosen, todo.owner_heard = owner, True, None
+    if owner and _UNNAMED.fullmatch(owner):
+        transcript = get_result(todo.recording_id)
+        segments = transcript.segments if transcript else []
+        todo.owner_heard = next((s.start for s in segments if s.speaker == owner), None)
+
+
+def _still_means_them(todo: Todo) -> bool:
+    if not todo.owner or not _UNNAMED.fullmatch(todo.owner):
+        return True
+    transcript = get_result(todo.recording_id)
+    return transcript is not None and any(
+        s.speaker == todo.owner and s.start == todo.owner_heard
+        for s in transcript.segments
+    )
 
 
 def edit_summary(recording_id: str, title: str, edit: EditSectionRequest) -> None:
@@ -164,7 +279,9 @@ def _move(
             meeting.todos.append(known)
         elif (new.task, new.owner, new.due) != (known.task, known.owner, known.due):
             known.by_user = True
-        known.task, known.owner, known.due = new.task, new.owner, new.due
+        if new.owner != known.owner:
+            _choose(known, new.owner)
+        known.task, known.due = new.task, new.due
         known.position = start + offset
 
     # What is left in the section was removed by the user.
@@ -257,6 +374,23 @@ def _match_to_new_summary(
     ]
     meeting.todos = listed + [t for t in meeting.todos if t.position is None]
     meeting.summary_created_at = summary.created_at
+    _keep_chosen_owners(recording_id, listed, current)
+
+
+def _keep_chosen_owners(
+    recording_id: str, listed: list[Todo], current: list[SummaryTodo]
+) -> None:
+    """Writes the owners the user picked over those of a new summary."""
+    owners = {}
+    for position, todo in enumerate(listed):
+        if not todo.owner_chosen:
+            continue
+        if not _still_means_them(todo):
+            todo.owner_chosen = False
+        elif current[position].owner != todo.owner:
+            current[position].owner = owners[position] = todo.owner
+    if owners:
+        set_owners(recording_id, owners)
 
 
 def _similarity(a: str, b: str) -> float:
