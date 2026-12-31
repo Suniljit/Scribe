@@ -318,6 +318,13 @@ export const api = {
   deleteRecording: (id: string) =>
     request<{ deleted: string }>(`/api/recordings/${id}`, { method: "DELETE" }),
 
+  /** Makes a meeting from an audio or video file and starts transcribing it. */
+  importFile: (file: File) =>
+    request<RecordingMeta>(
+      `/api/recordings/import?filename=${encodeURIComponent(file.name)}&modified_ms=${file.lastModified}`,
+      { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file },
+    ),
+
   deleteAudio: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/audio`, { method: "DELETE" }),
 
   renameRecording: (id: string, name: string) =>
