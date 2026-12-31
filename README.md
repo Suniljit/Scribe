@@ -113,11 +113,14 @@ the recording time, with Pause and Stop commands. You can close the window: reco
 Lost track during a call? With Real-time transcription on, **Catch me up** above
 the live transcript says what is being talked about and sums up the last 5 minutes. It uses the model chosen for summaries. The one on your Mac takes 15 to 35
 seconds and about 7 GB of memory while it writes. See
-[ADR 0022](docs/adr/0022-catch-me-up.md).
+[ADR 0023](docs/adr/0023-catch-me-up.md).
 
 To correct a transcript, double-click a line to edit its words, or click the
 speaker's name on a line to move it to someone else. An existing summary is then
 marked out of date. Transcribing again discards the corrections.
+
+To transcribe a meeting recorded elsewhere, click **Import File** and pick an audio
+or video file. Scribe keeps only the sound, not the file itself.
 
 When a Teams, Slack or Zoom call starts, the app asks whether to record it
 (macOS 14.2+), and stops that recording when the call ends. Scribe must be running, but its window can be closed. Calls in a

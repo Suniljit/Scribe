@@ -1,4 +1,5 @@
-import { Home, Inbox, ListTodo, Plus, Search, Settings } from "lucide-react";
+import { useRef } from "react";
+import { FileUp, Home, Inbox, ListTodo, Plus, Search, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,8 @@ interface Props {
   onProject: (id: string) => void;
   onSettings: () => void;
   onNewRecording: () => void;
+  onImport: (file: File) => void;
+  importing: boolean;
   onNewProject: () => void;
   recordingActive: boolean;
 }
@@ -71,9 +74,13 @@ export function AppSidebar({
   onProject,
   onSettings,
   onNewRecording,
+  onImport,
+  importing,
   onNewProject,
   recordingActive,
 }: Props) {
+  const fileInput = useRef<HTMLInputElement>(null);
+
   return (
     <div className="flex h-full w-56 shrink-0 flex-col gap-1 border-r border-hairline bg-glass p-3 backdrop-blur-xl">
       <div className="relative mb-1">
@@ -94,11 +101,34 @@ export function AppSidebar({
       <Button
         onClick={onNewRecording}
         disabled={recordingActive}
-        className="mb-2 h-8 w-full justify-center bg-brand text-brand-foreground hover:bg-brand/90"
+        className="h-8 w-full justify-center bg-brand text-brand-foreground hover:bg-brand/90"
       >
         <Plus className="size-4" />
         New Recording
       </Button>
+      {/* Not while recording: transcribing a file would hold up the live transcript. */}
+      <Button
+        variant="outline"
+        onClick={() => fileInput.current?.click()}
+        disabled={recordingActive || importing}
+        className="mb-2 h-8 w-full justify-center"
+      >
+        <FileUp className="size-4" />
+        Import File
+      </Button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="audio/*,video/*,.m4a,.mkv,.webm,.ogg,.opus"
+        aria-label="Audio or video file to import"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          // Cleared so that picking the same file again counts as a change.
+          e.target.value = "";
+          if (file) onImport(file);
+        }}
+      />
 
       <NavItem active={screen === "home"} onClick={onHome} icon={<Home className="size-4" />}>
         Home

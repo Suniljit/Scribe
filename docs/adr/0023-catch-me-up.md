@@ -1,4 +1,4 @@
-# ADR 0022: Recaps during a call
+# ADR 0023: Recaps during a call
 
 ## Status
 Accepted.

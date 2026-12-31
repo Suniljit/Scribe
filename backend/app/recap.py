@@ -1,5 +1,5 @@
 """A short recap of what was just said, asked for while a meeting is being
-recorded, with the model chosen for summaries (ADR 0022)."""
+recorded, with the model chosen for summaries (ADR 0023)."""
 
 import threading
 
@@ -31,7 +31,7 @@ _SCHEMA = {
 }
 
 # Longer stretches were tried: the recap either grew too long to read during a
-# call or dropped what came last (ADR 0022).
+# call or dropped what came last (ADR 0023).
 _RECAP_SECONDS = 5 * 60
 # Small models skim past the end of a long text, so what is being talked about
 # now is also given to them on its own.
