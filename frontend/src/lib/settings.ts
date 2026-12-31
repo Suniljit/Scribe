@@ -10,6 +10,8 @@ export interface Settings {
   defaultMicIndex: number | null;
   defaultSpeakerIndex: number | null;
   callPrompt: boolean;
+  /** Minutes of silence before "Still recording?" is asked. 0 never asks. */
+  quietReminderMinutes: number;
   /** An Electron accelerator, or "" for no shortcut. */
   markShortcut: string;
   /** Like `markShortcut`, for the small notes box. */
@@ -38,6 +40,14 @@ export const NOTE_SHORTCUTS: Record<string, string> = {
   "": "No shortcut",
 };
 
+export const QUIET_REMINDER_OPTIONS: Record<number, string> = {
+  0: "Never",
+  5: "After 5 minutes",
+  10: "After 10 minutes",
+  15: "After 15 minutes",
+  30: "After 30 minutes",
+};
+
 export const AUDIO_RETENTION_OPTIONS: Record<number, string> = {
   0: "Never",
   7: "After 7 days (suggested)",
@@ -52,6 +62,7 @@ const DEFAULTS: Settings = {
   defaultMicIndex: null,
   defaultSpeakerIndex: null,
   callPrompt: true,
+  quietReminderMinutes: 10,
   markShortcut: "Control+Alt+M",
   noteShortcut: "Control+Alt+N",
   setupGuideDone: false,

@@ -33,6 +33,8 @@ declare global {
       }) => void;
       recordingFailed: () => void;
       summaryReady: (id: string, name: string) => void;
+      /** Shows the "Still recording?" reminder, or closes it with `null`. */
+      setQuietReminder: (minutes: number | null) => void;
       /** `null` when the moment couldn't be saved. */
       momentMarked: (at: number | null) => void;
       openPrivacySettings: (permission: Permission) => void;
@@ -63,6 +65,11 @@ export async function getSystemAudioStream(): Promise<MediaStream> {
 
 // Peaks below this (about -50 dBFS) count as silence.
 const SILENCE_PEAK = 0.003;
+// For the "Still recording?" reminder, which one click or cough mustn't put off:
+// it takes sound above about -40 dBFS in this many seconds of the last so many.
+const ACTIVE_PEAK = 0.01;
+const ACTIVE_SECONDS = 3;
+const ACTIVE_WINDOW_SECONDS = 30;
 
 /** How loud one track is, measured on the chunks already being sent to the
  * backend, so it costs no extra audio processing. */
@@ -70,6 +77,9 @@ export class LevelMeter {
   startedAt = Date.now();
   /** When the track last carried sound, or `null` if it never has. */
   lastSoundAt: number | null = null;
+  /** When the track last carried more than a stray noise, or when it started. */
+  lastActiveAt = this.startedAt;
+  private loudSeconds: number[] = [];
   private peak = 0;
 
   push(samples: Float32Array): void {
@@ -77,11 +87,22 @@ export class LevelMeter {
     for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
     this.peak = Math.max(this.peak, peak);
     if (peak > SILENCE_PEAK) this.lastSoundAt = Date.now();
+    if (peak > ACTIVE_PEAK) this.noteLoud(Date.now());
+  }
+
+  private noteLoud(now: number): void {
+    const second = Math.floor(now / 1000);
+    if (this.loudSeconds.at(-1) === second) return;
+    this.loudSeconds = this.loudSeconds.filter((s) => second - s < ACTIVE_WINDOW_SECONDS);
+    this.loudSeconds.push(second);
+    if (this.loudSeconds.length >= ACTIVE_SECONDS) this.lastActiveAt = now;
   }
 
   /** Counts silence from now, so that time paused isn't reported as silence. */
   restart(): void {
     this.startedAt = Date.now();
+    this.lastActiveAt = this.startedAt;
+    this.loudSeconds = [];
     if (this.lastSoundAt !== null) this.lastSoundAt = this.startedAt;
   }
 
