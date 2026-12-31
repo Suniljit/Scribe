@@ -7,7 +7,7 @@ writes one JSON reply a line on stdout, and exits when stdin closes.
 
 import json
 import sys
-from typing import Any
+from typing import Any, cast
 
 import mlx.core as mx
 import numpy as np
@@ -28,7 +28,7 @@ class Grammar:
     def __call__(self, tokens: mx.array, logits: mx.array) -> mx.array:
         # The first call holds the prompt. Each later one ends with a new token.
         if self.started:
-            self.matcher.consume_token(int(tokens[-1].item()))
+            self.matcher.consume_token(cast(int, tokens[-1].item()))
         self.started = True
         if self.matcher.is_error():
             raise RuntimeError(self.matcher.get_error())
@@ -41,7 +41,8 @@ class Grammar:
 
 class Model:
     def __init__(self, path: str) -> None:
-        self.model, self.tokenizer = load(path)
+        # load is typed to also return the config, which it only does when asked.
+        self.model, self.tokenizer, *_ = load(path)
         with open(f"{path}/config.json") as file:
             config = json.load(file)
         self.grammar_tokenizer = from_tokenizer(
