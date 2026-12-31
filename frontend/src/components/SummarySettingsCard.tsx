@@ -162,7 +162,7 @@ export function SummarySettingsCard({ choosingOnly = false }: { choosingOnly?: b
 
   return (
     <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Summaries</p>
+      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">AI summaries</p>
       {error && <p className="py-2 text-sm text-destructive">{error}</p>}
       {settings && (
         <>
