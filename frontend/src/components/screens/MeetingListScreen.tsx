@@ -1,4 +1,5 @@
-import { Pencil } from "lucide-react";
+import type { ReactNode } from "react";
+import { Mic, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common";
 import { MeetingRow, type MeetingRowActions } from "@/components/MeetingRow";
@@ -10,6 +11,9 @@ interface Props extends MeetingRowActions {
   description: string;
   meetings: RecordingListItem[];
   onEditProject?: () => void;
+  /** Starts a recording that goes into this project. */
+  onRecord?: () => void;
+  lastTime?: ReactNode;
 }
 
 /** Keeps the order, which is newest first. */
@@ -24,7 +28,7 @@ function groupByDay(meetings: RecordingListItem[]) {
   return days;
 }
 
-export function MeetingListScreen({ title, description, meetings, onEditProject, ...rowActions }: Props) {
+export function MeetingListScreen({ title, description, meetings, onEditProject, onRecord, lastTime, ...rowActions }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -32,12 +36,21 @@ export function MeetingListScreen({ title, description, meetings, onEditProject,
           <h1 className="text-xl font-bold">{title}</h1>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        {onEditProject && (
-          <Button variant="outline" size="sm" onClick={onEditProject}>
-            <Pencil className="size-3.5" /> Edit
-          </Button>
-        )}
+        <div className="flex shrink-0 gap-2">
+          {onRecord && (
+            <Button size="sm" onClick={onRecord} className="bg-brand text-brand-foreground hover:bg-brand/90">
+              <Mic className="size-3.5" /> Record in this project
+            </Button>
+          )}
+          {onEditProject && (
+            <Button variant="outline" size="sm" onClick={onEditProject}>
+              <Pencil className="size-3.5" /> Edit
+            </Button>
+          )}
+        </div>
       </div>
+
+      {lastTime}
 
       {meetings.length === 0 ? (
         <EmptyState title="No meetings here yet" description="Record a meeting or move one in from another list." />

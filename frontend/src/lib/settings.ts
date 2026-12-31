@@ -18,6 +18,8 @@ export interface Settings {
   setupGuideDone: boolean;
   /** Audio older than this many days is deleted (backend/app/audio_files.py). 0 keeps it. */
   audioRetentionDays: number;
+  /** Entries of "Needs attention" on Home that the user closed (lib/attention.ts). */
+  dismissedAttention: string[];
 }
 
 /** Keys that mark a moment from any app while recording (electron/src/mark-moment.js). */
@@ -54,6 +56,7 @@ const DEFAULTS: Settings = {
   noteShortcut: "Control+Alt+N",
   setupGuideDone: false,
   audioRetentionDays: 0,
+  dismissedAttention: [],
 };
 
 export function useSettings() {

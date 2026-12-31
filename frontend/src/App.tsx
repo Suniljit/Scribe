@@ -11,6 +11,7 @@ import { ProjectDialog, type ProjectDraft } from "@/components/ProjectDialog";
 import { SetupGuide } from "@/components/SetupGuide";
 import { ChatPanel } from "@/components/ChatPanel";
 import { ManualNotesPanel } from "@/components/ManualNotesPanel";
+import { LastTimeCard } from "@/components/LastTimeCard";
 import { HomeScreen } from "@/components/screens/HomeScreen";
 import { MeetingListScreen } from "@/components/screens/MeetingListScreen";
 import { MeetingScreen } from "@/components/screens/MeetingScreen";
@@ -24,6 +25,7 @@ import { useTodos } from "@/lib/todos";
 import { useSettings } from "@/lib/settings";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
+import { findLastTime } from "@/lib/lastTime";
 import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture, TrackLevels } from "@/lib/capture";
@@ -212,7 +214,7 @@ function App() {
     };
   }, [liveRecordingId]);
 
-  const startNewRecording = async () => {
+  const startNewRecording = async (projectId: string | null) => {
     setError(null);
     setQuery("");
     setOpenAtLine(null);
@@ -223,6 +225,7 @@ function App() {
       if (micIndex === null) return;
       try {
         const meta = await api.startRecording(micIndex, speakerIndex, settings.liveTranscription);
+        if (projectId) assignMeeting(meta.id, projectId);
         setActiveRecordingId(meta.id);
         setSelectedMeetingId(meta.id);
         setScreen("meeting");
@@ -258,6 +261,7 @@ function App() {
         await refreshRecordings();
         throw captureError;
       }
+      if (projectId) assignMeeting(meta.id, projectId);
       setActiveRecordingId(meta.id);
       setSelectedMeetingId(meta.id);
       setScreen("meeting");
@@ -270,11 +274,11 @@ function App() {
   };
 
   // A second click, or the menu bar, can ask while the first is still starting.
-  const handleStart = async () => {
+  const handleStart = async (projectId: string | null = null) => {
     if (startingRef.current) return;
     startingRef.current = true;
     try {
-      await startNewRecording();
+      await startNewRecording(projectId);
     } finally {
       startingRef.current = false;
     }
@@ -617,6 +621,25 @@ function App() {
     screen === "project" ? (selectedProjectId === null ? !assignments[r.id] : assignments[r.id] === selectedProjectId) : false,
   );
 
+  // The previous meeting of a project, shown on its page and on its later meetings.
+  const lastTimeCard = (projectId: string | null | undefined, current: RecordingListItem | null) => {
+    const lastTime = projectId ? findLastTime(projectId, current, recordings, assignments, todos ?? []) : null;
+    if (!lastTime) return null;
+    const recordingNow = current?.status === "recording";
+    return (
+      <LastTimeCard
+        key={`${projectId} ${current?.id}`}
+        lastTime={lastTime}
+        hasSummary={summaryJobs[lastTime.meeting.id]?.has_summary ?? false}
+        // A past meeting is opened for itself, so there it starts closed.
+        defaultOpen={!current || recordingNow}
+        onSetStatus={setTodoStatus}
+        onOpenMeeting={(id) => openMeeting(id)}
+        onOpenTodo={(todo) => openMeeting(todo.recording_id, undefined, todo.id)}
+      />
+    );
+  };
+
   // The meeting's own Summary tab already says this.
   const viewingSummaryOf = !searching && screen === "meeting" && tab === "summary" ? selectedMeetingId : null;
   // Recordings are newest first, so this is the latest one skipped.
@@ -732,6 +755,16 @@ function App() {
               unassignedCount={recordings.filter((r) => !assignments[r.id]).length}
               onOpenProject={goProject}
               onOpenUnassigned={goUnassigned}
+              todos={todos ?? []}
+              onSetTodoStatus={setTodoStatus}
+              onOpenTodo={(todo) => openMeeting(todo.recording_id, undefined, todo.id)}
+              onOpenTodos={goTodos}
+              dismissed={settings.dismissedAttention}
+              onDismiss={(keys) => updateSettings({ dismissedAttention: keys })}
+              onOpenAttention={(item) => {
+                openMeeting(item.meeting.id);
+                setTab(item.tab);
+              }}
               onNewProject={() => {
                 setProjectDialogDraft(null);
                 setProjectDialogOpen(true);
@@ -760,6 +793,15 @@ function App() {
               }
               meetings={currentProjectMeetings}
               {...rowActions}
+              lastTime={lastTimeCard(selectedProjectId, null)}
+              onRecord={
+                selectedProjectId === null || activeRecordingId !== null
+                  ? undefined
+                  : // Without a chosen microphone there is nothing to start with yet.
+                    captureMode === "coreaudio-manual" && micIndex === null
+                    ? undefined
+                    : () => void handleStart(selectedProjectId)
+              }
               onEditProject={
                 selectedProjectId === null
                   ? undefined
@@ -802,6 +844,7 @@ function App() {
               onOpenChat={() => setChatOpen(true)}
               notesOpen={notesOpen}
               onToggleNotes={() => setNotesOpen((v) => !v)}
+              lastTime={lastTimeCard(assignments[selectedRecording.id], selectedRecording)}
             />
           )}
 
@@ -884,7 +927,7 @@ function App() {
         speakerIndex={speakerIndex}
         onMicChange={setMicIndex}
         onSpeakerChange={setSpeakerIndex}
-        onStart={handleStart}
+        onStart={() => void handleStart()}
       />
 
       <ProjectDialog
