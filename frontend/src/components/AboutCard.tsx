@@ -11,7 +11,7 @@ export function AboutCard() {
   if (!info) return null;
   return (
     <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">About</p>
+      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">This install</p>
       <dl className="text-sm">
         <div className="flex items-center justify-between gap-4 py-2">
           <dt>Version</dt>
