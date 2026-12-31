@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Mic, Pencil } from "lucide-react";
+import { Mic, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/common";
 import { MeetingRow, type MeetingRowActions } from "@/components/MeetingRow";
 import { formatDay, formatDuration, formatTimeOfDay } from "@/lib/dates";
@@ -11,6 +12,7 @@ interface Props extends MeetingRowActions {
   description: string;
   meetings: RecordingListItem[];
   onEditProject?: () => void;
+  onDeleteProject?: () => void;
   /** Starts a recording that goes into this project. */
   onRecord?: () => void;
   lastTime?: ReactNode;
@@ -28,12 +30,28 @@ function groupByDay(meetings: RecordingListItem[]) {
   return days;
 }
 
-export function MeetingListScreen({ title, description, meetings, onEditProject, onRecord, lastTime, ...rowActions }: Props) {
+export function MeetingListScreen({ title, description, meetings, onEditProject, onDeleteProject, onRecord, lastTime, ...rowActions }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{title}</h1>
+          <div className="flex items-center gap-1">
+            <h1 className="text-xl font-bold">{title}</h1>
+            {onDeleteProject && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button variant="ghost" size="icon-sm" aria-label="Project options" title="Project options" />}
+                >
+                  <MoreHorizontal className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-44">
+                  <DropdownMenuItem variant="destructive" onClick={onDeleteProject}>
+                    <Trash2 /> Delete project
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         <div className="flex shrink-0 gap-2">

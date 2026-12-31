@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/common";
 import { OwnerPicker } from "@/components/OwnerPicker";
+import { formatDayTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { RecordingMeta, Todo } from "@/lib/api";
 import type { Project } from "@/lib/projects";
@@ -30,9 +31,6 @@ const HISTORY_LABEL: Record<Todo["status"], string> = {
 const UNDO_MS = 10_000;
 
 const count = (n: number) => `${n} to-do${n === 1 ? "" : "s"}`;
-
-const dateTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** Selects one to-do, or every to-do of a group. */
 function SelectBox({
@@ -207,7 +205,7 @@ export function TodosScreen({ todos, recordings, projects, assignments, onSetSta
                         >
                           {meetingName(meeting.id)}
                         </button>
-                        {recording && <span className="shrink-0">{dateTime(recording.created_at)}</span>}
+                        {recording && <span className="shrink-0">{formatDayTime(recording.created_at)}</span>}
                       </div>
                       <ul className="divide-y divide-hairline">
                         {meeting.todos.map((todo) => (
@@ -278,7 +276,7 @@ export function TodosScreen({ todos, recordings, projects, assignments, onSetSta
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {HISTORY_LABEL[todo.status]}
-                      {todo.changed_at && ` ${dateTime(todo.changed_at)}`} · {projectName(todo.recording_id)} /{" "}
+                      {todo.changed_at && ` ${formatDayTime(todo.changed_at)}`} · {projectName(todo.recording_id)} /{" "}
                       <button onClick={() => onOpenMeeting(todo)} className="hover:text-foreground hover:underline">
                         {meetingName(todo.recording_id)}
                       </button>
