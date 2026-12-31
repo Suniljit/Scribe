@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
-from app import local_model, storage
+from app import local_model, model_lists, storage
 from app.errors import LLMError
 from app.exports import MEDIA_TYPES, SummaryFormat, export_summary
 from app.models import (
@@ -111,6 +111,14 @@ def update_settings(patch: SettingsPatch) -> SettingsView:
     return _view()
 
 
+@router.get("/summary/models", response_model=list[model_lists.ModelChoice])
+def list_models(provider: Provider) -> list[model_lists.ModelChoice]:
+    try:
+        return model_lists.list_models(provider, load_settings().key_for(provider))
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
 @router.get("/summary/local")
 def local_model_status() -> dict[str, Any]:
     return local_model.status(load_settings().model_for("local"))
@@ -154,9 +162,7 @@ def _inputs(
 @router.get("/recordings/{recording_id}/summary/prompt")
 def summary_prompt(recording_id: str, template_id: str) -> PlainTextResponse:
     transcript, template = _inputs(recording_id, template_id)
-    return PlainTextResponse(
-        prompt_for_another_ai(recording_id, transcript, template)
-    )
+    return PlainTextResponse(prompt_for_another_ai(recording_id, transcript, template))
 
 
 @router.put("/recordings/{recording_id}/summary", response_model=SummaryResult)
