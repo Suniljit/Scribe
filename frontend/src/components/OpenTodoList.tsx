@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OwnerPicker } from "@/components/OwnerPicker";
 import { Button } from "@/components/ui/button";
 import type { Todo } from "@/lib/api";
 
@@ -9,8 +10,8 @@ interface Props {
   todos: Todo[];
   /** How many to show before "Show all". */
   limit: number;
-  /** Names the meeting each came from, where the list mixes several. */
-  meetingName?: (recordingId: string) => string | undefined;
+  /** Names the meeting a to-do came from, where that isn't clear without it. */
+  meetingName?: (todo: Todo) => string | undefined;
   onSetStatus: (ids: string[], status: "open" | "done") => Promise<void>;
   onOpen: (todo: Todo) => void;
 }
@@ -53,12 +54,15 @@ export function OpenTodoList({ todos, limit, meetingName, onSetStatus, onOpen }:
                 aria-label={`Mark done: ${todo.task}`}
                 className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"
               />
-              <button onClick={() => onOpen(todo)} className="min-w-0 flex-1 text-left hover:underline">
-                {todo.task}
-                <span className="block text-xs text-muted-foreground">
-                  {[todo.owner ?? "No owner", todo.due, meetingName?.(todo.recording_id)].filter(Boolean).join(" · ")}
-                </span>
-              </button>
+              <div className="min-w-0 flex-1">
+                <button onClick={() => onOpen(todo)} className="block w-full text-left hover:underline">
+                  {todo.task}
+                </button>
+                <div className="text-xs text-muted-foreground">
+                  <OwnerPicker todo={todo} owner={todo.owner} />
+                  {[todo.due, meetingName?.(todo)].filter(Boolean).map((part) => ` · ${part}`)}
+                </div>
+              </div>
             </li>
           ))}
         </ul>

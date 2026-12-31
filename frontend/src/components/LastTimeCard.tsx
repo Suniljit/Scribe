@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { OpenTodoList } from "@/components/OpenTodoList";
 import { api, type SummaryResult, type SummarySection, type Todo } from "@/lib/api";
 import { formatDay, formatTimeOfDay } from "@/lib/dates";
+import { isUnnamed } from "@/lib/owners";
 import type { LastTime } from "@/lib/lastTime";
 
 const TODOS_SHOWN = 5;
@@ -36,7 +37,7 @@ function SectionText({ section }: { section: SummarySection }) {
 
 /** The previous meeting of a project: its summary, and what is still to do. */
 export function LastTimeCard({ lastTime, hasSummary, defaultOpen, onSetStatus, onOpenMeeting, onOpenTodo }: Props) {
-  const { meeting, todos } = lastTime;
+  const { meeting, todos, earlierNames } = lastTime;
   const [open, setOpen] = useState(defaultOpen);
   const [whole, setWhole] = useState(false);
   // Kept with its meeting, so that another one's is never shown for this one.
@@ -113,7 +114,16 @@ export function LastTimeCard({ lastTime, hasSummary, defaultOpen, onSetStatus, o
             <h3 className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Still open</h3>
             {todos.length === 0 && <p className="py-1 text-sm text-muted-foreground">No open to-dos.</p>}
             {/* Stays when empty, for the last one's Undo. */}
-            <OpenTodoList todos={todos} limit={TODOS_SHOWN} onSetStatus={onSetStatus} onOpen={onOpenTodo} />
+            <OpenTodoList
+              todos={todos}
+              limit={TODOS_SHOWN}
+              // "Speaker 1" only means something with the meeting it is from.
+              meetingName={(todo) =>
+                earlierNames.get(todo.recording_id) ?? (isUnnamed(todo.owner) ? meeting.name : undefined)
+              }
+              onSetStatus={onSetStatus}
+              onOpen={onOpenTodo}
+            />
           </div>
         </div>
       )}

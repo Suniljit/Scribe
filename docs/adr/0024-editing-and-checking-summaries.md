@@ -17,6 +17,14 @@ never does it automatically. To-dos keep their identity and status through
 edits. Ones the user added or reworded stay on the To-dos page even if a new
 summary leaves them out.
 
+**A to-do's owner can be picked wherever the to-do is shown.** The choices are
+the meeting's speakers, names used elsewhere in its project, or a typed one.
+Speaker numbers belong to one meeting, so they are not offered across meetings,
+and there is no separate list of people to keep. A picked owner is written into
+the summary and kept when a new summary is matched to the same to-do. A picked
+"Speaker N" is dropped after transcribing again, because the number may then
+mean someone else.
+
 **Sources are matched afterwards by shared words**, weighted by how rare each
 word is in the transcript. The alternative was to have the model cite line
 numbers. Matching works for summaries written before this, pasted in from
