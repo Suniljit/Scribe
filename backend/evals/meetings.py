@@ -85,8 +85,12 @@ LAUNCH = Meeting(
     ],
     decision_traps=[
         [
-            ["third of march", "3rd of march", "march 3", "3 march"],
-            ["launch on", "launch date is"],
+            [
+                f"launch {word} {date}"
+                for word in ("on", "on the", "date is", "date is the", "is on")
+                for date in ("third of march", "3rd of march", "march 3", "3 march")
+            ]
+            + ["launch date is march third", "launch on march third"]
         ],
     ],
     todo_traps=[[["free month"]], [["renegotiat"]]],

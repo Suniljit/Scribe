@@ -193,7 +193,13 @@ def r123_unowned(text: str) -> dict[str, Any]:
     return _asked(text, template, summarization._SYSTEM + R1 + R2 + R3)
 
 
+def r12_unowned(text: str) -> dict[str, Any]:
+    template = _with_todo_guidance(UNOWNED_GUIDANCE)
+    return _asked(text, template, summarization._SYSTEM + R1 + R2)
+
+
 VARIANTS: dict[str, Callable[[str], dict[str, Any]]] = {
+    "r12_unowned": r12_unowned,
     "r1": r1,
     "r12": r12,
     "r123": r123,

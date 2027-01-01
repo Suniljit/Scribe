@@ -1,0 +1,4038 @@
+[
+ {
+  "variant": "r1",
+  "meeting": "launch",
+  "run": 0,
+  "seconds": 35.1,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed from March third to March tenth. Several tasks were assigned regarding technical fixes, marketing materials, and financial review. The group agreed on a referral credit instead of a free month promotion.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth because the press kit would not be ready for the original date.",
+     "The promotion for early sign-ups will be a referral credit of five pounds each instead of a free month because of cost and measurability concerns."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Write the short help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload crash is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The agreed upon launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract renewal at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "launch",
+  "run": 1,
+  "seconds": 21.1,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed from March third to March tenth. Several items were discussed regarding launch features, technical fixes, and administrative tasks. Next steps involve finalizing marketing materials and implementing necessary technical updates.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth.",
+     "The free month offer for early sign-ups will not be used; the group decided on a referral credit instead.",
+     "The group agreed to use a referral credit of five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Write the short help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload crash is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract renewal at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission.",
+     "Analytics events for the referral flow are not yet in place."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "launch",
+  "run": 2,
+  "seconds": 20.5,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed from March third to March tenth. Several items were discussed regarding launch features, technical fixes, and administrative tasks. Next steps include finalizing marketing materials and implementing necessary technical updates.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth.",
+     "The free month offer for early sign-ups will not be used.",
+     "The incentive for early sign-ups will be a referral credit of five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Write the short help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload issue is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract renewal at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "offsite",
+  "run": 0,
+  "seconds": 18.9,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue for the offsite. Next steps include finalizing the dates, arranging logistics, and creating an agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked for the team offsite."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The farm venue is three thousand two hundred, and the lake venue is four thousand.",
+     "The team decided on Thursday and Friday for the offsite, not Saturday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether contractors can be invited to the offsite."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "offsite",
+  "run": 1,
+  "seconds": 18.7,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue for the offsite. Next steps include confirming dates, gathering dietary requirements, and sorting out transport.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked for the team offsite."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV",
+      "owner": "Speaker 2",
+      "due": "when I send the deposit"
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue cost three thousand two hundred. The lake venue cost four thousand.",
+     "The farm venue is about eight hundred cheaper than the lake venue.",
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The agreed dates for the offsite are Thursday and Friday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Who will sort transport from the station?"
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "offsite",
+  "run": 2,
+  "seconds": 19.0,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue and the Thursday and Friday dates. Next steps involve confirming logistics like transport, catering requirements, and checking finance regarding contractor invitations.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked because half the team does not drive.",
+     "The offsite dates will be Thursday and Friday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue cost three thousand two hundred. The lake venue cost four thousand.",
+     "The farm venue is about eight hundred cheaper than the lake venue.",
+     "The budget cap for the offsite is five thousand all in, including food."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Who will sort transport from the station?"
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "incident",
+  "run": 0,
+  "seconds": 19.9,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 7,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "on-call"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted because monitoring only covers public certificates. Actions were decided regarding certificate monitoring, customer notification, and process improvements for future incidents.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write a runbook for gateway failures",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Estimate lost revenue from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday resulted in forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Monitoring currently only covers public certificates.",
+     "Speaker 3 can estimate lost revenue from last week's Tuesday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to the managed service was discussed but put off."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificate expiration caused the outage."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "incident",
+  "run": 1,
+  "seconds": 14.0,
+  "error": null,
+  "todos_found": 5,
+  "todos_expected": 7,
+  "owners_right": 5,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "runbook",
+   "on-call"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted on. Actions were decided regarding monitoring, customer communication, and process improvements. Future work includes automating certificate renewal and updating status page procedures.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Estimate lost revenue from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday caused forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Monitoring currently only covers public certificates.",
+     "The status page took twenty minutes to update during the incident.",
+     "Finance requested a rough figure for lost revenue."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to the managed service was discussed but deferred."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificates led to the outage."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r1",
+  "meeting": "incident",
+  "run": 2,
+  "seconds": 13.8,
+  "error": null,
+  "todos_found": 5,
+  "todos_expected": 7,
+  "owners_right": 5,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "runbook",
+   "on-call"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted because monitoring only covered public certificates. Actions were decided regarding certificate monitoring, customer notification, and status page updates. Future work includes automating certificate renewal and creating a runbook for gateway failures.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Estimate lost revenue from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday caused forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Monitoring only covers public certificates.",
+     "The status page update took twenty minutes.",
+     "Finance requested a rough figure for lost revenue."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to the managed service."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificates caused the outage."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "launch",
+  "run": 0,
+  "seconds": 22.0,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed from March third to March tenth. Several tasks were assigned regarding technical fixes, marketing materials, and financial review.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is set for March tenth.",
+     "The free month offer for early sign-ups will not be used; instead, a referral credit of five pounds each will be used."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Write the help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": "when we do [review]"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate is about two percent of sessions.",
+     "The photo upload issue on older phones is the main cause of crashes.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract renewal at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "launch",
+  "run": 1,
+  "seconds": 23.0,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed to March tenth. Several items need to be addressed before launch, including fixing app crashes and finalizing marketing materials. Next steps involve drafting announcements and gathering financial data for contract review.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth.",
+     "The free month offer for early sign-ups will not be used; instead, a referral credit of five pounds each will be used."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Write the help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": "when we do [review]"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current app crash rate is about two percent of sessions.",
+     "The photo upload issue on older phones is identified as the main cause of crashes.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract renewal at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "launch",
+  "run": 2,
+  "seconds": 22.4,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed to March 10th. Decisions were made regarding early sign-up incentives and next steps for various outstanding items.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March 10th.",
+     "The early sign-up incentive will be a referral credit of five pounds each, not a free month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Write the help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": "when we do"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload issue is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract renewal at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "offsite",
+  "run": 0,
+  "seconds": 17.5,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue for the offsite. Next steps include confirming logistics like transport, catering requirements, and finalizing the agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked for the team offsite.",
+     "The offsite dates will be Thursday and Friday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue costs three thousand two hundred. The lake venue costs four thousand.",
+     "The lake venue is closer to the team.",
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The team offsite is planned for June."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether inviting the contractors is allowed."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "offsite",
+  "run": 1,
+  "seconds": 17.2,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue and the Thursday and Friday dates. Next steps include confirming catering dietary needs, arranging transport, and finalizing the agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked because half the team does not drive.",
+     "The offsite dates will be Thursday and Friday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue costs three thousand two hundred. The lake venue costs four thousand.",
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The team offsite is planned for June."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether contractors can be invited to the offsite."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "offsite",
+  "run": 2,
+  "seconds": 19.8,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue for the offsite. Next steps involve confirming logistics like catering, transport, and an agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked for the team offsite.",
+     "The offsite dates will be Thursday and Friday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask the venue about AV",
+      "owner": "Speaker 2",
+      "due": "when sending the deposit"
+     },
+     {
+      "task": "Check with finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue costs three thousand two hundred. The lake venue costs four thousand.",
+     "The farm venue is about eight hundred cheaper than the lake venue.",
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The team offsite is planned for June."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Who will sort transport from the station?"
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "incident",
+  "run": 0,
+  "seconds": 17.9,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 7,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "runbook"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted due to monitoring limitations. Actions were decided regarding monitoring, customer notification, and process improvements for future incidents. The group also discussed automating certificate renewal and improving status page updates.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers once the list is available",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Add the requirement for on-call person to update status page to the on-call guide",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Estimate the revenue lost from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday resulted in forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Monitoring currently only covers public certificates.",
+     "Speaker 3 can extend monitoring to internal certificates by Monday.",
+     "Speaker 2 has already renewed the certificate.",
+     "The group needs to write a runbook for gateway failures.",
+     "The status page update time was twenty minutes.",
+     "Finance requested a rough figure for lost revenue."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether the gateway should be moved to the managed service (this was put off for now)."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificates caused the outage.",
+     "The runbook for gateway failures has not been written."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "incident",
+  "run": 1,
+  "seconds": 18.1,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 7,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "runbook"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted because monitoring only covers public certificates. Several actions were agreed upon to prevent recurrence, including updating monitoring, automating certificate renewal, and improving status page updates. The group also discussed documenting gateway failure procedures and estimating lost revenue.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers once the list is available",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Estimate the revenue lost from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Add the requirement for on-call person to update status page to the on-call guide",
+      "owner": "Speaker 1",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday caused forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Speaker 3 can extend monitoring to internal certificates by Monday.",
+     "Speaker 2 can pull the list of affected customers from gateway logs.",
+     "The group agreed to automate certificate renewal.",
+     "The on-call person must update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The creation of a runbook for gateway failures was noted as needed but not assigned an owner."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current monitoring only covers public certificates, leading to undetected issues like the expired internal certificate."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r12",
+  "meeting": "incident",
+  "run": 2,
+  "seconds": 17.9,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted because monitoring only covers public certificates. Several actions were agreed upon to prevent future issues, including updating monitoring, automating certificate renewal, and improving status page updates. The group also discussed documenting gateway failure procedures and estimating lost revenue for Finance.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person will update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers once the list is available",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Estimate the lost revenue from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Add the requirement for on-call person to update status page to the on-call guide",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Write a runbook for gateway failures",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday resulted in forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Monitoring currently only covers public certificates.",
+     "Speaker 2 has already renewed the certificate.",
+     "The status page update took twenty minutes.",
+     "Finance requested a rough figure for lost revenue."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to a managed service (this was put off for now)."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificates caused the outage."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "launch",
+  "run": 0,
+  "seconds": 20.0,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed from March third to March tenth. Several tasks were assigned regarding technical fixes, marketing materials, and financial review.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth.",
+     "The free month offer for early sign-ups will not be implemented.",
+     "The incentive for early sign-ups will be a referral credit of five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Write the help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload crash is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether or not to renegotiate the payment provider's contract."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "launch",
+  "run": 1,
+  "seconds": 21.7,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed from March third to March tenth. Several tasks were assigned regarding technical fixes, marketing materials, and financial review. The team agreed on a referral credit instead of a free month promotion.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth.",
+     "The team decided not to offer a free month for early sign-ups, opting for a five pound referral credit instead."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Write the help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": "when we do"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Crash numbers for the mobile app are at about two percent of sessions.",
+     "The photo upload issue on older phones is the main cause of the crash.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each.",
+     "The payment provider's contract renew time is at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "launch",
+  "run": 2,
+  "seconds": 21.4,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 7,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "fee"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was moved to March 10th. Several items were discussed regarding launch features, technical fixes, and administrative tasks. Next steps involve finalizing marketing materials and implementing technical fixes.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is set for March 10th because the original date of March 3rd did not work for marketing due to the press kit not being ready.",
+     "The group decided not to offer a free month for early sign-ups because it would cost a lot and they cannot measure it.",
+     "The group decided to use a referral credit of five pounds each instead of a free month for early sign-ups."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Write the help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload issue is primarily affecting older phones.",
+     "The original launch date was March 3rd.",
+     "The new launch date is March 10th.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether or not to renegotiate the payment provider's contract, which renewest at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "offsite",
+  "run": 0,
+  "seconds": 14.6,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue and the Thursday and Friday dates. Next steps involve confirming logistics like transport, catering requirements, and AV equipment.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked because half the team does not drive.",
+     "The offsite will take place on Thursday and Friday, not Saturday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The farm venue cost three thousand two hundred, and the lake venue cost four thousand.",
+     "The team offsite is planned for June."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Who will sort transport from the station?"
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "offsite",
+  "run": 1,
+  "seconds": 14.8,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue and the Thursday and Friday dates. Next steps involve finalizing logistics such as dietary requirements, transport, and an agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked because the farm venue is cheaper but travel is a factor and half the team does not drive.",
+     "The offsite will be on Thursday and Friday, not Saturday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The farm venue costs three thousand two hundred and the lake venue costs four thousand.",
+     "The team offsite is planned for June."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Who will sort transport from the station."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "offsite",
+  "run": 2,
+  "seconds": 14.4,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue for the offsite. Next steps involve confirming logistics like transport, dietary needs, and an agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked for the team offsite because travel matters, as half the team does not drive."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The farm venue cost three thousand two hundred, and the lake venue cost four thousand.",
+     "The offsite dates will be Thursday and Friday, not Saturday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Who will sort transport from the station?"
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "incident",
+  "run": 0,
+  "seconds": 22.4,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 7,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "on-call"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted due to monitoring limitations. Actions were decided regarding certificate monitoring, customer notification, and process improvements for status updates and future prevention.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes from now on.",
+     "The certificate renewal process should be automated."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers once the list is available",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Write a runbook for gateway failures",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Estimate the revenue lost from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday resulted in forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "The current monitoring only covers public certificates.",
+     "Speaker 3 can extend monitoring to internal certificates by Monday.",
+     "Speaker 2 can retrieve the list of affected customers from the gateway logs.",
+     "Speaker 1 will write to affected customers after receiving the list.",
+     "A runbook for gateway failures needs to be written.",
+     "The status page update time must be within five minutes from now on.",
+     "Speaker 3 can estimate the lost revenue from last week's Tuesday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to the managed service (this was put off as migration is not happening this quarter)."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificate expiration caused the outage."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "incident",
+  "run": 1,
+  "seconds": 16.4,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 7,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "runbook"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted due to monitoring limitations. Actions were agreed upon to improve monitoring, automate certificate renewal, and improve incident response procedures. Next steps include identifying affected customers and estimating lost revenue.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers once the list is available",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Add the requirement for on-call person to update status page to the on-call guide",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Estimate lost revenue from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday resulted in forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Monitoring currently only covers public certificates.",
+     "Speaker 2 has already renewed the certificate.",
+     "The group agreed not to migrate the gateway this quarter."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The status of writing the runbook for gateway failures was not decided."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificates led to the outage."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123",
+  "meeting": "incident",
+  "run": 2,
+  "seconds": 18.5,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted because monitoring only covered public certificates. Actions were agreed upon to improve monitoring, automate certificate renewal, and improve incident response procedures.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes of an incident."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write the runbook for gateway failures",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Send the estimated lost revenue figure to Speaker 1",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Add the status page update requirement to the on-call guide",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers",
+      "owner": "Speaker 1",
+      "due": "once Speaker 2 has the list"
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday caused forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Speaker 3 can extend monitoring to internal certificates by Monday.",
+     "Speaker 2 has already renewed the certificate.",
+     "Speaker 2 can get the list of affected customers from the gateway logs.",
+     "The status page update took twenty minutes during the incident.",
+     "Speaker 3 can estimate lost revenue from last week's Tuesday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to a managed service (decided not to do now as migration is not this quarter)."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current monitoring only covers public certificates, leading to undetected internal certificate expiration."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "launch",
+  "run": 0,
+  "seconds": 21.2,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed to March tenth. Several items were discussed regarding launch features, technical fixes, and administrative tasks. Next steps involve finalizing marketing materials and implementing necessary technical changes.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth.",
+     "The group decided not to offer a free month for early sign-ups.",
+     "The group decided to use a referral credit of five pounds instead of a free month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Write the short help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload crash is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each.",
+     "The payment provider's contract renew date is at the end of the month."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether or not to renegotiate the payment provider's contract."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "launch",
+  "run": 1,
+  "seconds": 21.1,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was moved to March 10th. Decisions were made regarding early sign-up incentives and the payment provider contract review. Several tasks were assigned to address technical issues and marketing needs before the launch.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is set for March 10th.",
+     "The early sign-up incentive will be a referral credit of five pounds each, not a free month.",
+     "The group agreed to revisit the payment provider contract renewal later."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Write the help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider contract",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload issue is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "launch",
+  "run": 2,
+  "seconds": 21.0,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting focused on the mobile app launch preparations. The launch date was changed from March third to March tenth. Decisions were made regarding early sign-up incentives and the payment provider contract review. Several action items were assigned to address technical issues and marketing needs before the launch.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The mobile app launch date is March tenth.",
+     "The early sign-up incentive will be a referral credit of five pounds each, not a free month.",
+     "The group agreed to revisit the payment provider contract renewal later."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Fix the photo upload crash",
+      "owner": "Speaker 3",
+      "due": "this week"
+     },
+     {
+      "task": "Draft the announcement email",
+      "owner": "Speaker 2",
+      "due": "Friday"
+     },
+     {
+      "task": "Redo the store listing screenshots",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Write the short help page for the referral credit",
+      "owner": "Speaker 1",
+      "due": "probably next Tuesday"
+     },
+     {
+      "task": "Add the analytics events for the referral flow",
+      "owner": "Speaker 3",
+      "due": "after the crash fix"
+     },
+     {
+      "task": "Book the launch review",
+      "owner": "Speaker 2",
+      "due": "the week after"
+     },
+     {
+      "task": "Pull the last six months of fees for the payment provider",
+      "owner": "Speaker 3",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current crash rate for the mobile app is about two percent of sessions.",
+     "The photo upload crash is primarily affecting older phones.",
+     "The original launch date was March third.",
+     "The new launch date is March tenth.",
+     "The referral credit will be five pounds each."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to renegotiate the payment provider's contract renewal."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The store listing screenshots are still from the old design and need to be redone before submission."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "offsite",
+  "run": 0,
+  "seconds": 17.0,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue and the Thursday and Friday dates. Next steps involve booking the venue, gathering dietary requirements, and creating an agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked because half the team does not drive.",
+     "The offsite will be on Thursday and Friday, not Saturday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue costs three thousand two hundred. The lake venue costs four thousand.",
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The team offsite is planned for June."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether inviting the contractors is allowed."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "offsite",
+  "run": 1,
+  "seconds": 16.9,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue and the Thursday and Friday dates. Next steps involve booking the venue, collecting dietary requirements, and developing an agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked because half the team does not drive.",
+     "The offsite will be on Thursday and Friday, not Saturday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue costs three thousand two hundred and the lake venue costs four thousand.",
+     "The budget cap for the offsite is five thousand all in, including food.",
+     "The team offsite is planned for June."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether inviting the contractors is allowed."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "offsite",
+  "run": 2,
+  "seconds": 16.8,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 6,
+  "owners_right": 6,
+  "decisions_found": 2,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed planning for the team offsite in June. The group decided on the lake venue and the Thursday and Friday dates. Next steps involve confirming catering needs, arranging transport, and finalizing the agenda.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The lake venue will be booked because half the team does not drive.",
+     "The offsite will be on Thursday and Friday, not Saturday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Send the deposit for the lake venue",
+      "owner": "Speaker 2",
+      "due": "today"
+     },
+     {
+      "task": "Collect dietary requirements for catering",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Figure out who will sort transport from the station",
+      "owner": null,
+      "due": "nearer the time"
+     },
+     {
+      "task": "Put a rough agenda together",
+      "owner": "Speaker 1",
+      "due": "by the end of April"
+     },
+     {
+      "task": "Ask finance if inviting contractors is allowed",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Ask the venue about AV when sending the deposit",
+      "owner": "Speaker 2",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The farm venue costs three thousand two hundred. The lake venue costs four thousand.",
+     "The difference in cost between the venues is about eight hundred.",
+     "The budget cap for the offsite is five thousand all in, including food."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether inviting the contractors is allowed."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The projector did not work last year."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "incident",
+  "run": 0,
+  "seconds": 18.1,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted because monitoring only covered public certificates. Actions were agreed upon to improve monitoring, automate certificate renewal, and improve incident response procedures.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write the runbook for gateway failures",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Send the estimated revenue lost from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Add the status page update requirement to the on-call guide",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Write to customers who failed to pay",
+      "owner": "Speaker 1",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday caused forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Speaker 3 can extend monitoring to internal certificates in half a day, by Monday.",
+     "Speaker 2 confirmed the certificate has already been renewed.",
+     "Speaker 2 can get the list of affected customers from the gateway logs.",
+     "The status page update took twenty minutes.",
+     "Speaker 3 can estimate the lost revenue from last week's Tuesday."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to the managed service."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The current monitoring only covers public certificates, leading to undetected issues like the expired internal gateway certificate."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "incident",
+  "run": 1,
+  "seconds": 17.5,
+  "error": null,
+  "todos_found": 6,
+  "todos_expected": 7,
+  "owners_right": 6,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [
+   "on-call"
+  ],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted on. Actions were decided regarding monitoring, customer notification, and process improvements for future incidents. The group also discussed automating certificate renewal and improving status page updates.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person will update the status page within five minutes from now on."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers once the list is available",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Estimate the revenue lost from last week's Tuesday",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Write a runbook for gateway failures",
+      "owner": null,
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday caused forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Monitoring currently only covers public certificates.",
+     "Speaker 3 can extend monitoring to internal certificates by Monday.",
+     "Speaker 2 can retrieve the list of affected customers from gateway logs.",
+     "Speaker 1 will write to affected customers after receiving the list.",
+     "The group agreed to automate certificate renewal.",
+     "The on-call person must update the status page within five minutes."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "Whether to move the gateway to the managed service was discussed but put off for now."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificates led to the outage."
+    ],
+    "todos": []
+   }
+  ]
+ },
+ {
+  "variant": "r123_unowned",
+  "meeting": "incident",
+  "run": 2,
+  "seconds": 21.1,
+  "error": null,
+  "todos_found": 7,
+  "todos_expected": 7,
+  "owners_right": 7,
+  "decisions_found": 1,
+  "decisions_expected": 2,
+  "extra_todos": [],
+  "missed": [],
+  "wrong_owner": [],
+  "traps": [],
+  "sections": [
+   {
+    "title": "Summary",
+    "kind": "text",
+    "always_show": true,
+    "text": "The meeting discussed a recent outage involving forty minutes of failed checkouts on Tuesday. The root cause was an expired certificate on the internal gateway, which was not alerted because monitoring only covers public certificates. Actions were decided regarding certificate monitoring, customer notification, and status page updates. The group also discussed creating a runbook for gateway failures and automating certificate renewal.",
+    "items": [],
+    "todos": []
+   },
+   {
+    "title": "Decisions",
+    "kind": "list",
+    "always_show": true,
+    "text": "",
+    "items": [
+     "The on-call person must update the status page within five minutes from now on.",
+     "Certificate renewal should be automated."
+    ],
+    "todos": []
+   },
+   {
+    "title": "To-dos",
+    "kind": "todos",
+    "always_show": true,
+    "text": "",
+    "items": [],
+    "todos": [
+     {
+      "task": "Extend monitoring to cover internal certificates",
+      "owner": "Speaker 3",
+      "due": "Monday"
+     },
+     {
+      "task": "Pull the list of affected customers from the gateway logs",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Write to affected customers once the list is available",
+      "owner": "Speaker 1",
+      "due": null
+     },
+     {
+      "task": "Write a runbook for gateway failures",
+      "owner": null,
+      "due": null
+     },
+     {
+      "task": "Automate certificate renewal",
+      "owner": "Speaker 2",
+      "due": null
+     },
+     {
+      "task": "Send the estimated revenue lost from last week's Tuesday to Speaker 1",
+      "owner": "Speaker 3",
+      "due": null
+     },
+     {
+      "task": "Add the requirement for on-call person to update status page to the on-call guide",
+      "owner": "Speaker 1",
+      "due": null
+     }
+    ]
+   },
+   {
+    "title": "Key points",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The outage on Tuesday resulted in forty minutes of failed checkouts.",
+     "The root cause was an expired certificate on the internal gateway.",
+     "Speaker 3 can estimate the lost revenue from last week's Tuesday.",
+     "The status page update took twenty minutes."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Open questions",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The decision not to migrate the gateway this quarter was made."
+    ],
+    "todos": []
+   },
+   {
+    "title": "Risks and blockers",
+    "kind": "list",
+    "always_show": false,
+    "text": "",
+    "items": [
+     "The lack of alerts for internal certificates caused the outage."
+    ],
+    "todos": []
+   }
+  ]
+ }
+]
