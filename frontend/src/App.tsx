@@ -836,6 +836,19 @@ function App() {
                     ? undefined
                     : () => void handleStart(selectedProjectId)
               }
+              onDeleteProject={
+                selectedProjectId === null
+                  ? undefined
+                  : () => {
+                      if (currentProjectMeetings.length > 0) {
+                        window.alert(`Move all ${currentProjectMeetings.length} meeting(s) out before deleting this project.`);
+                        return;
+                      }
+                      if (!window.confirm("Delete this project?")) return;
+                      deleteProject(selectedProjectId);
+                      goHome();
+                    }
+              }
               onEditProject={
                 selectedProjectId === null
                   ? undefined
@@ -907,32 +920,14 @@ function App() {
           )}
         </div>
 
-        {!searching && screen === "project" && selectedProjectId !== null && (
-          <>
-            {CHAT_ENABLED && !chatOpen && (
-              <button
-                title="Chat about this project"
-                onClick={() => setChatOpen(true)}
-                className="absolute bottom-6 right-6 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30"
-              >
-                <MessageCircle className="size-5" />
-              </button>
-            )}
-            <button
-              className="absolute bottom-7 left-6 text-xs text-muted-foreground underline"
-              onClick={() => {
-                if (currentProjectMeetings.length > 0) {
-                  window.alert(`Move all ${currentProjectMeetings.length} meeting(s) out before deleting this project.`);
-                  return;
-                }
-                if (!window.confirm("Delete this project?")) return;
-                deleteProject(selectedProjectId);
-                goHome();
-              }}
-            >
-              Delete project
-            </button>
-          </>
+        {!searching && screen === "project" && selectedProjectId !== null && CHAT_ENABLED && !chatOpen && (
+          <button
+            title="Chat about this project"
+            onClick={() => setChatOpen(true)}
+            className="absolute bottom-6 right-6 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30"
+          >
+            <MessageCircle className="size-5" />
+          </button>
         )}
       </div>
 
