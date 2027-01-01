@@ -8,7 +8,14 @@ function showMessage(title, detail) {
   byId("actions").style.display = "none";
 }
 
-if (params.get("state") === "stopped") {
+const quiet = params.get("state") === "quiet";
+
+if (quiet) {
+  byId("title").textContent = "Still recording?";
+  byId("detail").textContent = `No sound for ${params.get("minutes")} minutes.`;
+  byId("dismiss").textContent = "Keep recording";
+  byId("record").textContent = "Stop";
+} else if (params.get("state") === "stopped") {
   showMessage("Recording stopped", `The ${params.get("app")} call ended.`);
 } else {
   byId("title").textContent = `${params.get("app")} call started`;
@@ -18,8 +25,8 @@ byId("dismiss").addEventListener("click", () => window.callPrompt.answer("dismis
 byId("record").addEventListener("click", () => {
   byId("record").disabled = true;
   byId("dismiss").disabled = true;
-  byId("record").textContent = "Starting…";
-  window.callPrompt.answer("record");
+  byId("record").textContent = quiet ? "Stopping…" : "Starting…";
+  window.callPrompt.answer(quiet ? "stop" : "record");
 });
 
 window.callPrompt.onRecording(() => showMessage("Recording", "It stops when the call ends."));

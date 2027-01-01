@@ -48,6 +48,8 @@ export function RecordingBanner({
   onMark,
   onTogglePause,
   onStop,
+  quietMinutes,
+  onKeepRecording,
 }: {
   /** Moved later by the length of each pause, so time since then is time recorded. */
   startedAt: number;
@@ -59,6 +61,9 @@ export function RecordingBanner({
   onMark: () => void;
   onTogglePause: () => void;
   onStop: () => void;
+  /** Set once the recording has been silent long enough to ask about it. */
+  quietMinutes: number | null;
+  onKeepRecording: () => void;
 }) {
   const [now, setNow] = useState(startedAt);
   const micBar = useRef<HTMLSpanElement>(null);
@@ -88,6 +93,7 @@ export function RecordingBanner({
   }, [startedAt, paused, levels]);
 
   return (
+    <>
     <div className="flex shrink-0 items-center gap-2.5 border-b border-hairline bg-destructive/10 px-4 py-2 text-sm">
       <span className={`size-2 shrink-0 rounded-full ${paused ? "bg-muted-foreground" : "bg-destructive"}`} />
       <span className="shrink-0 font-semibold tabular-nums">
@@ -131,5 +137,18 @@ export function RecordingBanner({
         Stop
       </Button>
     </div>
+    {quietMinutes !== null && (
+      <div role="status" className="flex shrink-0 items-center gap-2.5 border-b border-hairline bg-amber-500/15 px-4 py-2 text-sm">
+        <span className="font-semibold">Still recording?</span>
+        <span className="mr-auto text-muted-foreground">No sound for {quietMinutes} minutes.</span>
+        <Button size="sm" variant="outline" onClick={onKeepRecording}>
+          Keep recording
+        </Button>
+        <Button size="sm" variant="destructive" onClick={onStop}>
+          Stop
+        </Button>
+      </div>
+    )}
+    </>
   );
 }

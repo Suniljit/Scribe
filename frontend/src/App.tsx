@@ -26,6 +26,7 @@ import { useSummaryJobs } from "@/lib/summaries";
 import { useTodos } from "@/lib/todos";
 import { OwnerContext, type OwnerActions } from "@/lib/owners";
 import { useSettings } from "@/lib/settings";
+import { useQuietReminder } from "@/lib/quietReminder";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { findLastTime } from "@/lib/lastTime";
@@ -87,6 +88,11 @@ function App() {
   const { todos, openCount: openTodoCount, refresh: refreshTodos, setStatus: setTodoStatus } = useTodos(summaryJobs);
   const { settings, update: updateSettings } = useSettings();
   const jobs = useMeetingStatuses(recordings);
+  const { quietMinutes, keepRecording } = useQuietReminder(
+    levels,
+    recordingPausedAt !== null,
+    settings.quietReminderMinutes,
+  );
   // Opens by itself only where there are no meetings yet, so not after an update.
   const [setupGuideOpen, setSetupGuideOpen] = useState(false);
   const setupGuideDoneRef = useRef(settings.setupGuideDone);
@@ -592,6 +598,7 @@ function App() {
     const onStopRequest = () => void handleStop();
     window.addEventListener("scribe:start-recording", onStartRequest);
     window.addEventListener("scribe:stop-recording", onStopRequest);
+    window.addEventListener("scribe:keep-recording", keepRecording);
     const onMarkRequest = () => void handleMark();
     window.addEventListener("scribe:mark-moment", onMarkRequest);
     const onPauseRequest = () => void handleTogglePause();
@@ -615,6 +622,7 @@ function App() {
     return () => {
       window.removeEventListener("scribe:start-recording", onStartRequest);
       window.removeEventListener("scribe:stop-recording", onStopRequest);
+      window.removeEventListener("scribe:keep-recording", keepRecording);
       window.removeEventListener("scribe:mark-moment", onMarkRequest);
       window.removeEventListener("scribe:toggle-pause", onPauseRequest);
       window.removeEventListener("scribe:search", onSearchRequest);
@@ -634,6 +642,10 @@ function App() {
       recordingPausedAt,
     });
   }, [settings.callPrompt, settings.markShortcut, settings.noteShortcut, activeRecordingId, recordingStartedAt, recordingPausedAt]);
+
+  useEffect(() => {
+    window.scribeNative?.setQuietReminder(quietMinutes);
+  }, [quietMinutes]);
 
   const rowActions = {
     jobs,
@@ -754,6 +766,8 @@ function App() {
             onMark={handleMark}
             onTogglePause={handleTogglePause}
             onStop={handleStop}
+            quietMinutes={quietMinutes}
+            onKeepRecording={keepRecording}
           />
         )}
         <AppNotices />

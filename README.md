@@ -124,6 +124,10 @@ if one side has been silent. **Pause** leaves out everything until you click
 **Resume**, though macOS still shows the microphone as in use. The menu bar shows
 the recording time, with Pause and Stop commands. You can close the window: recording continues until you stop it or quit.
 
+If you and the call have both been quiet for 10 minutes, Scribe asks **Still
+recording?** over whatever app you're in. It never stops the recording by itself.
+Change the time, or turn it off, under Settings > Recording.
+
 Lost track during a call? With Real-time transcription on, **Catch me up** above
 the live transcript says what is being talked about and sums up the last 5 minutes. It uses the model chosen for summaries. The one on your Mac takes 15 to 35
 seconds and about 7 GB of memory while it writes. See
