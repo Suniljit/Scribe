@@ -58,3 +58,30 @@ tokens. Ollama ran `gemma4:e4b`, the model Scribe used before.
 - Local summaries need Apple Silicon. Other machines lose them.
 - People who used the Ollama model download a new one, about 7 GB.
 - `mlx-lm` is pinned, because the helper relies on how it generates.
+
+## Prompt trials, 2027-01-01
+Tried on the made-up meetings in `backend/evals`, three runs each, to miss fewer
+to-dos. The main miss was work nobody took being filed under risks or left out.
+
+The closest candidate (`r12_unowned`: one sentence added to the to-do guidance,
+and two rules added to the system prompt for the local model) against the app's
+prompt:
+
+| | Dev, app | Dev, candidate | Test, app | Test, candidate |
+|---|---|---|---|---|
+| To-dos found | 53 of 60 | 59 of 60 | 36 of 45 | 39 of 45 |
+| Right owner | 53 | 59 | 36 | 39 |
+| Decisions found | 14 of 18 | 15 of 18 | 18 of 21 | 15 of 21 |
+| Extra to-dos | 0 | 0 | 0 | 1 |
+| Rejected or changed ideas recorded | 0 | 0 | 0 | 0 |
+| Average time | 20 s | 21 s | 25 s | 20 s |
+
+- **Not adopted.** On the test meetings it lost decisions, mostly on one meeting
+  where it often recorded one of three.
+- Also tried on the dev meetings, with to-dos found of 60: longer to-do
+  instructions (52), a second request for the to-dos alone (51, three extras, one
+  runaway answer), asking for to-dos last (53), the sentence alone (56), one rule
+  alone (55 to 57), three rules (57).
+- A request asking only for missing to-dos ran on until stopped every time. Its
+  prompt asked for one field while the schema required two.
+- "Nobody" is no longer shown as a to-do's owner.

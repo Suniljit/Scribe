@@ -101,67 +101,11 @@ def _with_todo_guidance(guidance: str) -> SummaryTemplate:
     return GENERAL.model_copy(update={"sections": sections})
 
 
-def _todos_last() -> SummaryTemplate:
-    sections = sorted(GENERAL.sections, key=lambda s: s.key == "todos")
-    return GENERAL.model_copy(update={"sections": sections})
-
-
 UNOWNED_GUIDANCE = (
     GENERAL.sections[2].guidance
     + ' Work that nobody took is still a to-do: list it here with "" as owner, '
     "not only under risks or open questions."
 )
-
-UNOWNED_RULE = (
-    "\n- Work that someone says has to be done is a to-do even when nobody takes "
-    'it on. List it with the to-dos with "" as owner, not as a risk or an open '
-    "question."
-)
-
-
-def unowned(text: str) -> dict[str, Any]:
-    return _asked(text, _with_todo_guidance(UNOWNED_GUIDANCE))
-
-
-def rule(text: str) -> dict[str, Any]:
-    return _asked(text, GENERAL, summarization._SYSTEM + UNOWNED_RULE)
-
-
-def last(text: str) -> dict[str, Any]:
-    return _asked(text, _todos_last())
-
-
-def last_unowned(text: str) -> dict[str, Any]:
-    sections = _todos_last().sections[:-1]
-    todos = _with_todo_guidance(UNOWNED_GUIDANCE).sections[2]
-    return _asked(text, GENERAL.model_copy(update={"sections": [*sections, todos]}))
-
-
-MISSING = (
-    "These to-dos were already noted from the transcript:\n{noted}\n\n"
-    'Return JSON with one field, "todos": only the actions the transcript has '
-    "that are missing from that list. Look for work someone offered or was asked "
-    "to do, and work said to be needed that nobody took. Leave out anything "
-    "turned down, put off, already done, or already noted in other words. Use an "
-    'empty list when nothing is missing. "owner" is the speaker label of the '
-    'person who will do it, or "" when nobody took it.'
-)
-
-
-def check(text: str) -> dict[str, Any]:
-    """The app's answer, then asked what its to-dos leave out."""
-    answer = _asked(text, _with_todo_guidance(UNOWNED_GUIDANCE))
-    only = GENERAL.model_copy(
-        update={"sections": [s for s in GENERAL.sections if s.key == "todos"]}
-    )
-    noted = "\n".join(f"- {t['task']} (owner: {t['owner']})" for t in answer["todos"])
-    prompt = (
-        f"Meeting transcript:\n<transcript>\n{text}\n</transcript>\n\n"
-        + MISSING.format(noted=noted or "- none")
-    )
-    answer["todos"] += ask(summarization._SYSTEM, prompt, only)["todos"]
-    return answer
-
 
 R1 = (
     "\n- Work that someone says has to be done is a to-do even when nobody takes "
@@ -173,45 +117,17 @@ R2 = (
     '\n- An "I\'ll ..." is a to-do even when it is small or follows a decision, '
     "such as writing something down or telling someone."
 )
-R3 = "\n- Agreeing not to do something, or not yet, is a decision."
-
-
-def r1(text: str) -> dict[str, Any]:
-    return _asked(text, GENERAL, summarization._SYSTEM + R1)
-
-
-def r12(text: str) -> dict[str, Any]:
-    return _asked(text, GENERAL, summarization._SYSTEM + R1 + R2)
-
-
-def r123(text: str) -> dict[str, Any]:
-    return _asked(text, GENERAL, summarization._SYSTEM + R1 + R2 + R3)
-
-
-def r123_unowned(text: str) -> dict[str, Any]:
-    template = _with_todo_guidance(UNOWNED_GUIDANCE)
-    return _asked(text, template, summarization._SYSTEM + R1 + R2 + R3)
-
-
 def r12_unowned(text: str) -> dict[str, Any]:
+    """Work nobody took is a to-do: in its guidance and in two more rules."""
     template = _with_todo_guidance(UNOWNED_GUIDANCE)
     return _asked(text, template, summarization._SYSTEM + R1 + R2)
 
 
 VARIANTS: dict[str, Callable[[str], dict[str, Any]]] = {
-    "r12_unowned": r12_unowned,
-    "r1": r1,
-    "r12": r12,
-    "r123": r123,
-    "r123_unowned": r123_unowned,
-    "unowned": unowned,
-    "rule": rule,
-    "last": last,
-    "last_unowned": last_unowned,
-    "check": check,
     "app": app,
     "guidance": guidance,
     "second_pass": second_pass,
+    "r12_unowned": r12_unowned,
 }
 
 

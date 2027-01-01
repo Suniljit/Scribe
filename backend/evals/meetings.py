@@ -354,7 +354,8 @@ QUARTER = Meeting(
         Todo([["invite"], ["skip"]], "Speaker 3"),
         Todo([["interview", "participant"]], "Speaker 2"),
         Todo([["board"]], "Speaker 1"),
-        Todo([["number"]], "Speaker 2"),
+        # Not just "number": telling support the numbers will lag is another to-do.
+        Todo([["number"], ["send", "give", "provide", "share", "25", "fifth"]], "Speaker 2"),
         Todo([["load", "performance"], ["measure", "baseline", "record"]], "Speaker 3"),
         Todo([["support"]], "Speaker 2"),
     ],
