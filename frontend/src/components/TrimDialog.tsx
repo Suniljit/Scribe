@@ -175,8 +175,8 @@ export function TrimDialog({
             </p>
           )}
           <p className="text-muted-foreground">
-            This can't be undone. Your notes are kept, and copies you've already exported or sent to an AI service
-            aren't affected.
+            This can't be undone. Your notes are kept. Backups and exports you've already made, and text sent to an AI
+            service, aren't affected.
           </p>
           {error && (
             <p role="alert" className="text-destructive">

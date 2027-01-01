@@ -39,6 +39,8 @@ export interface RecordingMeta {
   audio_deleted_at: string | null;
   /** When the start or end of the meeting was last cut off. */
   trimmed_at: string | null;
+  /** Restored from a backup that didn't include the audio. */
+  audio_left_out: boolean;
   /** The meeting's "Finish up" strip is still to be closed. */
   needs_finish_up: boolean;
 }
@@ -110,6 +112,27 @@ export interface Todo {
   changed_at: string | null;
   /** Its place among the to-dos of the meeting's current summary, if it's there. */
   position: number | null;
+}
+
+export interface BackupContents {
+  meetings: number;
+  audio_size: number;
+  voices: number;
+}
+
+export interface BackupResult {
+  path: string;
+  size: number;
+  meetings: number;
+  /** Still recording, or unreadable. */
+  left_out: number;
+}
+
+export interface RestoreResult {
+  added: number;
+  already_here: number;
+  audio_added: number;
+  unreadable: number;
 }
 
 export interface TodoPeople {
@@ -391,6 +414,19 @@ export const api = {
       `/api/recordings/import?filename=${encodeURIComponent(file.name)}&modified_ms=${file.lastModified}`,
       { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file },
     ),
+
+  getBackupContents: () => request<BackupContents>("/api/backup"),
+
+  /** Writes a backup file to the Downloads folder. */
+  backUp: (audio: boolean, voices: boolean) =>
+    request<BackupResult>("/api/backup", { method: "POST", body: JSON.stringify({ audio, voices }) }),
+
+  restoreBackup: (file: File) =>
+    request<RestoreResult>("/api/backup/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: file,
+    }),
 
   deleteAudio: (id: string) => request<RecordingMeta>(`/api/recordings/${id}/audio`, { method: "DELETE" }),
 

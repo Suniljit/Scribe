@@ -5,10 +5,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app import audio_files, data_format, local_model, media_import, trim
+from app import audio_files, backup, data_format, local_model, media_import, trim
 from app.config import DATA_DIR
 from app.recovery import recover_in_background
 from app.routers import (
+    backups,
     calls,
     devices,
     imports,
@@ -41,6 +42,7 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
         media_import.delete_leftovers()
         # Before anything else reads or converts the audio.
         trim.finish_interrupted()
+        backup.delete_leftovers()
         recover_in_background()
         audio_files.maintain_in_background()
     yield
@@ -65,6 +67,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(backups.router)
 app.include_router(calls.router)
 app.include_router(devices.router)
 app.include_router(imports.router)

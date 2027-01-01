@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AboutCard } from "@/components/AboutCard";
+import { BackupCard } from "@/components/BackupCard";
 import { CreditsCard } from "@/components/CreditsCard";
 import { DeviceSelector } from "@/components/DeviceSelector";
 import { SavedVoicesCard } from "@/components/SavedVoicesCard";
@@ -30,7 +31,7 @@ const SECTIONS = [
   { id: "transcription", title: "Transcription" },
   { id: "summaries", title: "Summaries" },
   { id: "speakers", title: "Speakers" },
-  { id: "storage", title: "Storage" },
+  { id: "storage", title: "Storage and backup" },
   { id: "about", title: "Help and about" },
 ] as const;
 
@@ -273,6 +274,8 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
               </Select>
             </div>
           </div>
+
+          <BackupCard />
           </SettingsSection>
 
           <SettingsSection {...SECTIONS[5]}>

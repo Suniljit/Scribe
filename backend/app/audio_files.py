@@ -91,8 +91,11 @@ def delete_transcribed(before: datetime | None = None) -> list[str]:
     for meta in storage.list_meta():
         if not can_delete(meta) or (
             before is not None
-            # An old file just imported hasn't been kept for long yet.
-            and datetime.fromisoformat(meta.imported_at or meta.created_at) > before
+            # An old file just imported or restored hasn't been kept for long yet.
+            and datetime.fromisoformat(
+                meta.restored_at or meta.imported_at or meta.created_at
+            )
+            > before
         ):
             continue
         try:

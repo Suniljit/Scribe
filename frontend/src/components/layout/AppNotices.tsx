@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, type AppInfo, type AppUpdate } from "@/lib/api";
+import { takeRestoreNotice } from "@/lib/restoreNotice";
 import { onSaveResult } from "@/lib/library";
 
 const UPDATE_CHECK_MS = 24 * 60 * 60 * 1000;
@@ -14,6 +15,8 @@ export function AppNotices() {
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const [unreadableDismissed, setUnreadableDismissed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+
+  const [restored, setRestored] = useState(takeRestoreNotice);
 
   useEffect(() => onSaveResult(setSaveFailed), []);
 
@@ -29,6 +32,14 @@ export function AppNotices() {
   const unreadable = info?.unreadable_recordings.length ?? 0;
   return (
     <>
+      {restored && (
+        <div role="status" className={BAR}>
+          <p className="min-w-0 flex-1">{restored}</p>
+          <Button variant="ghost" size="icon-sm" onClick={() => setRestored(null)} title="Dismiss">
+            <X className="size-4" />
+          </Button>
+        </div>
+      )}
       {saveFailed && (
         <div role="alert" className={BAR}>
           <p>Your last change to projects or settings couldn't be saved. Try it again.</p>

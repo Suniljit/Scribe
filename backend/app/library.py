@@ -80,6 +80,34 @@ def save_projects(projects: Projects) -> None:
         save_file("projects.json", projects)
 
 
+def add_projects(other: Projects, meetings: set[str]) -> None:
+    """Adds projects from a backup, and puts its new `meetings` in theirs. A
+    project made separately on both Macs is matched by name."""
+    with _lock:
+        saved = load_file("projects.json", Projects)
+        ids = {p.id for p in saved.projects}
+        names = {p.name.casefold(): p.id for p in saved.projects}
+        renamed: dict[str, str] = {}
+        for project in other.projects:
+            if project.id in ids:
+                continue
+            if same := names.get(project.name.casefold()):
+                renamed[project.id] = same
+            else:
+                saved.projects.append(project)
+        for meeting, project in other.assignments.items():
+            if meeting in meetings:
+                saved.assignments[meeting] = renamed.get(project, project)
+        save_file("projects.json", saved)
+
+
+def add_preferences(other: dict[str, Any]) -> None:
+    """Takes the options from a backup that weren't changed here."""
+    with _lock:
+        values = other | load_file("preferences.json", Preferences).values
+        save_file("preferences.json", Preferences(values=values))
+
+
 def load_preferences() -> dict[str, Any]:
     with _lock:
         return load_file("preferences.json", Preferences).values

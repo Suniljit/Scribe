@@ -6,6 +6,7 @@ import re
 import threading
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 from pydantic import BaseModel
@@ -117,6 +118,23 @@ def forget(name: str) -> None:
     """Deletes a person's voiceprints. Transcripts keep their name."""
     # On the same thread, so that learning still under way can't bring it back.
     _executor.submit(_replace, lambda s: s.name.casefold() == name.casefold()).result()
+
+
+def add_saved(path: Path, skip: set[str]) -> None:
+    """Adds voiceprints from a backup, keeping what was learned here. None are
+    taken for the meetings in `skip`."""
+    other = storage.read_model(path, _Store)
+    if other is not None:
+        # On the same thread as every other change.
+        samples = [s for s in other.samples if s.recording_id not in skip]
+        _executor.submit(_add, samples).result()
+
+
+def _add(samples: list[_Sample]) -> None:
+    for sample in samples:
+        matches = _from_meeting(sample.recording_id, sample.name)
+        if not any(matches(known) for known in _load().samples):
+            _replace(lambda _: False, sample)
 
 
 def _logged(task, *args) -> None:

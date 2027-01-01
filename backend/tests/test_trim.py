@@ -1,3 +1,6 @@
+import zipfile
+from pathlib import Path
+
 import numpy as np
 import pytest
 import soundfile as sf
@@ -6,7 +9,17 @@ from fastapi.testclient import TestClient
 from test_summaries import ID, URL, summarize
 from test_summaries import prompts as prompts  # noqa: PLC0414
 
-from app import data_format, storage, transcription, trim, voice_memory
+from app import (
+    backup,
+    data_format,
+    library,
+    storage,
+    summarization,
+    todos,
+    transcription,
+    trim,
+    voice_memory,
+)
 from app.models import (
     RecordingMeta,
     RecordingStatus,
@@ -36,6 +49,20 @@ def client(prompts, tmp_path, monkeypatch):
     app.include_router(summaries.router)
     app.include_router(recordings.router)
     return TestClient(app)
+
+
+def use_for_backups(tmp_path, monkeypatch) -> None:
+    """Points backups at the folders this test's meeting is in."""
+    for module, name, path in (
+        (backup, "DATA_DIR", tmp_path),
+        (backup, "RECORDINGS_DIR", tmp_path),
+        (backup, "TRANSCRIPTS_DIR", transcription.TRANSCRIPTS_DIR),
+        (backup, "SUMMARIES_DIR", summarization.SUMMARIES_DIR),
+        (backup, "TODOS_DIR", todos.TODOS_DIR),
+        (library, "DATA_DIR", tmp_path),
+    ):
+        monkeypatch.setattr(module, name, path)
+    monkeypatch.setattr(backup, "downloads_dir", lambda: tmp_path / "Downloads")
 
 
 def seconds_of_audio(path) -> np.ndarray:
@@ -248,3 +275,66 @@ def test_not_again_until_an_unfinished_cut_is_done(client, tmp_path):
 
     body = {"first_line": 1, "last_line": 2}
     assert client.post(f"{BASE}/trim/plan", json=body).status_code == 409
+
+
+def test_a_backup_made_after_a_cut_has_nothing_that_was_removed(
+    client, tmp_path, monkeypatch
+):
+    use_for_backups(tmp_path, monkeypatch)
+    make_meeting(tmp_path)
+    summarize(client)
+    assert cut(client).status_code == 200
+
+    path = backup.back_up(include_audio=True, include_voices=True).path
+
+    with zipfile.ZipFile(path) as archive:
+        assert not any("trim" in name for name in archive.namelist())
+        for name in archive.namelist():
+            assert b"Private chat" not in archive.read(name), name
+        for suffix in ("flac", "mic.flac", "speaker.flac"):
+            heard = seconds_of_audio(
+                archive.extract(f"recordings/{ID}.{suffix}", tmp_path / "out")
+            )
+            assert (heard[0], heard[-1]) == (9, 23)
+
+
+def test_an_unfinished_cut_is_left_out_of_a_backup(client, tmp_path, monkeypatch):
+    use_for_backups(tmp_path, monkeypatch)
+    make_meeting(tmp_path)
+    (tmp_path / f"{ID}.trim.json").write_text("{}")
+
+    result = backup.back_up(include_audio=True, include_voices=False)
+
+    assert (result.meetings, result.left_out) == (0, 1)
+
+
+def test_an_older_backup_brings_nothing_cut_back(client, tmp_path, monkeypatch):
+    use_for_backups(tmp_path, monkeypatch)
+    # Restored earlier without its audio, which an older backup still has.
+    make_meeting(tmp_path)
+    voice = voice_memory._Sample(
+        name="Sam", recording_id=ID, heard_at="", model="m", vector=[1.0]
+    )
+    voice_memory._replace(lambda _: False, voice)
+    old = Path(backup.back_up(include_audio=True, include_voices=True).path)
+    old = old.rename(tmp_path / "old.zip")
+    storage.update_meta(
+        ID,
+        audio_path=None,
+        mic_audio_path=None,
+        speaker_audio_path=None,
+        audio_left_out=True,
+        audio_deleted_at="2026-12-31T00:00:00+00:00",
+    )
+    monkeypatch.setattr(voice_memory, "_learn", lambda *_: None)
+    assert cut(client).status_code == 200
+    # As if the cut meeting itself had come without its audio.
+    storage.update_meta(ID, audio_left_out=True)
+
+    result = backup.restore(old)
+
+    assert (result.already_here, result.audio_added) == (1, 0)
+    assert texts() == ["Let's start.", "We ship on Friday."]
+    assert voice_memory._load().samples == []
+    meta = storage.load_meta(ID)
+    assert meta is not None and meta.audio_path is None

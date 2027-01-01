@@ -1,5 +1,5 @@
 """Cuts the start or end off a meeting for good, such as private chat before or
-after it (ADR 0026).
+after it (ADR 0027).
 
 The audio and transcript are shortened, and everything made from the cut part is
 deleted. The new files are written beside the old ones first, with a journal of
@@ -162,6 +162,12 @@ def trim(
         return _apply(recording_id, journal)
 
 
+def is_unfinished(recording_id: str) -> bool:
+    """Whether a cut of this meeting stopped partway, so it may still hold some
+    of what was meant to go."""
+    return _journal_path(recording_id).exists()
+
+
 def finish_interrupted() -> None:
     """Finishes cuts that a crash or quit left half done. Call at startup."""
     for path in storage.RECORDINGS_DIR.glob("*.trim.json"):
@@ -199,6 +205,8 @@ def _apply(recording_id: str, journal: _Journal) -> RecordingMeta:
         "marks": journal.marks,
         "drift_offsets": journal.drift_offsets,
         "speaker_start_offset_ms": 0.0,
+        # A backup from before the cut must not fill the audio back in.
+        "audio_left_out": False,
         "trimmed_at": journal.trimmed_at,
     }
     if meta.named_by == "summary":
@@ -214,7 +222,7 @@ def _check(recording_id: str) -> tuple[RecordingMeta, TranscriptResult]:
     if meta is None:
         raise TrimRefused("Meeting not found.")
     # Cutting again now would cut some files twice.
-    if _journal_path(recording_id).exists():
+    if is_unfinished(recording_id):
         raise TrimRefused("Quit and reopen Scribe to finish an earlier cut.")
     if meta.status != RecordingStatus.STOPPED:
         raise TrimRefused("Stop the recording first.")

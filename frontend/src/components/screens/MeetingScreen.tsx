@@ -293,13 +293,19 @@ export function MeetingScreen({
 
       {recording.audio_deleted_at && (
         <p className="text-sm text-muted-foreground">
-          The audio was deleted on{" "}
-          {new Date(recording.audio_deleted_at).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
-          . Everything else from this meeting is kept.
+          {recording.audio_left_out ? (
+            "The backup this meeting came from had no audio. Restore a backup with audio to add it."
+          ) : (
+            <>
+              The audio was deleted on{" "}
+              {new Date(recording.audio_deleted_at).toLocaleDateString(undefined, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+              . Everything else from this meeting is kept.
+            </>
+          )}
         </p>
       )}
 

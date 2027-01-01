@@ -1,4 +1,4 @@
-# ADR-0026: Cutting the start or end off a meeting
+# ADR-0027: Cutting the start or end off a meeting
 
 Status: accepted
 
@@ -34,11 +34,17 @@ amount. The app lists the lines that will go before anything happens.
 then a journal of what is left to do, which is repeated at the next launch if
 needed.
 
+**Backups don't bring cut parts back.** A backup made after a cut holds only
+what was kept, and one made while a cut is unfinished leaves that meeting out.
+Restoring a backup from before a cut never changes the meeting, and takes no
+audio or voiceprints for it. If the meeting has since been deleted, restoring the
+old backup brings it back whole.
+
 **The old audio is not cached.** The audio is served with `no-store`, and the app
 clears the page's cache at launch, because earlier versions allowed copies.
 
 ## Limits
 
 Files are replaced and deleted, not overwritten on disk. Copies outside Scribe's
-data folder, such as exports, system backups or text already sent to a hosted
+data folder, such as exports, Scribe backup files, system backups or text already sent to a hosted
 summary model, are not affected.
