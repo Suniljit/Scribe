@@ -42,6 +42,8 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 
 ## Settings and setup
 
+- [ ] The new app icon in the Dock with `make app`, and on the packaged app in
+      Finder and the Dock
 - [ ] First launch guide: permission prompts, System Settings links, call audio
       level and download progress
 - [ ] "Open Settings" on the "wasn't summarized" notice
