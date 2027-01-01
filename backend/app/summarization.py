@@ -243,6 +243,12 @@ def list_jobs() -> dict[str, SummaryJob]:
     }
 
 
+def is_writing(recording_id: str) -> bool:
+    with _jobs_lock:
+        job = _jobs.get(recording_id)
+        return job is not None and job.status == SummaryStatus.RUNNING
+
+
 def delete_summary(recording_id: str) -> None:
     with _jobs_lock:
         _jobs.pop(recording_id, None)

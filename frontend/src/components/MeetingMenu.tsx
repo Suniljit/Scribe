@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, FolderInput, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Download, FolderInput, MoreHorizontal, Pencil, Scissors, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,6 +25,8 @@ interface Props {
   hasSummary: boolean;
   onRename: () => void;
   onAssign: (projectId: string | null) => void;
+  /** Missing while nothing can be cut. */
+  onTrim?: () => void;
   onDelete: () => void;
   /** With an empty string once a new export starts. */
   onExportError: (message: string) => void;
@@ -39,6 +41,7 @@ export function MeetingMenu({
   hasSummary,
   onRename,
   onAssign,
+  onTrim,
   onDelete,
   onExportError,
 }: Props) {
@@ -100,6 +103,9 @@ export function MeetingMenu({
             {hasTranscript && exportGroup("Transcript", transcriptExports(recording.id, recording.name))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        <DropdownMenuItem disabled={!onTrim} onClick={onTrim}>
+          <Scissors /> Cut start or end…
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" disabled={recording.status !== "stopped"} onClick={onDelete}>
           <Trash2 /> Delete meeting

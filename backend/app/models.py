@@ -97,6 +97,8 @@ class RecordingMeta(BaseModel):
     marks: list[float] = []
     # When the audio was deleted to save space. The rest of the meeting is kept.
     audio_deleted_at: str | None = None
+    # When the start or end of the meeting was last cut off.
+    trimmed_at: str | None = None
     # Restored from a backup that was made without the audio, so a backup with it
     # can still fill it in. `audio_deleted_at` is set too.
     audio_left_out: bool = False
@@ -140,6 +142,17 @@ class TranscriptSegment(BaseModel):
     speaker: str | None = None
     text: str
     avg_logprob: float | None = None
+
+
+class TrimRequest(BaseModel):
+    # The first and last transcript lines to keep.
+    first_line: int = Field(ge=0)
+    last_line: int = Field(ge=0)
+
+
+class ConfirmTrimRequest(TrimRequest):
+    # From the plan the user agreed to.
+    version: str
 
 
 class TranscriptJob(BaseModel):

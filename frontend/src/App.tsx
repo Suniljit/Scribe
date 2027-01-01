@@ -33,7 +33,7 @@ import { findLastTime } from "@/lib/lastTime";
 import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture, TrackLevels } from "@/lib/capture";
-import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
+import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult, TranscriptSegment, TrimPlan } from "@/lib/api";
 
 type Screen = "home" | "recap" | "todos" | "templates" | "project" | "meeting" | "settings";
 
@@ -84,7 +84,7 @@ function App() {
 
   const { projects, assignments, createProject, renameProject, deleteProject, assignMeeting, meetingCount } =
     useProjects();
-  const { jobs: summaryJobs, start: startSummary } = useSummaryJobs();
+  const { jobs: summaryJobs, start: startSummary, refresh: refreshSummaryJobs } = useSummaryJobs();
   const { todos, openCount: openTodoCount, refresh: refreshTodos, setStatus: setTodoStatus } = useTodos(summaryJobs);
   const { settings, update: updateSettings } = useSettings();
   const jobs = useMeetingStatuses(recordings);
@@ -433,6 +433,14 @@ function App() {
     } catch (e) {
       setError(String(e));
     }
+  };
+
+  const handleTrim = async (id: string, plan: TrimPlan) => {
+    await api.trim(id, plan);
+    // All loaded before the meeting is shown again, so nothing that was cut lingers.
+    const [result] = await Promise.all([api.getTranscript(id), refreshSummaryJobs(), refreshTodos()]);
+    if (selectedMeetingIdRef.current === id) setTranscript(result);
+    await refreshRecordings();
   };
 
   const handleCloseFinishUp = async (id: string) => {
@@ -904,7 +912,8 @@ function App() {
 
           {!searching && screen === "meeting" && selectedRecording && (
             <MeetingScreen
-              key={selectedRecording.id}
+              // Starts over once part is cut, with nothing left of what was there.
+              key={`${selectedRecording.id} ${selectedRecording.trimmed_at}`}
               recording={selectedRecording}
               job={job}
               transcript={transcript}
@@ -922,6 +931,7 @@ function App() {
               onEditLine={handleEditLine}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
               onDeleteAudio={() => void handleDeleteAudio(selectedRecording.id)}
+              onTrim={(plan) => handleTrim(selectedRecording.id, plan)}
               onDelete={() => void handleDelete(selectedRecording.id)}
               onCloseFinishUp={() => void handleCloseFinishUp(selectedRecording.id)}
               onNameSpeakers={handleNameSpeakers}

@@ -161,13 +161,16 @@ def delete_recording(recording_id: str) -> None:
         _meta_path(recording_id).unlink(missing_ok=True)
     _note_path(recording_id).unlink(missing_ok=True)
     delete_audio_files(recording_id)
+    # Holds the transcript if a cut didn't finish.
+    (RECORDINGS_DIR / f"{recording_id}.trim.json").unlink(missing_ok=True)
 
 
 def delete_audio_files(recording_id: str) -> None:
     # WAV is what earlier versions saved. The temp files go too, or a launch
     # after a badly timed crash could rebuild the audio from them.
     for track in ("", ".mic", ".speaker"):
-        for suffix in (".flac", ".wav", ".flac.tmp"):
+        # The last three are left behind by a cut that didn't finish.
+        for suffix in (".flac", ".wav", ".flac.tmp", ".flac.trim.tmp", ".wav.trim.tmp"):
             (RECORDINGS_DIR / f"{recording_id}{track}{suffix}").unlink(missing_ok=True)
     for track in ("mic", "speaker"):
         (RECORDINGS_DIR / f"{recording_id}.{track}.tmp.wav").unlink(missing_ok=True)

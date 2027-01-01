@@ -6,11 +6,12 @@ import numpy as np
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
-from app import audio_files, storage
+from app import audio_files, storage, trim
 from app.data_format import delete_from_backups
 from app.errors import LLMError
 from app.live import LiveTranscriber
 from app.models import (
+    ConfirmTrimRequest,
     LiveTranscript,
     ManualNote,
     Mark,
@@ -22,6 +23,7 @@ from app.models import (
     SpeakerRenameRequest,
     StartRecordingRequest,
     TrackOffsetRequest,
+    TrimRequest,
     default_name,
 )
 from app.recap import recap
@@ -296,7 +298,10 @@ def get_recording_audio(recording_id: str) -> FileResponse:
         raise HTTPException(status_code=404, detail="Recording audio not found")
     is_flac = meta.audio_path.endswith(".flac")
     return FileResponse(
-        meta.audio_path, media_type="audio/flac" if is_flac else "audio/wav"
+        meta.audio_path,
+        media_type="audio/flac" if is_flac else "audio/wav",
+        # So that no copy of audio that is later cut or deleted stays behind.
+        headers={"Cache-Control": "no-store"},
     )
 
 
@@ -316,6 +321,24 @@ def delete_recording_audio(recording_id: str) -> RecordingMeta:
     if meta is None:
         raise HTTPException(status_code=404, detail="Recording not found")
     return meta
+
+
+@router.post("/{recording_id}/trim/plan", response_model=trim.TrimPlan)
+def plan_trim(recording_id: str, req: TrimRequest) -> trim.TrimPlan:
+    """What cutting would remove. Changes nothing."""
+    try:
+        return trim.plan(recording_id, req.first_line, req.last_line)
+    except trim.TrimRefused as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/{recording_id}/trim", response_model=RecordingMeta)
+def trim_recording(recording_id: str, req: ConfirmTrimRequest) -> RecordingMeta:
+    """Cuts the start or end off a meeting. This can't be undone."""
+    try:
+        return trim.trim(recording_id, req.first_line, req.last_line, req.version)
+    except trim.TrimRefused as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.patch("/{recording_id}", response_model=RecordingMeta)

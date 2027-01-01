@@ -111,7 +111,7 @@ export function BackupCard() {
         <p role="status" className="mt-2 select-text break-all text-sm">
           Saved {meetings(saved.meetings)} ({formatSize(saved.size)}) to {saved.path}
           {saved.left_out > 0 &&
-            `. Left out ${meetings(saved.left_out)} still recording or unreadable.`}
+            `. Left out ${meetings(saved.left_out)} still recording, not fully cut or unreadable.`}
         </p>
       )}
       {error && (

@@ -21,6 +21,7 @@ from app import (
     library,
     storage,
     template_store,
+    trim,
     updates,
     voice_memory,
 )
@@ -147,6 +148,8 @@ def _back_up(include_audio: bool, include_voices: bool) -> BackupResult:
                     left_out += 1
                 elif _add_meeting(archive, listed.id, include_audio):
                     meetings += 1
+                else:
+                    left_out += 1
             for name in (
                 "projects.json",
                 "preferences.json",
@@ -183,7 +186,8 @@ def _add_meeting(
     # Held so that the audio isn't compressed or deleted while it is copied.
     with audio_files.lock:
         meta = storage.load_meta(recording_id)
-        if meta is None:
+        # Half cut, so it could still hold what the user removed.
+        if meta is None or trim.is_unfinished(recording_id):
             return False
         for name in _details(recording_id):
             if _path_of(name).exists():
@@ -303,7 +307,11 @@ def _merge(archive: zipfile.ZipFile, staging: Path) -> RestoreResult:
         result.already_here += 1
         with audio_files.lock:
             local = storage.load_meta(recording_id)
-            if local is None or not local.audio_left_out:
+            if (
+                local is None
+                or not local.audio_left_out
+                or _cut_differently(local, meta)
+            ):
                 continue
             audio = _restore_audio(archive, members, meta)
             if "audio_path" in audio:
@@ -361,6 +369,26 @@ def _merge_projects(staging: Path, new_meetings: set[str]) -> None:
         library.add_projects(saved, new_meetings)
 
 
+def _cut_differently(local: RecordingMeta, saved: RecordingMeta | None) -> bool:
+    """Whether the meeting here was cut and the backup's copy isn't cut the same
+    way, so what it has could hold what was removed."""
+    if trim.is_unfinished(local.id):
+        return True
+    return local.trimmed_at is not None and (
+        saved is None or saved.trimmed_at != local.trimmed_at
+    )
+
+
+def _cut_here(staging: Path) -> set[str]:
+    return {
+        meta.id
+        for meta in storage.list_meta()
+        if _cut_differently(
+            meta, _read(staging, f"recordings/{meta.id}.meta.json", RecordingMeta)
+        )
+    }
+
+
 def _merge_settings(staging: Path) -> None:
     if preferences := _read(staging, "preferences.json", library.Preferences):
         library.add_preferences(
@@ -375,4 +403,4 @@ def _merge_settings(staging: Path) -> None:
     if templates := _read(staging, "summary-templates.json", template_store.Saved):
         template_store.add_templates(templates.templates)
     if (staging / "voices.json").exists():
-        voice_memory.add_saved(staging / "voices.json")
+        voice_memory.add_saved(staging / "voices.json", skip=_cut_here(staging))
