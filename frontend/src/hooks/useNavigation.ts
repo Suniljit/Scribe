@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { SearchMatch } from "@/lib/api";
 import type { Assignments } from "@/lib/projects";
 
-export type Screen = "home" | "recap" | "todos" | "templates" | "project" | "meeting" | "settings";
+export type Screen = "home" | "all" | "recap" | "todos" | "templates" | "project" | "meeting" | "settings";
 
 /** Which screen is showing, what is selected on it, and how to get elsewhere. */
-export function useNavigation(assignments: Assignments) {
+export function useNavigation(assignments: Assignments, showNotes: (meetingId: string) => void) {
   const [screen, setScreen] = useState<Screen>("home");
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
@@ -16,7 +16,6 @@ export function useNavigation(assignments: Assignments) {
   const [resultsOpen, setResultsOpen] = useState(false);
   const [openAtLine, setOpenAtLine] = useState<number | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(true);
 
   const selectedMeetingIdRef = useRef(selectedMeetingId);
   useEffect(() => {
@@ -31,6 +30,11 @@ export function useNavigation(assignments: Assignments) {
 
   const goHome = () => {
     setScreen("home");
+    setChatOpen(false);
+    setQuery("");
+  };
+  const goAll = () => {
+    setScreen("all");
     setChatOpen(false);
     setQuery("");
   };
@@ -70,7 +74,7 @@ export function useNavigation(assignments: Assignments) {
     setHighlightedTodoId(todoId);
     setScreen("meeting");
     setTab(match?.source === "transcript" ? "transcript" : "summary");
-    if (match?.source === "notes") setNotesOpen(true);
+    if (match?.source === "notes") showNotes(id);
     setOpenAtLine(match?.line ?? null);
     setChatOpen(false);
     setResultsOpen(false);
@@ -90,9 +94,8 @@ export function useNavigation(assignments: Assignments) {
     query, setQuery,
     openAtLine, setOpenAtLine,
     chatOpen, setChatOpen,
-    notesOpen, setNotesOpen,
     searching, showResults,
-    goHome, goRecap, goTodos, goTemplates, goUnassigned, goProject, goToList, goSettings,
+    goHome, goAll, goRecap, goTodos, goTemplates, goUnassigned, goProject, goToList, goSettings,
     openMeeting,
   };
 }
