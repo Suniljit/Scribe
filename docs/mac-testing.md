@@ -22,10 +22,15 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] Import a long audio or video file
 - [ ] Import a summary from a real ChatGPT or Copilot answer
 
+- [ ] After Stop, the Summary tab opens once the summary is written
+- [ ] My notes opens while recording and for meetings with notes, including
+      notes typed in the floating box
+
 ## Settings and setup
 
 - [ ] First launch guide: permission prompts, System Settings links, call audio
       level and download progress
+- [ ] "Open Settings" on the "wasn't summarized" notice
 - [ ] Storage: sizes shown and removing a model
 - [ ] Back up on one Mac and restore on another
 - [ ] Model lists from OpenAI, Anthropic and OpenRouter
