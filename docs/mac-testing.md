@@ -30,6 +30,10 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] Regenerate a summary after naming speakers and changing a to-do's owner
 - [ ] Finish up strip, meeting menu, find in transcript and moving several lines
 
+- [ ] A long real transcript: lines grouped by speaker, moving and editing one
+- [ ] The window made narrow with My notes open, and its smallest size
+- [ ] Delete audio from a meeting's menu
+
 ## Finding things
 
 - [ ] All meetings list, Home, and the "Last time" recap in a project

@@ -31,6 +31,7 @@ import { OwnerContext, type OwnerActions } from "@/lib/owners";
 import { useSettings } from "@/lib/settings";
 import { useQuietReminder } from "@/lib/quietReminder";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
+import { useNarrowWindow } from "@/lib/narrowWindow";
 import { useNotesChoices, useNotesOpen } from "@/lib/notesPanel";
 import { useSwitchToSummary } from "@/lib/summarySwitch";
 import { findLastTime } from "@/lib/lastTime";
@@ -41,6 +42,8 @@ function App() {
   // Kept here, so that going back to the recap shows the same week.
   const [recapWeek, setRecapWeek] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // The page whose top has been scrolled out of sight, if that is the one showing.
+  const [scrolledPage, setScrolledPage] = useState<string | null>(null);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
   const [projectDialogDraft, setProjectDialogDraft] = useState<ProjectDraft | null>(null);
   const [dismissedNotices, setDismissedNotices] = useState<Set<string>>(new Set());
@@ -177,6 +180,7 @@ function App() {
     keepRecording,
     showSearch: () => {
       setSidebarCollapsed(false);
+      if (sidebarMadeWay) toggleNotes();
       showResults();
       // After the sidebar is back, if it was hidden.
       setTimeout(() => document.getElementById("meeting-search")?.focus());
@@ -208,14 +212,13 @@ function App() {
   const lastTimeCard = (projectId: string | null | undefined, current: RecordingListItem | null) => {
     const lastTime = projectId ? findLastTime(projectId, current, recordings, assignments, todos ?? []) : null;
     if (!lastTime) return null;
-    const recordingNow = current?.status === "recording";
     return (
       <LastTimeCard
         key={`${projectId} ${current?.id}`}
         lastTime={lastTime}
         hasSummary={summaryJobs[lastTime.meeting.id]?.has_summary ?? false}
-        // A past meeting is opened for itself, so there it starts closed.
-        defaultOpen={!current || recordingNow}
+        // Anywhere else, the page is opened for itself, so it starts closed.
+        defaultOpen={current?.status === "recording"}
         onSetStatus={setTodoStatus}
         onOpenMeeting={(id) => openMeeting(id)}
         onOpenTodo={(todo) => openMeeting(todo.recording_id, undefined, todo.id)}
@@ -228,6 +231,21 @@ function App() {
     // Once the page is there.
     setTimeout(() => document.getElementById("settings-summaries")?.scrollIntoView());
   };
+
+  const notesShowing = !searching && screen === "meeting" && !!selectedRecording && notesOpen;
+  const narrow = useNarrowWindow();
+  // Hidden for as long as there isn't room beside the notes.
+  const sidebarMadeWay = narrow && notesShowing;
+  const sidebarHidden = sidebarCollapsed || sidebarMadeWay;
+  const toggleSidebar = () => {
+    // Asking for the sidebar back then means closing the notes.
+    if (sidebarMadeWay) {
+      toggleNotes();
+      setSidebarCollapsed(false);
+    } else setSidebarCollapsed((v) => !v);
+  };
+
+  const page = searching ? "search" : `${screen} ${selectedProjectId} ${selectedMeetingId}`;
 
   // The meeting's own Summary tab already says this.
   const viewingSummaryOf = !searching && screen === "meeting" && tab === "summary" ? selectedMeetingId : null;
@@ -269,7 +287,7 @@ function App() {
         <div className="absolute -bottom-20 right-5 size-64 rounded-full bg-blob-b blur-[80px]" />
       </div>
 
-      {!sidebarCollapsed && (
+      {!sidebarHidden && (
         <AppSidebar
           projects={projects}
           unassignedCount={recordings.filter((r) => !assignments[r.id]).length}
@@ -302,7 +320,12 @@ function App() {
       )}
 
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <AppTopbar title={title} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarCollapsed((v) => !v)} />
+        <AppTopbar
+          // Each screen has its own heading, so this only stands in once that is out of sight.
+          title={scrolledPage === page ? title : ""}
+          sidebarCollapsed={sidebarHidden}
+          onToggleSidebar={toggleSidebar}
+        />
         {recordingStartedAt !== null && (
           <RecordingBanner
             startedAt={recordingStartedAt}
@@ -341,7 +364,12 @@ function App() {
           />
         )}
 
-        <div className="relative flex-1 overflow-y-auto p-6">
+        <div
+          // A new screen starts at the top again.
+          key={page}
+          onScroll={(e) => setScrolledPage(e.currentTarget.scrollTop > 64 ? page : null)}
+          className="relative flex-1 overflow-y-auto p-6"
+        >
           {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
           {speakerCaptureNote && <p className="mb-3 text-sm text-muted-foreground">{speakerCaptureNote}</p>}
 
@@ -518,7 +546,7 @@ function App() {
 
       </div>
 
-      {!searching && screen === "meeting" && selectedRecording && notesOpen && (
+      {notesShowing && (
         <ManualNotesPanel
           key={selectedRecording.id}
           recordingId={selectedRecording.id}

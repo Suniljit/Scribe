@@ -251,6 +251,14 @@ export function MeetingScreen({
               : undefined
           }
           onDelete={onDelete}
+          onDeleteAudio={
+            recording.status === "stopped" && recording.audio_path
+              ? () => {
+                  playerRef.current?.pause();
+                  onDeleteAudio();
+                }
+              : undefined
+          }
           onExportError={setExportError}
         />
       </div>
@@ -300,7 +308,6 @@ export function MeetingScreen({
           src={api.audioUrl(recording.id, recording.trimmed_at)}
           onClipChange={setPlayingClip}
           onTimeChange={handleTimeChange}
-          onDelete={onDeleteAudio}
         />
       )}
 

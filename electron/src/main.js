@@ -87,6 +87,8 @@ async function createWindow({ show = true } = {}) {
     show,
     width: 1200,
     height: 800,
+    minWidth: 760,
+    minHeight: 520,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

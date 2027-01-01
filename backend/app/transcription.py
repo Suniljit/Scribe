@@ -441,7 +441,7 @@ def finish_live_transcription(
         TranscriptJob(
             recording_id=meta.id,
             status=TranscriptionStatus.QUEUED,
-            progress="finishing transcript",
+            progress="Finishing the transcript…",
         )
     )
     threading.Thread(

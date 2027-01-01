@@ -10,7 +10,9 @@ Recording** in the menu bar. When a summary is ready and Scribe isn't in front, 
 notification opens the meeting. Closing the window keeps Scribe running.
 
 **All meetings** in the sidebar lists every meeting, newest first. **My notes**
-opens beside a meeting while you record and when it has notes.
+opens beside a meeting while you record and when it has notes. In a
+narrow window the sidebar makes way for it. A meeting's **...** menu exports the
+summary or transcript and deletes its audio.
 
 The installed app opens at login, in the menu bar with no window, so that it
 notices calls. Turn this off under Settings > Recording.

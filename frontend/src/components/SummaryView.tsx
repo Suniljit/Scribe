@@ -241,7 +241,7 @@ export function SummaryView({ recordingId, title, job, projectTemplateId, todos,
       <p className="text-xs text-muted-foreground">
         {imported
           ? "Pasted in from another AI tool."
-          : `${summary.template_name} template, written by ${summary.model}${summary.provider === "local" ? " on this computer" : ""}.`}{" "}
+          : `${summary.template_name} template, written ${summary.provider === "local" ? "on this computer" : `by ${summary.model}`}.`}{" "}
         Check anything important against the transcript.
       </p>
     </div>
