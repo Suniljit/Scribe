@@ -16,6 +16,8 @@ interface Props extends MeetingRowActions {
   /** Starts a recording that goes into this project. */
   onRecord?: () => void;
   lastTime?: ReactNode;
+  /** Meeting id to project id, to name each meeting's project in a list of all of them. */
+  assignments?: Record<string, string>;
 }
 
 /** Keeps the order, which is newest first. */
@@ -30,7 +32,8 @@ function groupByDay(meetings: RecordingListItem[]) {
   return days;
 }
 
-export function MeetingListScreen({ title, description, meetings, onEditProject, onDeleteProject, onRecord, lastTime, ...rowActions }: Props) {
+export function MeetingListScreen({ title, description, meetings, onEditProject, onDeleteProject, onRecord, lastTime, assignments, ...rowActions }: Props) {
+  const projectName = (meetingId: string) => rowActions.projects.find((p) => p.id === assignments?.[meetingId])?.name;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
@@ -84,6 +87,7 @@ export function MeetingListScreen({ title, description, meetings, onEditProject,
                   details={[
                     formatTimeOfDay(m.created_at),
                     ...(m.duration_seconds === null ? [] : [formatDuration(m.duration_seconds)]),
+                    ...(projectName(m.id) ? [projectName(m.id)!] : []),
                   ]}
                   {...rowActions}
                 />

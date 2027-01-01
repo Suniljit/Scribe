@@ -3,11 +3,9 @@ import { Check, Copy, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/common";
-import { DownloadMenu } from "@/components/DownloadMenu";
 import { ExternalAiDialog } from "@/components/ExternalAiDialog";
 import { SummarySectionCard, type SectionChange } from "@/components/SummarySectionCard";
 import type { SourceControls } from "@/components/SummarySources";
-import { summaryExports } from "@/lib/exports";
 import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate, type Todo } from "@/lib/api";
 
 interface Props {
@@ -141,7 +139,6 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
       </Button>
       {summary && (
         <>
-          <DownloadMenu options={summaryExports(recordingId, title)} />
           <Button variant="ghost" onClick={copy}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
             {copied ? "Copied" : "Copy"}

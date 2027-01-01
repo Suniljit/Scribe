@@ -205,13 +205,13 @@ function ModelDownload() {
   );
 }
 
-function Summaries() {
+function Summaries({ onNeeded }: { onNeeded: (needed: boolean) => void }) {
   return (
     <>
       <p className="text-muted-foreground">
         Optional. Scribe can summarize meetings on your Mac, or with your own API key. You can change this in Settings.
       </p>
-      <SummarySettingsCard choosingOnly />
+      <SummarySettingsCard choosingOnly onNeeded={onNeeded} />
     </>
   );
 }
@@ -229,6 +229,9 @@ export function SetupGuide({ captureMode, onClose }: { captureMode: CaptureMode;
   const [index, setIndex] = useState(0);
   const { title, Body } = steps[index];
   const last = index === steps.length - 1;
+  // Set by the summaries step while it has no model or key to work with.
+  const [summariesMissing, setSummariesMissing] = useState(false);
+  const withoutSummaries = last && summariesMissing;
 
   return (
     // A stray click outside shouldn't end it for good.
@@ -241,7 +244,7 @@ export function SetupGuide({ captureMode, onClose }: { captureMode: CaptureMode;
           <DialogTitle>{title}</DialogTitle>
         </div>
         <div className="flex flex-col gap-3">
-          <Body />
+          <Body onNeeded={setSummariesMissing} />
         </div>
         <div className="flex items-center justify-between gap-2">
           {index > 0 ? (
@@ -253,7 +256,9 @@ export function SetupGuide({ captureMode, onClose }: { captureMode: CaptureMode;
               Skip setup
             </Button>
           )}
-          <Button onClick={() => (last ? onClose() : setIndex(index + 1))}>{last ? "Done" : "Next"}</Button>
+          <Button variant={withoutSummaries ? "outline" : "default"} onClick={() => (last ? onClose() : setIndex(index + 1))}>
+            {withoutSummaries ? "Finish without summaries" : last ? "Done" : "Next"}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

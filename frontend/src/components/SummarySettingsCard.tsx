@@ -20,9 +20,12 @@ const PROVIDERS: Record<SummaryProvider, string> = {
   openrouter: "OpenRouter",
 };
 
-function LocalModel({ model }: { model: string }) {
+function LocalModel({ model, onNeeded }: { model: string; onNeeded?: (needed: boolean) => void }) {
   const [status, setStatus] = useState<LocalModelStatus | null>(null);
   const downloading = status?.download?.active ?? false;
+  const needed = !!status && status.supported && !status.model_ready && !downloading;
+
+  useEffect(() => onNeeded?.(needed), [needed, onNeeded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +79,11 @@ function LocalModel({ model }: { model: string }) {
         The model isn't downloaded yet. It's a download of several gigabytes.
       </p>
       {status.download?.error && <p className="text-sm text-destructive">{status.download.error}</p>}
-      <Button size="sm" onClick={() => api.downloadLocalModel().then(setStatus).catch(() => {})}>
+      <Button
+        size="sm"
+        className="bg-brand text-brand-foreground hover:bg-brand/90"
+        onClick={() => api.downloadLocalModel().then(setStatus).catch(() => {})}
+      >
         Download model
       </Button>
     </div>
@@ -87,12 +94,20 @@ function LocalModel({ model }: { model: string }) {
 function ProviderFields({
   settings,
   onSave,
+  onNeeded,
 }: {
   settings: SummarySettings;
   onSave: (patch: SummarySettingsPatch) => void;
+  onNeeded?: (needed: boolean) => void;
 }) {
   const { provider } = settings;
   const info = settings.providers[provider];
+  const needsKey = provider !== "local" && !info.key_source;
+
+  // The local model reports for itself, once it knows whether it is downloaded.
+  useEffect(() => {
+    if (provider !== "local") onNeeded?.(needsKey);
+  }, [provider, needsKey, onNeeded]);
 
   return (
     <>
@@ -100,7 +115,7 @@ function ProviderFields({
 
       {provider === "local" ? (
         <div className="py-2">
-          <LocalModel model={info.model} />
+          <LocalModel model={info.model} onNeeded={onNeeded} />
         </div>
       ) : (
         <>
@@ -120,8 +135,15 @@ function ProviderFields({
   );
 }
 
-/** `choosingOnly` leaves out how summaries behave, for the first launch guide. */
-export function SummarySettingsCard({ choosingOnly = false }: { choosingOnly?: boolean }) {
+/** `choosingOnly` leaves out how summaries behave, for the first launch guide.
+ * `onNeeded` says whether something is still missing before summaries can run. */
+export function SummarySettingsCard({
+  choosingOnly = false,
+  onNeeded,
+}: {
+  choosingOnly?: boolean;
+  onNeeded?: (needed: boolean) => void;
+}) {
   const [settings, setSettings] = useState<SummarySettings | null>(null);
   const [templates, setTemplates] = useState<SummaryTemplate[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -198,7 +220,7 @@ export function SummarySettingsCard({ choosingOnly = false }: { choosingOnly?: b
               </SelectContent>
             </Select>
           </div>
-          <ProviderFields key={settings.provider} settings={settings} onSave={save} />
+          <ProviderFields key={settings.provider} settings={settings} onSave={save} onNeeded={onNeeded} />
         </>
       )}
     </div>
