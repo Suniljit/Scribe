@@ -6,6 +6,7 @@ from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
     LineEditRequest,
     LinesMoveRequest,
+    ReplaceWordsRequest,
     SpeakerRenameRequest,
     TranscriptionStatus,
     TranscriptJob,
@@ -19,6 +20,7 @@ from app.transcription import (
     get_result,
     move_lines,
     rename_speaker,
+    replace_words,
     start_transcription,
 )
 
@@ -123,6 +125,18 @@ def move_transcript_lines(
         raise HTTPException(status_code=404, detail="Transcript not found")
     if any(line.expected.speaker != body.speaker for line in body.lines):
         _voices_moved(recording_id, body.speaker)
+    return result
+
+
+@router.patch("/words", response_model=TranscriptResult)
+def replace_transcript_words(
+    recording_id: str, body: ReplaceWordsRequest
+) -> TranscriptResult:
+    _refuse_while_transcribing(recording_id)
+    with keeping_names(recording_id):
+        result = replace_words(recording_id, body.find, body.replace)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Transcript not found")
     return result
 
 

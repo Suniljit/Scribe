@@ -177,3 +177,34 @@ def test_unknown_ids_and_statuses_are_refused(client):
     assert client.patch(url, json={"ids": [], "status": "done"}).status_code == 422
     bad = {"ids": ["x"], "status": "replaced"}
     assert client.patch(url, json=bad).status_code == 422
+
+
+def test_a_due_date_the_user_sets_survives_a_new_summary(client):
+    write_summary("Email partners")
+    todo = client.get("/api/todos").json()[0]
+    assert todo["due_date"] is None
+
+    res = client.patch(f"/api/todos/{todo['id']}/due", json={"due": "2026-02-03"})
+    assert res.json()["due_date"] == "2026-02-03"
+
+    write_summary("Email partners", version=2)
+    [after] = client.get("/api/todos").json()
+    assert (after["due"], after["due_date"]) == ("2026-02-03", "2026-02-03")
+
+    client.patch(f"/api/todos/{todo['id']}/due", json={"due": None})
+    assert client.get("/api/todos").json()[0]["due_date"] is None
+
+
+def test_the_day_is_worked_out_from_the_meeting(client):
+    write_summary("Email partners")
+    path = summarization.SUMMARIES_DIR / "m1.json"
+    summary = SummaryResult.model_validate_json(path.read_text())
+    summary.sections[1].todos[0].due = "tomorrow"
+    path.write_text(summary.model_dump_json())
+
+    assert client.get("/api/todos").json()[0]["due_date"] == "2026-01-02"
+
+
+def test_a_due_date_must_be_a_date(client):
+    assert client.patch("/api/todos/x/due", json={"due": "Friday"}).status_code == 422
+    assert client.patch("/api/todos/x/due", json={"due": None}).status_code == 404

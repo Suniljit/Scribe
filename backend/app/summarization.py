@@ -132,14 +132,25 @@ def edit_section(recording_id: str, title: str, edit: EditSectionRequest) -> Non
 
 def set_owners(recording_id: str, owners: dict[int, str | None]) -> None:
     """Changes who owns to-dos, by their place among all of the summary's."""
+    _set_on_todos(recording_id, "owner", owners)
+
+
+def set_dues(recording_id: str, dues: dict[int, str | None]) -> None:
+    """Changes when to-dos are due, by their place among all of the summary's."""
+    _set_on_todos(recording_id, "due", dues)
+
+
+def _set_on_todos(
+    recording_id: str, field: str, values: dict[int, str | None]
+) -> None:
     with _jobs_lock:
         summary = get_summary(recording_id)
         if summary is None:
             return
         todos = [todo for section in summary.sections for todo in section.todos]
-        for position, owner in owners.items():
+        for position, value in values.items():
             if position < len(todos):
-                todos[position].owner = owner
+                setattr(todos[position], field, value)
         _take_current_names(recording_id, summary)
         _save(recording_id, summary)
 

@@ -8,7 +8,7 @@ import { SpeakerNames } from "@/components/SpeakerNames";
 import { TranscriptLine } from "@/components/TranscriptLine";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLineSelection } from "@/lib/lineSelection";
-import { findMatches, type LineMatch } from "@/lib/transcriptFind";
+import { countWholeWords, findMatches, type LineMatch } from "@/lib/transcriptFind";
 import type { RecordingMeta, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
 
 /** The line at the player's position. `jumped` is true if the user moved there. */
@@ -27,6 +27,7 @@ interface Props {
   onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
   /** Resolves to false if the lines couldn't be moved. */
   onMoveLines: (lines: { index: number; expected: TranscriptSegment }[], speaker: string) => Promise<boolean>;
+  onReplaceWords: (find: string, replace: string, remember: boolean) => Promise<boolean>;
   currentLine: CurrentLine | null;
   marks: number[];
   playingClip: Clip | null;
@@ -46,6 +47,7 @@ export function TranscriptView({
   speakerSuggestions,
   onEditLine,
   onMoveLines,
+  onReplaceWords,
   currentLine,
   marks,
   playingClip,
@@ -148,6 +150,8 @@ export function TranscriptView({
         onStep={step}
         onClose={() => setQuery(null)}
         onOpened={onFindOpened}
+        replaceable={isBusy ? 0 : countWholeWords(result.segments, query)}
+        onReplace={(replacement, remember) => onReplaceWords(query.trim(), replacement, remember)}
       />
     )}
     <ScrollArea className="h-full pr-4">

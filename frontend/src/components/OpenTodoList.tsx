@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { DueDate } from "@/components/DueDate";
 import { OwnerPicker } from "@/components/OwnerPicker";
 import { Button } from "@/components/ui/button";
 import type { Todo } from "@/lib/api";
+import { byDue } from "@/lib/todos";
 
 const UNDO_MS = 10_000;
 
@@ -39,7 +41,8 @@ export function OpenTodoList({ todos, limit, meetingName, onSetStatus, onOpen }:
     }
   };
 
-  const shown = all ? todos : todos.slice(0, limit);
+  const sorted = [...todos].sort(byDue);
+  const shown = all ? sorted : sorted.slice(0, limit);
 
   return (
     <div>
@@ -60,7 +63,9 @@ export function OpenTodoList({ todos, limit, meetingName, onSetStatus, onOpen }:
                 </button>
                 <div className="text-xs text-muted-foreground">
                   <OwnerPicker todo={todo} owner={todo.owner} />
-                  {[todo.due, meetingName?.(todo)].filter(Boolean).map((part) => ` · ${part}`)}
+                  {" · "}
+                  <DueDate todo={todo} />
+                  {meetingName?.(todo) && ` · ${meetingName(todo)}`}
                 </div>
               </div>
             </li>

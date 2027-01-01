@@ -38,6 +38,16 @@ export function ModelPicker({
   }
   const selected = models.find((m) => m.id === info.model) ?? null;
 
+  // With nothing to choose between, the name is enough.
+  if (provider === "local" && models.length === 1) {
+    return (
+      <div className="flex items-center justify-between gap-4 py-2 text-sm">
+        <span>Model</span>
+        <span className="text-muted-foreground">{models[0].name}</span>
+      </div>
+    );
+  }
+
   return (
     <div className="py-2">
       <div className="flex items-center justify-between gap-4">

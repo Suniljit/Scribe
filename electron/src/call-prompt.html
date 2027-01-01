@@ -41,6 +41,18 @@
       }
       button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
       button:disabled { opacity: 0.6; }
+      select {
+        min-width: 0;
+        max-width: 150px;
+        margin-right: auto;
+        border: 0;
+        border-radius: 8px;
+        padding: 6px 8px;
+        font: inherit;
+        background: var(--secondary);
+        color: var(--text);
+      }
+      select:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
       #record { background: var(--record); color: #ffffff; }
     </style>
   </head>
@@ -50,6 +62,9 @@
       <p id="detail">Do you want Scribe to record it?</p>
     </div>
     <div class="actions" id="actions">
+      <select id="project" aria-label="Project" hidden>
+        <option value="">No project</option>
+      </select>
       <button id="dismiss" type="button">Not now</button>
       <button id="record" type="button">Record</button>
     </div>

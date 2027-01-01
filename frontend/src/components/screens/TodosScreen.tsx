@@ -3,8 +3,10 @@ import { ArrowUpRight, Check, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/common";
+import { DueDate } from "@/components/DueDate";
 import { OwnerPicker } from "@/components/OwnerPicker";
 import { formatDayTime } from "@/lib/dates";
+import { byDue } from "@/lib/todos";
 import { cn } from "@/lib/utils";
 import type { RecordingMeta, Todo } from "@/lib/api";
 import type { Project } from "@/lib/projects";
@@ -64,13 +66,15 @@ function Details({ todo }: { todo: Todo }) {
   return (
     <span className="text-xs text-muted-foreground">
       <OwnerPicker todo={todo} owner={todo.owner} />
-      {todo.due && ` · ${todo.due}`}
+      {" · "}
+      <DueDate todo={todo} />
     </span>
   );
 }
 
 export function TodosScreen({ todos, recordings, projects, assignments, onSetStatus, onOpenMeeting }: Props) {
   const [tab, setTab] = useState<"open" | "history">("open");
+  const [byDate, setByDate] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [undo, setUndo] = useState<{ ids: string[]; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +140,48 @@ export function TodosScreen({ todos, recordings, projects, assignments, onSetSta
   const meetingName = (id: string) => meetings.get(id)?.name ?? "Meeting";
   const projectName = (id: string) => projects.find((p) => p.id === assignments[id])?.name ?? "Unassigned";
 
+  const row = (todo: Todo, from?: string) => (
+    <li key={todo.id} className={cn("flex items-center gap-3 px-4 py-2", selected.has(todo.id) && "bg-brand-soft")}>
+      <SelectBox ids={[todo.id]} selected={selected} onChange={select} label={`Select: ${todo.task}`} />
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm">
+        <span className="min-w-0 flex-1 basis-60">
+          {todo.task}
+          {from && <span className="block text-xs text-muted-foreground">{from}</span>}
+        </span>
+        <Details todo={todo} />
+      </div>
+      <div className="flex shrink-0 text-muted-foreground">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          title="Show in meeting"
+          aria-label={`Show in meeting: ${todo.task}`}
+          onClick={() => onOpenMeeting(todo)}
+        >
+          <ArrowUpRight />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          title="Mark done"
+          aria-label={`Mark done: ${todo.task}`}
+          onClick={() => apply([todo.id], "done")}
+        >
+          <Check />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          title="Delete"
+          aria-label={`Delete: ${todo.task}`}
+          onClick={() => apply([todo.id], "deleted")}
+        >
+          <Trash2 />
+        </Button>
+      </div>
+    </li>
+  );
+
   return (
     <div className="flex flex-col gap-3 pb-16">
       <div>
@@ -167,6 +213,21 @@ export function TodosScreen({ todos, recordings, projects, assignments, onSetSta
               Select all
             </label>
           )}
+          {tab === "open" && open.length > 0 && (
+            <div role="group" aria-label="Order" className="ml-auto flex gap-1">
+              {[false, true].map((dated) => (
+                <Button
+                  key={String(dated)}
+                  size="sm"
+                  variant={byDate === dated ? "secondary" : "ghost"}
+                  aria-pressed={byDate === dated}
+                  onClick={() => setByDate(dated)}
+                >
+                  {dated ? "By due date" : "By meeting"}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
 
         <TabsContent value="open" className="flex flex-col gap-5 pt-2">
@@ -180,7 +241,12 @@ export function TodosScreen({ todos, recordings, projects, assignments, onSetSta
               }
             />
           )}
-          {groups.map((group) => (
+          {byDate && open.length > 0 && (
+            <ul className="divide-y divide-hairline overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10">
+              {[...open].sort(byDue).map((todo) => row(todo, meetingName(todo.recording_id)))}
+            </ul>
+          )}
+          {!byDate && groups.map((group) => (
             <section key={group.id ?? "unassigned"} aria-label={group.name}>
               <div className="mb-2 flex items-center gap-3 px-4">
                 <SelectBox ids={group.ids} selected={selected} onChange={select} label={`Select all in ${group.name}`} />
@@ -208,47 +274,7 @@ export function TodosScreen({ todos, recordings, projects, assignments, onSetSta
                         {recording && <span className="shrink-0">{formatDayTime(recording.created_at)}</span>}
                       </div>
                       <ul className="divide-y divide-hairline">
-                        {meeting.todos.map((todo) => (
-                          <li
-                            key={todo.id}
-                            className={cn("flex items-center gap-3 px-4 py-2", selected.has(todo.id) && "bg-brand-soft")}
-                          >
-                            <SelectBox ids={[todo.id]} selected={selected} onChange={select} label={`Select: ${todo.task}`} />
-                            <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-sm">
-                              <span className="min-w-0 flex-1 basis-60">{todo.task}</span>
-                              <Details todo={todo} />
-                            </div>
-                            <div className="flex shrink-0 text-muted-foreground">
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                title="Show in meeting"
-                                aria-label={`Show in meeting: ${todo.task}`}
-                                onClick={() => onOpenMeeting(todo)}
-                              >
-                                <ArrowUpRight />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                title="Mark done"
-                                aria-label={`Mark done: ${todo.task}`}
-                                onClick={() => apply([todo.id], "done")}
-                              >
-                                <Check />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                title="Delete"
-                                aria-label={`Delete: ${todo.task}`}
-                                onClick={() => apply([todo.id], "deleted")}
-                              >
-                                <Trash2 />
-                              </Button>
-                            </div>
-                          </li>
-                        ))}
+                        {meeting.todos.map((todo) => row(todo))}
                       </ul>
                     </div>
                   );

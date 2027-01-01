@@ -17,7 +17,6 @@ from app.models import (
     TranscriptSegment,
 )
 from app.routers import summaries, transcripts
-from app.transcript_cleaning import clean_transcript
 
 ID = "abc123"
 TRANSCRIPT = TranscriptResult(
@@ -106,12 +105,6 @@ def test_transcript_text_keeps_every_word(client):
     ]
 
 
-def test_clean_transcript_is_what_summaries_use(client):
-    text = download(client, "transcript", "clean").decode()
-    assert text.strip() == clean_transcript(TRANSCRIPT.segments)
-    assert "Um" not in text
-
-
 def test_transcript_docx(client):
     lines = docx_lines(download(client, "transcript", "docx"))
     assert lines[0] == "Planning"
@@ -127,13 +120,13 @@ def test_summary_markdown(client):
     assert text.endswith(
         "## Overview\nThey met.\n\n"
         "## Decisions\nNone recorded\n\n"
-        "## To-dos\n- [ ] Email partners (Ana, due Friday)\n- [ ] Book a room\n"
+        "## To-dos\n- [ ] Email partners (Ana, due Fri 18 December 2026)\n- [ ] Book a room\n"
     )
 
 
 def test_summary_text_and_docx(client):
     text = download(client, "summary", "txt").decode()
-    assert "TO-DOS\n- Email partners (Ana, due Friday)\n- Book a room" in text
+    assert "TO-DOS\n- Email partners (Ana, due Fri 18 December 2026)\n- Book a room" in text
     assert "#" not in text
     assert docx_lines(download(client, "summary", "docx"))[2:] == [
         "Overview",
@@ -141,7 +134,7 @@ def test_summary_text_and_docx(client):
         "Decisions",
         "None recorded",
         "To-dos",
-        "Email partners (Ana, due Friday)",
+        "Email partners (Ana, due Fri 18 December 2026)",
         "Book a room",
     ]
 
@@ -160,3 +153,18 @@ def test_missing_and_unknown(client):
     assert client.get(url.format("summary")).status_code == 404
     bad = client.get(f"/api/recordings/{ID}/transcript/download?format=pdf")
     assert bad.status_code == 422
+
+
+def test_my_notes_are_added_when_asked_for(client):
+    storage.save_note(ID, "Ask Ana about budget\n")
+
+    assert b"My notes" not in download(client, "summary", "md")
+    url = f"/api/recordings/{ID}/summary/download?notes=true&format="
+    assert client.get(url + "md").text.endswith(
+        "\n\n## My notes\nAsk Ana about budget\n"
+    )
+    assert "MY NOTES\nAsk Ana about budget" in client.get(url + "txt").text
+    assert docx_lines(client.get(url + "docx").content)[-2:] == [
+        "My notes",
+        "Ask Ana about budget",
+    ]

@@ -29,3 +29,19 @@ export function formatDuration(seconds: number): string {
   if (minutes < 60) return `${minutes} min`;
   return minutes % 60 === 0 ? `${minutes / 60} h` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
+
+// A date alone, like "2027-01-08", is read as UTC unless a time is added.
+const localDay = (date: string) => new Date(`${date}T00:00`);
+
+/** A due date: "Today", "Tomorrow", or like "Fri, Jan 8". */
+export function formatDue(date: string): string {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (localDay(date).toDateString() === tomorrow.toDateString()) return "Tomorrow";
+  return formatDay(localDay(date).toISOString());
+}
+
+/** Whether a day is before today. */
+export function isPast(date: string): boolean {
+  return localDay(date) < new Date(new Date().setHours(0, 0, 0, 0));
+}

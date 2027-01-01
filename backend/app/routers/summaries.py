@@ -251,12 +251,16 @@ def summary_sources(recording_id: str, text: str) -> list[list[SourceLine]]:
 
 
 @router.get("/recordings/{recording_id}/summary/download")
-def download_summary(recording_id: str, format: SummaryFormat) -> Response:
+def download_summary(
+    recording_id: str, format: SummaryFormat, notes: bool = False
+) -> Response:
     meta = storage.load_meta(recording_id)
     summary = get_summary(recording_id)
     if meta is None or summary is None:
         raise HTTPException(status_code=404, detail="Summary not found")
     return Response(
-        content=export_summary(meta, summary, format),
+        content=export_summary(
+            meta, summary, format, storage.load_note(recording_id) if notes else ""
+        ),
         media_type=MEDIA_TYPES[format],
     )

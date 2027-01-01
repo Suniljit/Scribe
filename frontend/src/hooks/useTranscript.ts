@@ -152,6 +152,25 @@ export function useTranscript({
     }
   };
 
+  /** `remember` also adds the new words to the vocabulary. */
+  const handleReplaceWords = async (find: string, replace: string, remember: boolean) => {
+    const meetingId = selectedMeetingId;
+    if (!meetingId) return false;
+    setError(null);
+    try {
+      const result = await api.replaceWords(meetingId, find, replace);
+      if (selectedMeetingIdRef.current === meetingId) setTranscript(result);
+      if (remember) {
+        const { terms } = await api.getVocabulary();
+        await api.saveVocabulary([...terms, replace]);
+      }
+      return true;
+    } catch (e) {
+      setError(String(e));
+      return false;
+    }
+  };
+
   const handleNameSpeakers = async (names: Record<string, string>) => {
     if (!selectedMeetingId) return;
     let result: TranscriptResult | null = null;
@@ -170,6 +189,6 @@ export function useTranscript({
 
   return {
     job, transcript, setTranscript, liveTranscript, showStopped,
-    handleTranscribe, handleRenameSpeaker, handleEditLine, handleMoveLines, handleNameSpeakers,
+    handleTranscribe, handleRenameSpeaker, handleEditLine, handleMoveLines, handleReplaceWords, handleNameSpeakers,
   };
 }

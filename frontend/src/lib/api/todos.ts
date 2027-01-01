@@ -5,7 +5,10 @@ export interface Todo {
   recording_id: string;
   task: string;
   owner: string | null;
+  /** The words used in the meeting, or a date the user set. */
   due: string | null;
+  /** The day `due` means, as YYYY-MM-DD, when it can be told. */
+  due_date: string | null;
   /** "replaced" was open, but a newer summary of the meeting leaves it out. */
   status: "open" | "done" | "deleted" | "replaced";
   changed_at: string | null;
@@ -27,6 +30,9 @@ export const todosApi = {
 
   setTodoOwner: (todoId: string, owner: string | null) =>
     request<Todo>(`/api/todos/${todoId}/owner`, { method: "PATCH", body: JSON.stringify({ owner }) }),
+
+  setTodoDue: (todoId: string, due: string | null) =>
+    request<Todo>(`/api/todos/${todoId}/due`, { method: "PATCH", body: JSON.stringify({ due }) }),
 
   /** Returns the to-dos that changed. */
   updateTodos: (ids: string[], status: "open" | "done" | "deleted") =>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { api, type RecordingListItem, type SummaryJob, type SummaryResult } from "@/lib/api";
+import { api, type RecordingListItem, type SummaryJob, type SummaryResult, type Todo } from "@/lib/api";
+import { byDue } from "@/lib/todos";
 
 /** Monday to Sunday in the user's time zone. 0 is this week, -1 the one before. */
 export function weekOf(offset: number): { start: Date; end: Date } {
@@ -49,4 +50,29 @@ export function useSummaries(meetings: RecordingListItem[], jobs: Record<string,
 
   // Never another week's.
   return loaded?.wanted === wanted ? loaded : null;
+}
+
+/** The recap as plain text, to paste into a message or a document. */
+export function recapText(
+  title: string,
+  groups: { name: string; decisions: string[]; todos: Todo[] }[],
+  earlier: Todo[],
+): string {
+  const line = (todo: Todo) => {
+    // A date alone reads wrongly later, so "Today" isn't used here.
+    const due = todo.due_date
+      ? new Date(`${todo.due_date}T00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
+      : todo.due;
+    const details = [todo.owner, due && `due ${due}`].filter(Boolean).join(", ");
+    return `- ${todo.task}${details ? ` (${details})` : ""}`;
+  };
+  const list = (heading: string, lines: string[]) => (lines.length ? [[heading, ...lines].join("\n")] : []);
+  return [
+    title,
+    ...groups.flatMap((group) => [
+      ...list(`${group.name}: decisions`, group.decisions.map((d) => `- ${d}`)),
+      ...list(`${group.name}: open to-dos`, [...group.todos].sort(byDue).map(line)),
+    ]),
+    ...list("Still open from earlier", [...earlier].sort(byDue).map(line)),
+  ].join("\n\n");
 }

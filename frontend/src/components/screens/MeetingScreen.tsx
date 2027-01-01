@@ -38,6 +38,7 @@ interface Props {
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
   onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
   onMoveLines: React.ComponentProps<typeof TranscriptView>["onMoveLines"];
+  onReplaceWords: React.ComponentProps<typeof TranscriptView>["onReplaceWords"];
   /** Rejects if the names, by current label, couldn't be saved. */
   onNameSpeakers: (names: Record<string, string>) => Promise<void>;
   onRename: (name: string) => void;
@@ -77,6 +78,7 @@ export function MeetingScreen({
   onRenameSpeaker,
   onEditLine,
   onMoveLines,
+  onReplaceWords,
   onNameSpeakers,
   onRename,
   onDeleteMark,
@@ -410,6 +412,7 @@ export function MeetingScreen({
                 speakerSuggestions={suggestions}
                 onEditLine={onEditLine}
                 onMoveLines={onMoveLines}
+                onReplaceWords={onReplaceWords}
                 currentLine={currentLine}
                 marks={recording.marks}
                 playingClip={playingClip}

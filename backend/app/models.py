@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import Literal
 
@@ -207,6 +207,21 @@ class LinesMoveRequest(BaseModel):
     speaker: str = Field(min_length=1)
 
 
+class ReplaceWordsRequest(BaseModel):
+    """A misheard word or phrase, and what was said."""
+
+    find: str = Field(min_length=1)
+    replace: str = Field(min_length=1)
+
+    @field_validator("find", "replace")
+    @classmethod
+    def _trim(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be blank")
+        return value
+
+
 class LineEditRequest(BaseModel):
     """A correction to one line. What isn't given stays as it is."""
 
@@ -302,6 +317,8 @@ class Todo(BaseModel):
     task: str
     owner: str | None = None
     due: str | None = None
+    # The day `due` means, as YYYY-MM-DD, worked out from the meeting's date.
+    due_date: str | None = None
     status: TodoStatus = TodoStatus.OPEN
     # When the status last changed. None for one that has always been open.
     changed_at: str | None = None
@@ -316,6 +333,13 @@ class Todo(BaseModel):
     # For a chosen "Speaker N": when their first line starts. Transcribing again
     # can give the number to someone else.
     owner_heard: float | None = None
+    # The user set the due date, so a new summary doesn't change it.
+    due_chosen: bool = False
+
+
+class TodoDueRequest(BaseModel):
+    # None for no due date.
+    due: date | None = None
 
 
 class TodoOwnerRequest(BaseModel):
