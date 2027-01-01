@@ -6,7 +6,7 @@ on:
   push:
     tags: ["v*.*.*"]
   pull_request:
-    paths: ["electron/**", "scripts/version.sh", "Makefile", ".github/workflows/package.yml"]
+    paths: ["electron/**", ".nvmrc", "scripts/version.sh", "Makefile", ".github/workflows/package.yml"]
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - run: make package
       - name: Check the app's version and signature
         run: |
