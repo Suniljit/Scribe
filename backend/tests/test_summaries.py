@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import (
+    library,
     llm,
     local_model,
     storage,
@@ -65,6 +66,7 @@ def prompts(tmp_path, monkeypatch):
     """Isolated storage and a stand-in model. Returns the prompts it was sent."""
     monkeypatch.setattr(storage, "RECORDINGS_DIR", tmp_path)
     monkeypatch.setattr(summary_settings, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(library, "DATA_DIR", tmp_path)
     for module, name in (
         (transcription, "TRANSCRIPTS_DIR"),
         (summarization, "SUMMARIES_DIR"),
@@ -277,6 +279,19 @@ def test_runs_automatically_with_the_chosen_template(client):
 
     assert wait_for_job(client)["status"] == "done"
     assert client.get(URL).json()["template_id"] == "standup"
+
+
+@pytest.mark.parametrize(
+    ("chosen", "used"), [("one-on-one", "one-on-one"), ("deleted", "standup")]
+)
+def test_a_projects_own_template_is_used(client, chosen, used):
+    client.patch("/api/summary/settings", json={"template_id": "standup"})
+    project = library.Project(id="p", name="P", createdAt="", templateId=chosen)
+    library.save_projects(library.Projects(projects=[project], assignments={ID: "p"}))
+    summarization.summarize_automatically(ID)
+
+    assert wait_for_job(client)["status"] == "done"
+    assert client.get(URL).json()["template_id"] == used
 
 
 def test_does_not_run_automatically_when_turned_off(client, prompts):

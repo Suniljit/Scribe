@@ -5,22 +5,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AboutCard } from "@/components/AboutCard";
 import { BackupCard } from "@/components/BackupCard";
 import { CreditsCard } from "@/components/CreditsCard";
-import { DeviceSelector } from "@/components/DeviceSelector";
 import { SavedVoicesCard } from "@/components/SavedVoicesCard";
 import { SettingsNav, SettingsSection } from "@/components/settings/SettingsNav";
+import { OpenAtLoginCard } from "@/components/OpenAtLoginCard";
 import { StorageCard } from "@/components/StorageCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { VocabularyCard } from "@/components/VocabularyCard";
-import { CHAT_ENABLED } from "@/lib/chat";
-import { AUDIO_RETENTION_OPTIONS, MARK_SHORTCUTS, NOTE_SHORTCUTS, QUIET_REMINDER_OPTIONS, type ModelLocation, type Settings } from "@/lib/settings";
-import type { AudioDevice } from "@/lib/api";
+import { AUDIO_RETENTION_OPTIONS, MARK_SHORTCUTS, NOTE_SHORTCUTS, QUIET_REMINDER_OPTIONS, type Settings } from "@/lib/settings";
 import type { CaptureMode } from "@/lib/capture";
 
 interface Props {
   settings: Settings;
   onUpdate: (patch: Partial<Settings>) => void;
   captureMode: CaptureMode;
-  devices: AudioDevice[];
   onOpenSetupGuide: () => void;
   /** Call after audio is deleted here, so that meetings stop offering it. */
   onAudioDeleted: () => void;
@@ -35,27 +32,7 @@ const SECTIONS = [
   { id: "about", title: "Help and about" },
 ] as const;
 
-function ModelRow({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: ModelLocation;
-  onChange: (v: ModelLocation) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between py-2">
-      <span className="text-sm">{label}</span>
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">{value === "cloud" ? "Cloud" : "Local"}</span>
-        <Switch checked={value === "cloud"} onCheckedChange={(checked) => onChange(checked ? "cloud" : "local")} />
-      </div>
-    </div>
-  );
-}
-
-export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpenSetupGuide, onAudioDeleted }: Props) {
+export function SettingsScreen({ settings, onUpdate, captureMode, onOpenSetupGuide, onAudioDeleted }: Props) {
   // Bumped when a model is removed, so the cards above look again.
   const [removals, setRemovals] = useState(0);
 
@@ -77,33 +54,11 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
 
         <div className="flex min-w-0 flex-1 flex-col gap-8">
           <SettingsSection {...SECTIONS[0]}>
-          <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Default Devices</p>
-            {captureMode === "coreaudio-manual" ? (
-              <div className="flex flex-col gap-3">
-                <DeviceSelector
-                  label="Microphone"
-                  devices={devices}
-                  value={settings.defaultMicIndex}
-                  onChange={(v) => onUpdate({ defaultMicIndex: v })}
-                  allowNone
-                />
-                <DeviceSelector
-                  label="Speaker / loopback"
-                  devices={devices.filter((d) => d.is_likely_loopback)}
-                  value={settings.defaultSpeakerIndex}
-                  onChange={(v) => onUpdate({ defaultSpeakerIndex: v })}
-                  allowNone
-                />
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {captureMode === "electron-loopback"
-                  ? "System audio is captured automatically on this platform — there's no device to default."
-                  : "Device defaults aren't available in this mode — sharing your screen at recording time includes its audio."}
-              </p>
-            )}
-          </div>
+          {captureMode === "coreaudio-manual" && (
+            <p className="text-sm text-muted-foreground">Choose your microphone when you start a recording.</p>
+          )}
+
+          {captureMode === "electron-loopback" && <OpenAtLoginCard />}
 
           {captureMode === "electron-loopback" && (
             <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
@@ -231,13 +186,6 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
           </SettingsSection>
 
           <SettingsSection {...SECTIONS[2]}>
-          {CHAT_ENABLED && (
-            <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Models</p>
-              <ModelRow label="Chat" value={settings.chatModel} onChange={(v) => onUpdate({ chatModel: v })} />
-            </div>
-          )}
-
           <SummarySettingsCard key={removals} />
           </SettingsSection>
 

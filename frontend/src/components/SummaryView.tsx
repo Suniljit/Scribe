@@ -3,17 +3,17 @@ import { Check, Copy, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/common";
-import { DownloadMenu } from "@/components/DownloadMenu";
 import { ExternalAiDialog } from "@/components/ExternalAiDialog";
 import { SummarySectionCard, type SectionChange } from "@/components/SummarySectionCard";
 import type { SourceControls } from "@/components/SummarySources";
-import { summaryExports } from "@/lib/exports";
 import { api, type SummaryJob, type SummaryResult, type SummarySection, type SummaryTemplate, type Todo } from "@/lib/api";
 
 interface Props {
   recordingId: string;
   title: string;
   job: SummaryJob | undefined;
+  /** The template chosen for the meeting's project, if any. */
+  projectTemplateId?: string;
   /** This meeting's to-dos, for what the user did to each. */
   todos: Todo[];
   highlightedTodoId: string | null;
@@ -36,7 +36,7 @@ function inReadingOrder(sections: SummarySection[]) {
 
 const NO_TODOS: SummarySection = { title: "To-dos", kind: "todos", always_show: true, text: "", items: [], todos: [] };
 
-export function SummaryView({ recordingId, title, job, todos, highlightedTodoId, transcribing, onGenerate, sources, onSetTodoStatus, onEdited }: Props) {
+export function SummaryView({ recordingId, title, job, projectTemplateId, todos, highlightedTodoId, transcribing, onGenerate, sources, onSetTodoStatus, onEdited }: Props) {
   const [summary, setSummary] = useState<SummaryResult | null>(null);
   const [templates, setTemplates] = useState<SummaryTemplate[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -80,7 +80,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
 
   // A summary can be from a template that has since been deleted.
   const templateId =
-    [chosen, summary?.template_id, defaultTemplate].find((id) => templates.some((t) => t.id === id)) ?? "general";
+    [chosen, summary?.template_id, projectTemplateId, defaultTemplate].find((id) => templates.some((t) => t.id === id)) ?? "general";
   const template = templates.find((t) => t.id === templateId);
 
   if (running) {
@@ -141,7 +141,6 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
       </Button>
       {summary && (
         <>
-          <DownloadMenu options={summaryExports(recordingId, title)} />
           <Button variant="ghost" onClick={copy}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
             {copied ? "Copied" : "Copy"}

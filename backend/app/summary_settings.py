@@ -7,6 +7,9 @@ from pydantic import BaseModel
 from app.config import DATA_DIR, LOCAL_SUMMARY_MODEL
 from app.storage import write_private
 
+# Less accurate than the default, so no longer offered.
+RETIRED_LOCAL_MODEL = "mlx-community/gemma-4-e4b-it-4bit"
+
 KeySource = Literal["saved", "environment"]
 Provider = Literal["local", "openai", "anthropic", "openrouter"]
 
@@ -34,8 +37,9 @@ class SummarySettings(BaseModel):
 
     def model_for(self, provider: Provider) -> str:
         model = self.models.get(provider)
-        # Earlier versions saved Ollama names, like "gemma4:e4b".
-        if provider == "local" and model and "/" not in model:
+        # Earlier versions saved Ollama names, like "gemma4:e4b", and offered a
+        # model that is gone from the list.
+        if provider == "local" and model and ("/" not in model or model == RETIRED_LOCAL_MODEL):
             model = None
         return model or DEFAULT_MODELS[provider]
 

@@ -38,11 +38,8 @@ _log = logging.getLogger(__name__)
 
 _MANIFEST = "scribe-backup.json"
 _AUDIO_FIELDS = ("audio_path", "mic_audio_path", "speaker_audio_path")
-# Options that belong to one Mac. Its audio devices have their own numbers, and
-# bringing over automatic deletion could delete audio nobody asked it to.
+# Options that belong to one Mac. Bringing over automatic deletion could delete audio nobody asked it to.
 _LOCAL_PREFERENCES = {
-    "defaultMicIndex",
-    "defaultSpeakerIndex",
     "setupGuideDone",
     audio_files.RETENTION_PREFERENCE,
 }

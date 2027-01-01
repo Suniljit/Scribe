@@ -19,6 +19,12 @@ const WORKLET_URL = "/worklet-processor.js";
 
 export type Permission = "microphone" | "systemAudio";
 
+/** `available` is false outside the installed app, which has nothing to open. */
+export interface OpenAtLogin {
+  available: boolean;
+  enabled: boolean;
+}
+
 declare global {
   interface Window {
     scribeNative?: {
@@ -32,6 +38,8 @@ declare global {
         recordingPausedAt: number | null;
       }) => void;
       recordingFailed: () => void;
+      getOpenAtLogin: () => Promise<OpenAtLogin | null>;
+      setOpenAtLogin: (on: boolean) => Promise<OpenAtLogin>;
       summaryReady: (id: string, name: string) => void;
       /** Shows the "Still recording?" reminder, or closes it with `null`. */
       setQuietReminder: (minutes: number | null) => void;
