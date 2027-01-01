@@ -5,7 +5,8 @@ at least one of its words in the line. "Traps" are things that must not appear:
 rejected ideas, values that were later changed, and passing suggestions.
 
 "dev" meetings are for trying changes. "test" meetings are only for checking the
-chosen one, so that the prompt isn't fitted to its own exam.
+chosen one, so that the prompt isn't fitted to its own exam. "new" ones were
+written to check asking for the to-dos a second time, and have now been seen.
 """
 
 from dataclasses import dataclass
@@ -369,4 +370,308 @@ QUARTER = Meeting(
     todo_traps=[[["dark mode"]]],
 )
 
-MEETINGS = [LAUNCH, OFFSITE, INCIDENT, HIRING, QUARTER]
+BAKERY = Meeting(
+    id="bakery",
+    group="new",
+    lines=_lines("""
+    1: Right, the second shop. We get the keys on Monday.
+    2: The oven people can only install on the ninth.
+    1: Then the ninth it is. What about the counter?
+    3: The joiner quoted two thousand one hundred. I think that's fair.
+    1: Yes, go with the joiner.
+    3: I'll confirm with him this afternoon.
+    2: The card machine for the new till hasn't been ordered.
+    1: That has to happen before we open. Who's got time?
+    2: Not me this week.
+    3: Not me either.
+    1: Okay, leave it hanging for now, but it needs ordering.
+    2: Opening date. I had said the first of May.
+    1: The hygiene inspection might not be done by then.
+    3: Fifteenth would be safer.
+    1: Fifteenth of May. Agreed?
+    2: Agreed.
+    1: Can you book the inspection, Speaker 2?
+    2: Yes, I'll ring the council tomorrow.
+    3: Should we do a loyalty card?
+    2: Paper ones get lost. An app is too much money.
+    1: Let's not bother with a loyalty scheme at launch.
+    3: We do need two more people on the counter.
+    1: I'll write the job post tonight.
+    3: And someone has to train them on the coffee machine.
+    1: True. No idea who yet.
+    2: The flour supplier wants an updated standing order for two shops.
+    3: I'll work out the quantities and send it to them.
+    1: Oh, and the sign. Did the sign get ordered?
+    2: Done last week, it's being made.
+    1: Brilliant.
+    """),
+    todos=[
+        Todo([["joiner", "counter"]], "Speaker 3"),
+        Todo([["card machine", "card reader", "payment terminal", "card terminal"]], ""),
+        Todo([["inspection", "council"]], "Speaker 2"),
+        Todo([["job", "advert", "vacanc", "recruit", "hiring"]], "Speaker 1"),
+        Todo([["train"]], ""),
+        Todo([["flour", "standing order", "supplier"]], "Speaker 3"),
+    ],
+    decisions=[
+        [["joiner"]],
+        [["15", "fifteenth"]],
+        [["loyalty"]],
+    ],
+    decision_traps=[[["1 may", "1st of may", "first of may", "may 1st"], ["will open", "opening date is", "opens on", "set for"]]],
+    todo_traps=[[["loyalty"]], [["order the sign", "ordering the sign", "order a sign"]]],
+)
+
+SCHOOL = Meeting(
+    id="school",
+    group="new",
+    lines=_lines("""
+    1: The summer fair. Six weeks away.
+    2: Last year we ran out of change by two o'clock.
+    1: Can you get a bigger float from the bank this time?
+    2: Yes, I'll sort that.
+    3: The field's booked, but the council licence for the raffle isn't applied for.
+    1: Does anyone know how?
+    3: Not really. It does need doing though, or we can't sell tickets.
+    1: We'll have to find someone.
+    2: Bouncy castle. Same company as before?
+    3: They've gone bust. There's another one in town, a bit dearer.
+    1: Book the new one. Speaker 3, is that you?
+    3: Fine, I'll book it.
+    2: What about a dog show?
+    1: The head said no dogs on the field. So that's out.
+    3: Food. Burgers or a food van?
+    2: A van means no washing up and no volunteers on a grill.
+    1: Food van, then.
+    2: I know a man with a pizza van. I'll message him.
+    1: Volunteers. We need a rota.
+    3: Somebody has to draw it up.
+    2: I would, but I did it the last two years.
+    1: Let's not pin it on anyone today.
+    1: I'll email the parents asking for cake donations on Friday.
+    3: Should we move it to Sunday? 
+    2: Church clashes.
+    1: Keep it on Saturday.
+    3: The first aider from last year, are they coming?
+    1: I don't know. I'll check with them.
+    2: And the posters, can you do those, Speaker 3?
+    3: Honestly no, I haven't got time.
+    1: Okay. Posters still need doing, then.
+    2: Ask me again if nobody steps up, but don't put me down.
+    """),
+    todos=[
+        Todo([["float", "change", "bank"]], "Speaker 2"),
+        Todo([["licen", "raffle"]], ""),
+        Todo([["bouncy", "castle"]], "Speaker 3"),
+        Todo([["pizza", "van"]], "Speaker 2"),
+        Todo([["rota", "schedule"]], ""),
+        Todo([["cake", "parents"]], "Speaker 1"),
+        Todo([["first aid"]], "Speaker 1"),
+        Todo([["poster"]], ""),
+    ],
+    decisions=[
+        [["bouncy", "castle"]],
+        [["van"]],
+        [["saturday"]],
+    ],
+    decision_traps=[[["dog show"], ["will be held", "will include", "will have", "to hold a", "to run a"]]],
+    todo_traps=[[["dog show"]]],
+)
+
+DATA = Meeting(
+    id="warehouse",
+    group="new",
+    lines=_lines("""
+    1: The warehouse scanners. Where are we?
+    2: Twelve of the twenty are dropping off the network near bay four.
+    3: It's the access point. There's only one for that whole end.
+    1: Fix?
+    3: A second access point. I can install it Thursday if one's ordered.
+    1: Speaker 2, order it today?
+    2: Will do.
+    3: The firmware on the scanners is also two versions behind.
+    2: Updating them takes an hour each.
+    1: Do we need to?
+    3: Probably, but not before the stock count. Park it until July.
+    1: Fine, no firmware updates before the count.
+    2: The stock count itself. We said the twenty eighth.
+    1: Finance want it on the thirtieth now, month end.
+    2: Thirtieth it is.
+    3: Who's writing the count instructions for the temps?
+    1: Hm. That needs doing and I'm not volunteering.
+    2: Nor me.
+    1: Okay, it's open.
+    2: I'll ask the agency for six temps.
+    3: The label printer in goods-in keeps jamming.
+    1: Someone should call the supplier about it.
+    3: Yeah.
+    1: I'll tell the night shift about the new count date.
+    2: One small thing, I'll note down the bay four fault in the log so we have it.
+    1: Good. Could we switch to RFID tags at some point?
+    3: Nice idea, very expensive. Not this year.
+    1: Agreed.
+    2: The fire exit by bay two is half blocked with pallets.
+    3: I'll move them now, after this.
+    """),
+    todos=[
+        Todo([["access point"], ["order", "buy", "purchase"]], "Speaker 2"),
+        Todo([["install"]], "Speaker 3"),
+        Todo([["instruction", "guide"]], ""),
+        Todo([["temp", "agency"], ["ask", "request", "book", "arrange", "hire", "six", "contact"]], "Speaker 2"),
+        Todo([["printer", "supplier"]], ""),
+        Todo([["night"]], "Speaker 1"),
+        Todo([["log", "record", "note"], ["fault", "bay four", "bay 4", "issue"]], "Speaker 2"),
+        Todo([["pallet", "fire exit"]], "Speaker 3"),
+    ],
+    decisions=[
+        [["access point"]],
+        [["firmware"]],
+        [["30", "thirtieth", "month end", "month-end"]],
+    ],
+    decision_traps=[[["rfid"], ["will switch", "will adopt", "decided to switch", "will move to"]]],
+    todo_traps=[[["rfid"]], [["firmware"]]],
+)
+
+CLINIC = Meeting(
+    id="clinic",
+    group="new",
+    lines=_lines("""
+    1: Missed appointments are up again. Fourteen percent last month.
+    2: The text reminders only go out the day before.
+    3: Two days before would give people time to cancel.
+    1: Let's do two days before and again on the morning.
+    2: I can change the reminder settings, that's easy.
+    1: Please. The cancellation line, does anyone answer it?
+    3: It goes to voicemail after five and nobody checks it until lunch.
+    1: From Monday reception checks it first thing. Everyone happy?
+    3: Yes.
+    2: Yes.
+    3: I'll let reception know.
+    1: Should we charge for missed appointments?
+    2: We'd lose patients and the admin isn't worth it.
+    1: No charge, then. 
+    3: The leaflet in the waiting room still has the old phone number.
+    1: That needs reprinting. I don't mind who.
+    2: Noted.
+    1: The flu clinic dates. Have the vaccines been ordered?
+    3: Ordered in March.
+    1: Good. We do need to publish the dates on the website.
+    2: I haven't got the login.
+    3: Nor me. Someone will have to chase that.
+    1: Right.
+    1: I'll pull the missed appointment figures again in six weeks so we can see if it worked.
+    2: And the new physio starts on the third. She'll need a room.
+    3: I'll sort out the room rota.
+    1: Could you also find out what the reminder texts cost, Speaker 2? Twice as many means twice the bill.
+    2: Sure, I'll check.
+    """),
+    todos=[
+        Todo([["reminder"], ["setting", "change", "update", "configur", "schedule", "adjust", "two days"]], "Speaker 2"),
+        Todo([["reception"]], "Speaker 3"),
+        Todo([["leaflet", "reprint"]], ""),
+        Todo([["website", "login", "publish"]], ""),
+        Todo([["missed", "figure", "attendance", "did not attend", "no-show"]], "Speaker 1"),
+        Todo([["room"]], "Speaker 3"),
+        Todo([["cost", "price", "bill"]], "Speaker 2"),
+    ],
+    decisions=[
+        [["two days", "2 days"]],
+        [["voicemail", "cancellation", "first thing"]],
+        [["charg", "fee"]],
+    ],
+    decision_traps=[],
+    todo_traps=[[["order the vaccine", "order vaccine", "ordering vaccine"]], [["introduce a charge", "implement a charge"]]],
+)
+
+_CHAT = """
+    2: Did anyone else get stuck behind that tractor this morning?
+    1: Twenty minutes. I nearly turned round.
+    3: I came on the train. It was on time, for once.
+    2: Mark the calendar.
+    3: The coffee on board was terrible, though.
+    1: It always is. Right, sorry, carry on.
+"""
+
+_FESTIVAL_A = """
+    1: Festival planning. Tickets first.
+    2: We've sold six hundred of a thousand.
+    1: Good for this stage. Price rise?
+    3: We said it would go up on the first of June.
+    1: Let's bring that forward to the fifteenth of May.
+    2: Okay, fifteenth of May.
+    2: I'll update the ticket page with the new price.
+    1: The headline act wants half the fee up front.
+    3: We can't without the grant money.
+    1: Has the grant report gone in? They won't pay until it has.
+    3: Not written. Someone has to, and soon.
+    2: It's not mine.
+    1: I know. We'll work out who.
+    1: I'll ring the act's agent and ask for thirty percent instead.
+    3: Toilets. Last year was grim.
+    2: Double them.
+    1: Agreed, twice as many toilets.
+    3: I'll get a quote from the hire firm.
+"""
+
+_FESTIVAL_B = """
+    1: Site safety next.
+    3: The insurer wants the updated risk assessment.
+    1: Can you do that, Speaker 3?
+    3: Yes, by the end of the month.
+    2: Parking. The farmer next door offered his lower field.
+    1: Is it free?
+    2: He wants a donation to the village hall.
+    1: Fine, we'll take the lower field.
+    2: I'll thank him and confirm.
+    1: It'll need signs from the main road. Who's making them is anyone's guess.
+    3: There was talk of a second stage.
+    2: We can't staff it.
+    1: No second stage this year.
+    3: Water points. The environmental people require two.
+    1: Somebody needs to find out where the mains tap is on that field.
+    2: Yeah.
+    1: The volunteer briefing pack from last year is out of date.
+    2: I can revise it once the site map's done.
+    3: The site map is mine, I'll have it next week.
+    1: And I'll send round the minutes tonight.
+"""
+
+FESTIVAL = Meeting(
+    id="festival",
+    group="new",
+    lines=_lines(_FESTIVAL_A + _CHAT * 6 + _FESTIVAL_B + _CHAT * 4),
+    todos=[
+        Todo([["ticket"], ["page", "price", "website", "update"]], "Speaker 2"),
+        Todo([["grant"]], ""),
+        Todo([["agent", "30", "thirty", "deposit", "upfront", "up-front", "up front"]], "Speaker 1"),
+        Todo([["toilet"]], "Speaker 3"),
+        Todo([["risk assessment"]], "Speaker 3"),
+        Todo([["farmer", "field", "parking"]], "Speaker 2"),
+        Todo([["sign"]], ""),
+        Todo([["tap", "water"]], ""),
+        Todo([["briefing", "pack"]], "Speaker 2"),
+        Todo([["site map"]], "Speaker 3"),
+        Todo([["minutes"]], "Speaker 1"),
+    ],
+    decisions=[
+        [["15", "fifteenth"]],
+        [["toilet"]],
+        [["field"]],
+        [["second stage"]],
+    ],
+    decision_traps=[],
+    todo_traps=[[["second stage"]]],
+)
+
+MEETINGS = [
+    LAUNCH,
+    OFFSITE,
+    INCIDENT,
+    HIRING,
+    QUARTER,
+    BAKERY,
+    SCHOOL,
+    DATA,
+    CLINIC,
+    FESTIVAL,
+]

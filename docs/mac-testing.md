@@ -39,6 +39,8 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] Due dates on to-dos from a real summary, and changing one
 - [ ] Replace a misheard word on a long transcript
 - [ ] Copy the weekly recap, and an exported summary with My notes
+- [ ] A long meeting summarized on the Mac's own model: how long the second pass
+      for to-dos adds, and whether the extra to-dos are right
 
 ## Finding things
 

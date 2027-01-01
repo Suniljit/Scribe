@@ -38,15 +38,22 @@ def ask(system: str, prompt: str, template: SummaryTemplate) -> dict[str, Any]:
     return generate_json("local", LOCAL_SUMMARY_MODEL, None, system, prompt, schema)
 
 
+def _app_ask(
+    prompt: str,
+    asked: SummaryTemplate = GENERAL,
+    system: str = summarization._SYSTEM,
+) -> dict[str, Any]:
+    return ask(system, prompt, asked)
+
+
 def app(text: str) -> dict[str, Any]:
-    """What the app does now."""
-    return summarization._ask_in_parts(
-        lambda prompt, asked=GENERAL: ask(summarization._SYSTEM, prompt, asked),
-        GENERAL,
-        text,
-        "",
-        [],
-    )
+    """What the app does now: the summary, then the to-dos asked for again."""
+    return summarization._ask_locally(_app_ask, GENERAL, text, "", [])
+
+
+def one_pass(text: str) -> dict[str, Any]:
+    """The summary's request alone."""
+    return summarization._ask_in_parts(_app_ask, GENERAL, text, "", [])
 
 
 TODO_GUIDANCE = (
@@ -101,30 +108,17 @@ def _with_todo_guidance(guidance: str) -> SummaryTemplate:
     return GENERAL.model_copy(update={"sections": sections})
 
 
-UNOWNED_GUIDANCE = (
-    GENERAL.sections[2].guidance
-    + ' Work that nobody took is still a to-do: list it here with "" as owner, '
-    "not only under risks or open questions."
-)
-
-R1 = (
-    "\n- Work that someone says has to be done is a to-do even when nobody takes "
-    'it on. List it with the to-dos and leave its owner as "", not as a risk or an '
-    "open question. Raising it, or putting off the choice of who does it, doesn't "
-    "make someone its owner."
-)
-R2 = (
-    '\n- An "I\'ll ..." is a to-do even when it is small or follows a decision, '
-    "such as writing something down or telling someone."
-)
 def r12_unowned(text: str) -> dict[str, Any]:
     """Work nobody took is a to-do: in its guidance and in two more rules."""
-    template = _with_todo_guidance(UNOWNED_GUIDANCE)
-    return _asked(text, template, summarization._SYSTEM + R1 + R2)
+    template = _with_todo_guidance(
+        GENERAL.sections[2].guidance + summarization.UNCLAIMED_GUIDANCE
+    )
+    return _asked(text, template, summarization._SYSTEM + summarization.UNCLAIMED_RULES)
 
 
 VARIANTS: dict[str, Callable[[str], dict[str, Any]]] = {
     "app": app,
+    "one_pass": one_pass,
     "guidance": guidance,
     "second_pass": second_pass,
     "r12_unowned": r12_unowned,
@@ -190,7 +184,7 @@ def score(meeting: Meeting, sections: list[SummarySection]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--variants", default=",".join(VARIANTS))
-    parser.add_argument("--group", choices=["dev", "test", "all"], default="all")
+    parser.add_argument("--group", choices=["dev", "test", "new", "all"], default="all")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--out", default="evals/results.json")
     args = parser.parse_args()
