@@ -304,6 +304,8 @@ app.whenReady().then(async () => {
   enableSystemAudioCapture();
   clearCachedAudio();
   addAppMenu();
+  // The packaged app has the icon in its bundle. From the repo it is Electron's own.
+  if (!app.isPackaged) app.dock?.setIcon(path.join(__dirname, "..", "build", "icon.png"));
   menuBar.show();
   // At login only the menu bar item appears. The hidden page still hears calls.
   await createWindow({ show: !process.argv.includes(AT_LOGIN) });
