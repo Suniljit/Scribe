@@ -11,7 +11,7 @@ import { StorageCard } from "@/components/StorageCard";
 import { SummarySettingsCard } from "@/components/SummarySettingsCard";
 import { VocabularyCard } from "@/components/VocabularyCard";
 import { CHAT_ENABLED } from "@/lib/chat";
-import { AUDIO_RETENTION_OPTIONS, MARK_SHORTCUTS, NOTE_SHORTCUTS, type ModelLocation, type Settings } from "@/lib/settings";
+import { AUDIO_RETENTION_OPTIONS, MARK_SHORTCUTS, NOTE_SHORTCUTS, QUIET_REMINDER_OPTIONS, type ModelLocation, type Settings } from "@/lib/settings";
 import type { AudioDevice } from "@/lib/api";
 import type { CaptureMode } from "@/lib/capture";
 
@@ -122,6 +122,37 @@ export function SettingsScreen({ settings, onUpdate, captureMode, devices, onOpe
                   checked={settings.callPrompt}
                   onCheckedChange={(checked) => onUpdate({ callPrompt: checked })}
                 />
+              </div>
+            </div>
+          )}
+
+          {captureMode !== "coreaudio-manual" && (
+            <div className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Forgotten recordings</p>
+              <div className="flex items-center justify-between gap-4 py-2">
+                <div>
+                  <p id="quiet-reminder-label" className="text-sm">
+                    Ask “Still recording?” after silence
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Reminds you if you and the call have both been quiet. It never stops the recording by itself.
+                  </p>
+                </div>
+                <Select
+                  value={String(settings.quietReminderMinutes)}
+                  onValueChange={(v) => onUpdate({ quietReminderMinutes: Number(v) })}
+                >
+                  <SelectTrigger aria-labelledby="quiet-reminder-label" className="w-64">
+                    <SelectValue>{QUIET_REMINDER_OPTIONS[settings.quietReminderMinutes]}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(QUIET_REMINDER_OPTIONS).map(([minutes, label]) => (
+                      <SelectItem key={minutes} value={minutes}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           )}

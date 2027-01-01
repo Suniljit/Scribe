@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CircleAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Attention } from "@/lib/attention";
-import { formatDay, formatTimeOfDay } from "@/lib/dates";
+import { formatDayTime } from "@/lib/dates";
 
 const SHOWN = 3;
 
@@ -25,7 +25,7 @@ export function AttentionList({ items, onOpen, onDismiss }: Props) {
             <button onClick={() => onOpen(item)} className="min-w-0 flex-1 text-left">
               <p className="truncate text-sm font-semibold">{item.problem}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {item.meeting.name} · {formatDay(item.meeting.created_at)}, {formatTimeOfDay(item.meeting.created_at)}
+                {item.meeting.name} · {formatDayTime(item.meeting.created_at)}
               </p>
             </button>
             <Button

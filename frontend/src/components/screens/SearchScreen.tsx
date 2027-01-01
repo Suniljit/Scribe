@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner } from "@/components/common";
 import { api, type MeetingMatches, type RecordingMeta, type SearchMatch, type SearchTextPart } from "@/lib/api";
 import type { Project } from "@/lib/projects";
+import { formatDayTime } from "@/lib/dates";
 import { formatTime } from "@/lib/utils";
 
 const TYPING_PAUSE_MS = 150;
@@ -80,7 +81,7 @@ function MeetingResult({
           <Highlighted parts={result.name} />
         </span>
         <span className="block text-xs text-muted-foreground">
-          {new Date(recording.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · {project}
+          {formatDayTime(recording.created_at)} · {project}
         </span>
       </button>
       {shown.map((match, i) => (

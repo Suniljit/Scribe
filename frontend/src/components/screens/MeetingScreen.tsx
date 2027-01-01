@@ -12,6 +12,7 @@ import { NameSpeakersDialog } from "@/components/NameSpeakersDialog";
 import { SummaryView } from "@/components/SummaryView";
 import { TranscriptView, type CurrentLine } from "@/components/TranscriptView";
 import { TrimDialog } from "@/components/TrimDialog";
+import { formatDayTime } from "@/lib/dates";
 import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { unnamedSpeakers } from "@/lib/unnamedSpeakers";
 import { useSpeakerSuggestions } from "@/lib/speakerSuggestions";
@@ -218,13 +219,7 @@ export function MeetingScreen({
             </h1>
           )}
           <p className="text-xs text-muted-foreground">
-            {new Date(recording.created_at).toLocaleString(undefined, {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}
+            {formatDayTime(recording.created_at)}
           </p>
         </div>
 

@@ -15,6 +15,7 @@ import { LastTimeCard } from "@/components/LastTimeCard";
 import { HomeScreen } from "@/components/screens/HomeScreen";
 import { MeetingListScreen } from "@/components/screens/MeetingListScreen";
 import { MeetingScreen } from "@/components/screens/MeetingScreen";
+import { RecapScreen } from "@/components/screens/RecapScreen";
 import { SearchScreen } from "@/components/screens/SearchScreen";
 import { TemplatesScreen } from "@/components/screens/TemplatesScreen";
 import { TodosScreen } from "@/components/screens/TodosScreen";
@@ -25,6 +26,7 @@ import { useSummaryJobs } from "@/lib/summaries";
 import { useTodos } from "@/lib/todos";
 import { OwnerContext, type OwnerActions } from "@/lib/owners";
 import { useSettings } from "@/lib/settings";
+import { useQuietReminder } from "@/lib/quietReminder";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { findLastTime } from "@/lib/lastTime";
@@ -33,7 +35,7 @@ import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture, TrackLevels } from "@/lib/capture";
 import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult, TranscriptSegment, TrimPlan } from "@/lib/api";
 
-type Screen = "home" | "todos" | "templates" | "project" | "meeting" | "settings";
+type Screen = "home" | "recap" | "todos" | "templates" | "project" | "meeting" | "settings";
 
 function App() {
   const [captureMode] = useState(() => detectCaptureMode());
@@ -65,6 +67,8 @@ function App() {
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
   const [highlightedTodoId, setHighlightedTodoId] = useState<string | null>(null);
   const [tab, setTab] = useState<"summary" | "transcript">("summary");
+  // Kept here, so that going back to the recap shows the same week.
+  const [recapWeek, setRecapWeek] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [query, setQuery] = useState("");
   // Results cover the current screen, which comes back when the search is cleared.
@@ -84,6 +88,11 @@ function App() {
   const { todos, openCount: openTodoCount, refresh: refreshTodos, setStatus: setTodoStatus } = useTodos(summaryJobs);
   const { settings, update: updateSettings } = useSettings();
   const jobs = useMeetingStatuses(recordings);
+  const { quietMinutes, keepRecording } = useQuietReminder(
+    levels,
+    recordingPausedAt !== null,
+    settings.quietReminderMinutes,
+  );
   // Opens by itself only where there are no meetings yet, so not after an update.
   const [setupGuideOpen, setSetupGuideOpen] = useState(false);
   const setupGuideDoneRef = useRef(settings.setupGuideDone);
@@ -541,6 +550,11 @@ function App() {
     setChatOpen(false);
     setQuery("");
   };
+  const goRecap = () => {
+    setScreen("recap");
+    setChatOpen(false);
+    setQuery("");
+  };
   const goTodos = () => {
     setScreen("todos");
     setChatOpen(false);
@@ -592,6 +606,7 @@ function App() {
     const onStopRequest = () => void handleStop();
     window.addEventListener("scribe:start-recording", onStartRequest);
     window.addEventListener("scribe:stop-recording", onStopRequest);
+    window.addEventListener("scribe:keep-recording", keepRecording);
     const onMarkRequest = () => void handleMark();
     window.addEventListener("scribe:mark-moment", onMarkRequest);
     const onPauseRequest = () => void handleTogglePause();
@@ -615,6 +630,7 @@ function App() {
     return () => {
       window.removeEventListener("scribe:start-recording", onStartRequest);
       window.removeEventListener("scribe:stop-recording", onStopRequest);
+      window.removeEventListener("scribe:keep-recording", keepRecording);
       window.removeEventListener("scribe:mark-moment", onMarkRequest);
       window.removeEventListener("scribe:toggle-pause", onPauseRequest);
       window.removeEventListener("scribe:search", onSearchRequest);
@@ -634,6 +650,10 @@ function App() {
       recordingPausedAt,
     });
   }, [settings.callPrompt, settings.markShortcut, settings.noteShortcut, activeRecordingId, recordingStartedAt, recordingPausedAt]);
+
+  useEffect(() => {
+    window.scribeNative?.setQuietReminder(quietMinutes);
+  }, [quietMinutes]);
 
   const rowActions = {
     jobs,
@@ -690,6 +710,8 @@ function App() {
     ? "Search"
     : screen === "home"
       ? "Home"
+      : screen === "recap"
+        ? "Weekly recap"
       : screen === "todos"
         ? "To-dos"
       : screen === "templates"
@@ -725,6 +747,7 @@ function App() {
           onSearch={showResults}
           onHome={goHome}
           onTodos={goTodos}
+          onRecap={goRecap}
           onTemplates={goTemplates}
           onUnassigned={goUnassigned}
           onProject={goProject}
@@ -751,6 +774,8 @@ function App() {
             onMark={handleMark}
             onTogglePause={handleTogglePause}
             onStop={handleStop}
+            quietMinutes={quietMinutes}
+            onKeepRecording={keepRecording}
           />
         )}
         <AppNotices />
@@ -814,6 +839,21 @@ function App() {
             />
           )}
 
+          {!searching && screen === "recap" && (
+            <RecapScreen
+              week={recapWeek}
+              onWeekChange={setRecapWeek}
+              meetings={recordings}
+              projects={projects}
+              assignments={assignments}
+              summaryJobs={summaryJobs}
+              todos={todos}
+              onSetTodoStatus={setTodoStatus}
+              onOpenMeeting={(id) => openMeeting(id)}
+              onOpenTodo={(todo) => openMeeting(todo.recording_id, undefined, todo.id)}
+            />
+          )}
+
           {!searching && screen === "todos" && (
             <TodosScreen
               todos={todos}
@@ -843,6 +883,19 @@ function App() {
                     captureMode === "coreaudio-manual" && micIndex === null
                     ? undefined
                     : () => void handleStart(selectedProjectId)
+              }
+              onDeleteProject={
+                selectedProjectId === null
+                  ? undefined
+                  : () => {
+                      if (currentProjectMeetings.length > 0) {
+                        window.alert(`Move all ${currentProjectMeetings.length} meeting(s) out before deleting this project.`);
+                        return;
+                      }
+                      if (!window.confirm("Delete this project?")) return;
+                      deleteProject(selectedProjectId);
+                      goHome();
+                    }
               }
               onEditProject={
                 selectedProjectId === null
@@ -917,32 +970,14 @@ function App() {
           )}
         </div>
 
-        {!searching && screen === "project" && selectedProjectId !== null && (
-          <>
-            {CHAT_ENABLED && !chatOpen && (
-              <button
-                title="Chat about this project"
-                onClick={() => setChatOpen(true)}
-                className="absolute bottom-6 right-6 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30"
-              >
-                <MessageCircle className="size-5" />
-              </button>
-            )}
-            <button
-              className="absolute bottom-7 left-6 text-xs text-muted-foreground underline"
-              onClick={() => {
-                if (currentProjectMeetings.length > 0) {
-                  window.alert(`Move all ${currentProjectMeetings.length} meeting(s) out before deleting this project.`);
-                  return;
-                }
-                if (!window.confirm("Delete this project?")) return;
-                deleteProject(selectedProjectId);
-                goHome();
-              }}
-            >
-              Delete project
-            </button>
-          </>
+        {!searching && screen === "project" && selectedProjectId !== null && CHAT_ENABLED && !chatOpen && (
+          <button
+            title="Chat about this project"
+            onClick={() => setChatOpen(true)}
+            className="absolute bottom-6 right-6 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30"
+          >
+            <MessageCircle className="size-5" />
+          </button>
         )}
       </div>
 
