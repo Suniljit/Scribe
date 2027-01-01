@@ -335,6 +335,8 @@ def test_waits_for_the_user_when_setup_is_missing(
 def test_an_ollama_model_name_from_before_falls_back_to_the_default():
     settings = SummarySettings(models={"local": "gemma4:e4b"})
     assert settings.model_for("local") == DEFAULT_MODELS["local"]
+    settings.models["local"] = "mlx-community/gemma-4-E2B-it-qat-4bit"
+    assert settings.model_for("local") == DEFAULT_MODELS["local"]
     settings.models["local"] = "mlx-community/some-model"
     assert settings.model_for("local") == "mlx-community/some-model"
 

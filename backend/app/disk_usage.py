@@ -22,7 +22,7 @@ from app.config import (
 )
 from app.model_lists import LOCAL_MODELS
 from app.models import RecordingStatus
-from app.summary_settings import RETIRED_LOCAL_MODEL, load_settings
+from app.summary_settings import RETIRED_LOCAL_MODELS, load_settings
 
 _log = logging.getLogger(__name__)
 
@@ -86,7 +86,7 @@ def models() -> list[Item]:
             "Not the model chosen for summaries now.",
             [
                 repo
-                for repo in (*(m.id for m in LOCAL_MODELS), RETIRED_LOCAL_MODEL)
+                for repo in (*(m.id for m in LOCAL_MODELS), *RETIRED_LOCAL_MODELS)
                 if repo != summary
             ],
         ),

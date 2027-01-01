@@ -3,6 +3,7 @@ const path = require("node:path");
 const { BACKEND_PORT } = require("./backend");
 
 const EVENTS_URL = `ws://127.0.0.1:${BACKEND_PORT}/api/calls/events`;
+const LIBRARY_URL = `http://127.0.0.1:${BACKEND_PORT}/api/library`;
 // Sent by backend/app/routers/calls.py when this Mac can't detect calls.
 const CLOSE_UNAVAILABLE = 4501;
 const RETRY_MS = 5000;
@@ -15,6 +16,16 @@ const CALL_MISSING_MS = 30000;
 const WIDTH = 380;
 const HEIGHT = 124;
 const MARGIN = 16;
+
+// The projects a call can be recorded into. The prompt works without them.
+async function sendProjects(window) {
+  try {
+    const { projects } = await (await fetch(LIBRARY_URL)).json();
+    if (!window.isDestroyed()) window.webContents.send("call-prompt:projects", projects);
+  } catch (error) {
+    console.warn(`[calls] Couldn't list projects: ${error.message}`);
+  }
+}
 
 /** Asks whether to record when the backend sees a call start, and stops that
  * recording when the call ends (ADR 0012). `startRecording` and `stopRecording`
@@ -86,6 +97,7 @@ function createCallPrompt({ startRecording, stopRecording, showMainWindow }) {
     window.on("closed", () => {
       if (prompt?.window === window) closePrompt();
     });
+    if (state === "ask") window.webContents.once("did-finish-load", () => sendProjects(window));
     window.loadFile(path.join(__dirname, "call-prompt.html"), { query: { app: appName, state } });
   }
 
@@ -126,7 +138,7 @@ function createCallPrompt({ startRecording, stopRecording, showMainWindow }) {
     closePrompt();
   }
 
-  ipcMain.on("call-prompt:answer", (event, answer) => {
+  ipcMain.on("call-prompt:answer", (event, answer, projectId) => {
     if (event.sender !== prompt?.window.webContents || prompt.timer) return;
     if (answer !== "record") {
       closePrompt();
@@ -139,7 +151,7 @@ function createCallPrompt({ startRecording, stopRecording, showMainWindow }) {
       if (recordedCall?.ended) forgetCall();
       showMainWindow();
     }, START_TIMEOUT_MS);
-    startRecording();
+    startRecording(projectId);
   });
 
   return {

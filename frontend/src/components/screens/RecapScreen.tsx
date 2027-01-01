@@ -1,9 +1,10 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Spinner } from "@/components/common";
 import { OpenTodoList } from "@/components/OpenTodoList";
 import { formatDay } from "@/lib/dates";
-import { decisionsOf, useSummaries, weekOf } from "@/lib/weeklyRecap";
+import { decisionsOf, recapText, useSummaries, weekOf } from "@/lib/weeklyRecap";
 import type { RecordingListItem, SummaryJob, Todo } from "@/lib/api";
 import type { Project } from "@/lib/projects";
 
@@ -58,6 +59,7 @@ export function RecapScreen({
   const finished = meetings.filter((m) => m.status === "stopped");
   const inWeek = finished.filter((m) => new Date(m.created_at) >= start && new Date(m.created_at) < end);
   const loaded = useSummaries(inWeek, summaryJobs);
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
 
   // Oldest first, as the week went.
   const ordered = [...inWeek].reverse();
@@ -92,6 +94,21 @@ export function RecapScreen({
   const openCount = groups.reduce((n, g) => n + stillOpen(g.todos).length, 0);
   const ready = loaded !== null && todos !== null;
 
+  const copy = async () => {
+    const text = recapText(
+      `Weekly recap, ${shortDate(start)} to ${shortDate(lastDay)}`,
+      groups.map((g) => ({ name: g.name, decisions: g.decided.flatMap((d) => d.decisions), todos: stillOpen(g.todos) })),
+      stillOpen(earlier),
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("done");
+    } catch {
+      setCopied("failed");
+    }
+    setTimeout(() => setCopied(null), 2000);
+  };
+
   const todoList = (list: Todo[], limit: number) => (
     <OpenTodoList
       todos={stillOpen(list)}
@@ -115,6 +132,16 @@ export function RecapScreen({
           </p>
         </div>
         <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            className="mr-2"
+            disabled={!ready || (groups.length === 0 && stillOpen(earlier).length === 0)}
+            onClick={() => void copy()}
+          >
+            {copied === "done" ? <Check /> : <Copy />}
+            {copied === "done" ? "Copied" : copied === "failed" ? "Couldn't copy" : "Copy"}
+          </Button>
           <Button variant="outline" size="icon-sm" aria-label="Previous week" onClick={() => onWeekChange(week - 1)}>
             <ChevronLeft />
           </Button>

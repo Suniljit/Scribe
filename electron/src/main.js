@@ -19,7 +19,8 @@ let backend = null;
 let mainWindow = null;
 // Whether the main window's page has loaded far enough to be told to record.
 let rendererReady = false;
-let recordWhenReady = false;
+// A recording asked for before the page was ready: { projectId }.
+let recordWhenReady = null;
 let recording = false;
 let quitting = false;
 
@@ -133,17 +134,19 @@ async function createWindow({ show = true } = {}) {
 
 // The page can only capture system audio in response to a user gesture. The click
 // that asked for a recording happened outside it, so pass it on with `true`.
-function sendStartRecording() {
-  sendToPage("start-recording", null, true);
+function sendStartRecording(projectId) {
+  sendToPage("start-recording", projectId, true);
 }
 
 // Without showing the window, as the user is usually in the call's window.
-function startRecording() {
+// Only the call prompt names a project. A menu's click passes something else.
+function startRecording(project) {
+  const projectId = typeof project === "string" ? project : null;
   if (rendererReady) {
-    sendStartRecording();
+    sendStartRecording(projectId);
     return;
   }
-  recordWhenReady = true;
+  recordWhenReady = { projectId };
   if (!mainWindow) createWindow();
 }
 
@@ -226,8 +229,8 @@ ipcMain.on("recording:state", (event, state) => {
   setRecordingState(state.recordingId, state.recordingStartedAt, state.recordingPausedAt);
   callPrompt.setEnabled(state.callPrompt);
   if (recordWhenReady) {
-    recordWhenReady = false;
-    sendStartRecording();
+    sendStartRecording(recordWhenReady.projectId);
+    recordWhenReady = null;
   }
 });
 

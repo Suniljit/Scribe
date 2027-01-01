@@ -9,7 +9,7 @@ interface Options {
   recordingStartedAt: number | null;
   recordingPausedAt: number | null;
   quietMinutes: number | null;
-  handleStart: () => Promise<void>;
+  handleStart: (projectId: string | null) => Promise<void>;
   handleStop: () => Promise<void>;
   handleMark: () => Promise<void>;
   handleTogglePause: () => Promise<void>;
@@ -39,8 +39,9 @@ export function useNativeApp({
   // What the app asks for from outside the page (electron/src/main.js): the call
   // prompt, the menu bar, the mark shortcut, the app menu and notifications.
   useEffect(() => {
-    const onStartRequest = () => {
-      if (activeRecordingId === null) void handleStart();
+    const onStartRequest = (event: Event) => {
+      // The call prompt can name a project.
+      if (activeRecordingId === null) void handleStart((event as CustomEvent<string | null>).detail);
     };
     const onStopRequest = () => void handleStop();
     window.addEventListener("scribe:start-recording", onStartRequest);

@@ -26,7 +26,14 @@ byId("record").addEventListener("click", () => {
   byId("record").disabled = true;
   byId("dismiss").disabled = true;
   byId("record").textContent = quiet ? "Stopping…" : "Starting…";
-  window.callPrompt.answer(quiet ? "stop" : "record");
+  window.callPrompt.answer(quiet ? "stop" : "record", byId("project").value || null);
+});
+
+// Optional: Record works straight away, and leaves the meeting unassigned.
+window.callPrompt.onProjects((projects) => {
+  if (projects.length === 0 || byId("record").disabled) return;
+  byId("project").append(...projects.map((project) => new Option(project.name, project.id)));
+  byId("project").hidden = false;
 });
 
 window.callPrompt.onRecording(() => showMessage("Recording", "It stops when the call ends."));

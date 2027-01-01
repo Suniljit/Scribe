@@ -122,7 +122,7 @@ function App() {
 
   const {
     job, transcript, setTranscript, liveTranscript, showStopped,
-    handleTranscribe, handleRenameSpeaker, handleEditLine, handleMoveLines, handleNameSpeakers,
+    handleTranscribe, handleRenameSpeaker, handleEditLine, handleMoveLines, handleReplaceWords, handleNameSpeakers,
   } = useTranscript({
     selectedMeetingId,
     selectedMeetingIdRef,
@@ -157,6 +157,10 @@ function App() {
   const ownerActions: OwnerActions = {
     setOwner: async (todoId, owner) => {
       await api.setTodoOwner(todoId, owner);
+      await refreshTodos();
+    },
+    setDue: async (todoId, due) => {
+      await api.setTodoDue(todoId, due);
       await refreshTodos();
     },
     nameSpeaker: async (recordingId, label, name) => {
@@ -514,6 +518,7 @@ function App() {
               onRenameSpeaker={handleRenameSpeaker}
               onEditLine={handleEditLine}
               onMoveLines={handleMoveLines}
+              onReplaceWords={handleReplaceWords}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
               onDeleteAudio={() => void handleDeleteAudio(selectedRecording.id)}
               onTrim={(plan) => handleTrim(selectedRecording.id, plan)}

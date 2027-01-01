@@ -19,14 +19,8 @@ class ModelChoice(BaseModel):
 
 
 # Models for this computer that fit a Mac with 16 GB (ADR 0019 has the
-# measurements). The default comes first. E2B has not been tried in Scribe.
-LOCAL_MODELS = (
-    ModelChoice(id=LOCAL_SUMMARY_MODEL, name="Gemma 4 E4B (default, 7 GB)"),
-    ModelChoice(
-        id="mlx-community/gemma-4-E2B-it-qat-4bit",
-        name="Gemma 4 E2B, untested (4 GB)",
-    ),
-)
+# measurements). The default comes first.
+LOCAL_MODELS = (ModelChoice(id=LOCAL_SUMMARY_MODEL, name="Gemma 4 E4B (7 GB)"),)
 
 _TIMEOUT = httpx.Timeout(20, connect=10)
 # OpenAI's list says nothing about what a model can do, so it goes by name.

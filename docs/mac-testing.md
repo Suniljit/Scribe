@@ -12,6 +12,9 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] Mark a moment during a Teams or Slack call
 - [ ] "Still recording?" with a real microphone
 - [ ] Call prompt for a Slack huddle, and over a full-screen call
+- [ ] Record from the call prompt with and without picking a project, also with
+      the main window closed: the list opens over a full-screen call, and one
+      click on Record still starts at once
 
 ## After a meeting
 
@@ -33,6 +36,9 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] A long real transcript: lines grouped by speaker, moving and editing one
 - [ ] The window made narrow with My notes open, and its smallest size
 - [ ] Delete audio from a meeting's menu
+- [ ] Due dates on to-dos from a real summary, and changing one
+- [ ] Replace a misheard word on a long transcript
+- [ ] Copy the weekly recap, and an exported summary with My notes
 
 ## Finding things
 
@@ -54,3 +60,4 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] The packaged `.dmg`
 - [ ] Open at login in the installed app: after logging in again, Scribe is in
       the menu bar with no window, and the Settings switch turns it off
+- [ ] With the 4 GB model chosen before updating, summaries use the 7 GB one

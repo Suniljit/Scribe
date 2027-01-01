@@ -43,8 +43,7 @@ export interface Recap {
   end: number;
 }
 
-/** "clean" is the shortened text that summaries are made from. */
-export type TranscriptFormat = "txt" | "clean" | "docx" | "srt" | "vtt";
+export type TranscriptFormat = "txt" | "docx" | "srt" | "vtt";
 
 export const transcriptsApi = {
   exportTranscript: (id: string, format: TranscriptFormat) =>
@@ -75,6 +74,13 @@ export const transcriptsApi = {
     request<TranscriptResult>(`/api/recordings/${id}/transcript/lines`, {
       method: "PATCH",
       body: JSON.stringify({ lines, speaker }),
+    }),
+
+  /** Corrects a word or phrase on every line. */
+  replaceWords: (id: string, find: string, replace: string) =>
+    request<TranscriptResult>(`/api/recordings/${id}/transcript/words`, {
+      method: "PATCH",
+      body: JSON.stringify({ find, replace }),
     }),
 
   renameSpeaker: (id: string, oldLabel: string, newName: string) =>

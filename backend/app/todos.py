@@ -9,13 +9,14 @@ so everything can be restored."""
 import re
 import threading
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from app import library, storage
 from app.config import TODOS_DIR
+from app.due_dates import due_date
 from app.models import (
     EditSectionRequest,
     People,
@@ -25,7 +26,7 @@ from app.models import (
     Todo,
     TodoStatus,
 )
-from app.summarization import edit_section, get_summary, set_owners
+from app.summarization import edit_section, get_summary, set_dues, set_owners
 from app.transcription import get_result
 
 _lock = threading.Lock()
@@ -110,6 +111,29 @@ def set_owner(todo_id: str, owner: str | None) -> Todo | None:
             _choose(todo, owner)
             if todo.position is not None:
                 set_owners(path.stem, {todo.position: owner})
+            meeting = _load(path)
+            if meeting is None:
+                return None
+            meeting.todos = [todo if t.id == todo_id else t for t in meeting.todos]
+            _save(path, meeting)
+            return todo
+    return None
+
+
+def set_due(todo_id: str, due: date | None) -> Todo | None:
+    """The day the user says it is due. None if there is no such to-do."""
+    said = due.isoformat() if due else None
+    with _lock:
+        for path in TODOS_DIR.glob("*.json"):
+            meeting = _load(path)
+            if meeting is None or all(t.id != todo_id for t in meeting.todos):
+                continue
+            todo = next((t for t in _synced(path.stem) if t.id == todo_id), None)
+            if todo is None:
+                return None
+            todo.due, todo.due_date, todo.due_chosen = said, said, True
+            if todo.position is not None:
+                set_dues(path.stem, {todo.position: said})
             meeting = _load(path)
             if meeting is None:
                 return None
@@ -281,6 +305,8 @@ def _move(
             known.by_user = True
         if new.owner != known.owner:
             _choose(known, new.owner)
+        if new.due != known.due:
+            known.due_chosen = True
         known.task, known.due = new.task, new.due
         known.position = start + offset
 
@@ -313,22 +339,32 @@ def _synced(recording_id: str) -> list[Todo]:
     meeting = _load(path)
     if meeting is None:
         return []
-    summary = get_summary(recording_id)
-    if summary is None:
-        return meeting.todos
-
     before = meeting.model_dump()
-    current = [todo for section in summary.sections for todo in section.todos]
-    if meeting.summary_created_at != summary.created_at:
-        _match_to_new_summary(recording_id, meeting, summary, current)
-    # Also when the summary is the same one, for speakers renamed since.
-    for todo in meeting.todos:
-        if todo.position is not None:
-            latest = current[todo.position]
-            todo.task, todo.owner, todo.due = latest.task, latest.owner, latest.due
+    summary = get_summary(recording_id)
+    if summary is not None:
+        current = [todo for section in summary.sections for todo in section.todos]
+        if meeting.summary_created_at != summary.created_at:
+            _match_to_new_summary(recording_id, meeting, summary, current)
+        # Also when the summary is the same one, for speakers renamed since.
+        for todo in meeting.todos:
+            if todo.position is not None:
+                latest = current[todo.position]
+                todo.task, todo.owner, todo.due = latest.task, latest.owner, latest.due
+    _date(recording_id, meeting.todos)
     if meeting.model_dump() != before:
         _save(path, meeting)
     return meeting.todos
+
+
+def _date(recording_id: str, todos: list[Todo]) -> None:
+    meta = storage.load_meta(recording_id)
+    if meta is None:
+        return
+    # Stored in UTC; the backend runs on the user's computer, so this is their day.
+    day = datetime.fromisoformat(meta.created_at).astimezone().date()
+    for todo in todos:
+        found = due_date(todo.due, day)
+        todo.due_date = found.isoformat() if found else None
 
 
 def _match_to_new_summary(
@@ -384,6 +420,7 @@ def _match_to_new_summary(
     meeting.todos = listed + [t for t in meeting.todos if t.position is None]
     meeting.summary_created_at = summary.created_at
     _keep_chosen_owners(recording_id, listed, current)
+    _keep_chosen_dues(recording_id, listed, current)
 
 
 def _keep_chosen_owners(
@@ -400,6 +437,18 @@ def _keep_chosen_owners(
             current[position].owner = owners[position] = todo.owner
     if owners:
         set_owners(recording_id, owners)
+
+
+def _keep_chosen_dues(
+    recording_id: str, listed: list[Todo], current: list[SummaryTodo]
+) -> None:
+    """Writes the dates the user set over those of a new summary."""
+    dues = {}
+    for position, todo in enumerate(listed):
+        if todo.due_chosen and current[position].due != todo.due:
+            current[position].due = dues[position] = todo.due
+    if dues:
+        set_dues(recording_id, dues)
 
 
 def _similarity(a: str, b: str) -> float:

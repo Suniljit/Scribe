@@ -46,7 +46,7 @@ def test_words_and_speaker_of_one_line_can_be_corrected(client):
     assert (
         "Priya: Corrected words."
         in client.get(
-            f"/api/recordings/{ID}/transcript/download", params={"format": "clean"}
+            f"/api/recordings/{ID}/transcript/download", params={"format": "txt"}
         ).text
     )
 
@@ -141,3 +141,17 @@ def test_no_line_moves_if_one_of_them_changed(client):
 
     assert response.status_code == 409
     assert line(0)["speaker"] == first["speaker"]
+
+
+def test_a_misheard_word_is_replaced_everywhere(client):
+    edit(client, 0, text="Ann said the annual plan. ann agreed.")
+    edit(client, 1, text="Thanks, Ann's notes help.")
+    url = f"/api/recordings/{ID}/transcript/words"
+
+    res = client.patch(url, json={"find": " ann ", "replace": "Anne\\1"})
+
+    assert res.status_code == 200
+    assert line(0)["text"] == "Anne\\1 said the annual plan. Anne\\1 agreed."
+    assert line(1)["text"] == "Thanks, Anne\\1's notes help."
+    assert res.json()["edited"] is True
+    assert client.patch(url, json={"find": "  ", "replace": "x"}).status_code == 422

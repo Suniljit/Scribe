@@ -12,7 +12,6 @@ export function transcriptExports(id: string, name: string): DownloadOption[] {
   const load = (format: Parameters<typeof api.exportTranscript>[1]) => () => api.exportTranscript(id, format);
   return [
     { label: "Plain text (.txt)", hint: "Every word, with times", recommended: true, filename: `${name} - transcript.txt`, load: load("txt") },
-    { label: "Clean text for AI (.txt)", hint: "Shorter, to paste into ChatGPT or similar", filename: `${name} - clean transcript.txt`, load: load("clean") },
     { label: "Word (.docx)", hint: "For sharing and editing", filename: `${name} - transcript.docx`, load: load("docx") },
     { label: "Subtitles (.srt)", hint: "For most video players and editors", filename: `${name}.srt`, load: load("srt") },
     { label: "Web subtitles (.vtt)", hint: "For video on web pages", filename: `${name}.vtt`, load: load("vtt") },
@@ -20,7 +19,7 @@ export function transcriptExports(id: string, name: string): DownloadOption[] {
 }
 
 export function summaryExports(id: string, name: string): DownloadOption[] {
-  const load = (format: Parameters<typeof api.exportSummary>[1]) => () => api.exportSummary(id, format);
+  const load = (format: Parameters<typeof api.exportSummary>[1]) => () => api.exportSummary(id, format, true);
   return [
     { label: "Word (.docx)", hint: "Best for sharing and editing", recommended: true, filename: `${name} - summary.docx`, load: load("docx") },
     { label: "Markdown (.md)", hint: "For Notion, Obsidian or GitHub", filename: `${name} - summary.md`, load: load("md") },

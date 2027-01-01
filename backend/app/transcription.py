@@ -162,6 +162,28 @@ def move_lines(
         return result
 
 
+def replace_words(
+    recording_id: str, find: str, replacement: str
+) -> TranscriptResult | None:
+    """Corrects a misheard word or phrase on every line. Only whole words, in any
+    capitals, so that fixing "Ann" leaves "annual" alone."""
+    pattern = re.compile(rf"(?<!\w){re.escape(find)}(?!\w)", re.IGNORECASE)
+    with _transcript_lock:
+        result = get_result(recording_id)
+        if result is None:
+            return None
+        changed = False
+        for segment in result.segments:
+            # A function, so that backslashes in the new words are kept as typed.
+            text = pattern.sub(lambda _: replacement, segment.text)
+            if text != segment.text:
+                segment.text, changed = text, True
+        if changed:
+            result.edited = True
+            _write_transcript(result)
+        return result
+
+
 def _write_transcript(result: TranscriptResult) -> None:
     storage.replace_text(
         _transcript_path(result.recording_id), result.model_dump_json(indent=2)

@@ -99,7 +99,9 @@ export type SummaryFormat = "docx" | "md" | "txt";
 
 export const summariesApi = {
 
-  exportSummary: (id: string, format: SummaryFormat) => send(`/api/recordings/${id}/summary/download?format=${format}`),
+  /** `notes` adds My notes after the summary. */
+  exportSummary: (id: string, format: SummaryFormat, notes = false) =>
+    send(`/api/recordings/${id}/summary/download?format=${format}&notes=${notes}`),
   listSummaryTemplates: () => request<SummaryTemplate[]>("/api/summary/templates"),
 
   createSummaryTemplate: (template: SummaryTemplateInput) =>

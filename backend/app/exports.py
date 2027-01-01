@@ -10,6 +10,7 @@ from docx import Document
 from docx.document import Document as DocxDocument
 from docx.shared import RGBColor
 
+from app.due_dates import due_date
 from app.models import (
     RecordingMeta,
     SummaryResult,
@@ -17,15 +18,12 @@ from app.models import (
     SummaryTodo,
     TranscriptResult,
 )
-from app.transcript_cleaning import clean_transcript
 
-# "clean" is exactly the text that Scribe's own summaries are made from.
-TranscriptFormat = Literal["txt", "clean", "docx", "srt", "vtt"]
+TranscriptFormat = Literal["txt", "docx", "srt", "vtt"]
 SummaryFormat = Literal["docx", "md", "txt"]
 
 MEDIA_TYPES: dict[TranscriptFormat | SummaryFormat, str] = {
     "txt": "text/plain; charset=utf-8",
-    "clean": "text/plain; charset=utf-8",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "srt": "application/x-subrip; charset=utf-8",
     "vtt": "text/vtt; charset=utf-8",
@@ -45,8 +43,6 @@ def export_transcript(
         return _transcript_docx(meta, transcript)
     if fmt == "txt":
         text = _transcript_text(meta, transcript)
-    elif fmt == "clean":
-        text = clean_transcript(transcript.segments) + "\n"
     elif fmt == "srt":
         text = to_srt(transcript)
     else:
@@ -55,16 +51,21 @@ def export_transcript(
 
 
 def export_summary(
-    meta: RecordingMeta, summary: SummaryResult, fmt: SummaryFormat
+    meta: RecordingMeta, summary: SummaryResult, fmt: SummaryFormat, note: str = ""
 ) -> bytes:
+    """`note` is the user's own notes, added after the summary."""
+    note = note.strip()
     if fmt == "docx":
-        return _summary_docx(meta, summary)
+        return _summary_docx(meta, summary, note)
     if fmt == "md":
-        text = _summary_text(
-            f"# {meta.name}", meta, summary, lambda title: f"## {title}", "- [ ] "
-        )
+        title = f"# {meta.name}"
+        heading: Callable[[str], str] = "## {}".format
+        marker = "- [ ] "
     else:
-        text = _summary_text(meta.name, meta, summary, str.upper, "- ")
+        title, heading, marker = meta.name, str.upper, "- "
+    text = _summary_text(title, meta, summary, heading, marker)
+    if note:
+        text += "\n" + "\n".join([heading("My notes"), note]) + "\n"
     return text.encode()
 
 
@@ -97,9 +98,13 @@ def _clock(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
 
-def _date(meta: RecordingMeta) -> str:
+def _when(meta: RecordingMeta) -> datetime:
     # Stored in UTC; the backend runs on the user's computer, so this is their time.
-    when = datetime.fromisoformat(meta.created_at).astimezone()
+    return datetime.fromisoformat(meta.created_at).astimezone()
+
+
+def _date(meta: RecordingMeta) -> str:
+    when = _when(meta)
     return f"{when.day} {when:%B %Y, %H:%M}"
 
 
@@ -150,10 +155,10 @@ def _has_content(section: SummarySection) -> bool:
     return bool(section.text or section.items or section.todos)
 
 
-def _todo_text(todo: SummaryTodo) -> str:
-    details = ", ".join(
-        filter(None, [todo.owner, f"due {todo.due}" if todo.due else None])
-    )
+def _todo_text(todo: SummaryTodo, meta: RecordingMeta) -> str:
+    day = due_date(todo.due, _when(meta).date())
+    due = f"{day:%a} {day.day} {day:%B %Y}" if day else todo.due
+    details = ", ".join(filter(None, [todo.owner, f"due {due}" if due else None]))
     return f"{todo.task} ({details})" if details else todo.task
 
 
@@ -169,13 +174,13 @@ def _summary_text(
         lines = [
             *([section.text] if section.text else []),
             *(f"- {item}" for item in section.items),
-            *(f"{todo_marker}{_todo_text(todo)}" for todo in section.todos),
+            *(f"{todo_marker}{_todo_text(todo, meta)}" for todo in section.todos),
         ]
         blocks.append("\n".join([heading(section.title), *(lines or ["None recorded"])]))
     return "\n\n".join(blocks) + "\n"
 
 
-def _summary_docx(meta: RecordingMeta, summary: SummaryResult) -> bytes:
+def _summary_docx(meta: RecordingMeta, summary: SummaryResult, note: str) -> bytes:
     doc = _new_docx(meta)
     for section in _shown_sections(summary):
         doc.add_heading(section.title, level=1)
@@ -183,6 +188,11 @@ def _summary_docx(meta: RecordingMeta, summary: SummaryResult) -> bytes:
             doc.add_paragraph("None recorded")
         if section.text:
             doc.add_paragraph(_printable(section.text))
-        for line in [*section.items, *map(_todo_text, section.todos)]:
+        todos = [_todo_text(todo, meta) for todo in section.todos]
+        for line in [*section.items, *todos]:
             doc.add_paragraph(_printable(line), style="List Bullet")
+    if note:
+        doc.add_heading("My notes", level=1)
+        for line in note.splitlines():
+            doc.add_paragraph(_printable(line))
     return _docx_bytes(doc)

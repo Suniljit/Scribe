@@ -12,7 +12,8 @@ notification opens the meeting. Closing the window keeps Scribe running.
 **All meetings** in the sidebar lists every meeting, newest first. **My notes**
 opens beside a meeting while you record and when it has notes. In a
 narrow window the sidebar makes way for it. A meeting's **...** menu exports the
-summary or transcript and deletes its audio.
+summary or transcript and deletes its audio. An exported summary ends with your
+notes; **Copy** on the Summary tab leaves them out.
 
 The installed app opens at login, in the menu bar with no window, so that it
 notices calls. Turn this off under Settings > Recording.
@@ -45,6 +46,15 @@ the live transcript says what is being talked about and sums up the last 5 minut
 seconds and about 7 GB of memory while it writes. See
 [ADR 0023](adr/0023-catch-me-up.md).
 
+A to-do's due date is worked out from what was said and the meeting's date, so
+"by Friday" becomes that Friday. Words that don't name a day, like "soon", are
+shown as they were said. Click a due date to change it. On the **To-dos** page,
+**By due date** lists the soonest first.
+
+To fix a misheard word or name, open **Find** on a transcript, click
+**Replace**, and replace it everywhere at once. Only whole words change.
+**Add to vocabulary** helps later transcripts spell it your way.
+
 To correct a transcript, double-click a line to edit its words, or click the
 speaker's name on a line to move it to someone else. **Select lines** moves
 several at once: tick them, or Shift-click to tick a run. An existing summary is then
@@ -71,12 +81,14 @@ API keys are never in the file. See
 
 **Weekly recap** in the sidebar shows a week's decisions and open to-dos by
 project, read from the meeting summaries, with anything still open from earlier.
+**Copy** puts it on the clipboard as plain text.
 
 To transcribe a meeting recorded elsewhere, click **Import File** and pick an audio
 or video file. Scribe keeps only the sound, not the file itself.
 
 When a Teams, Slack or Zoom call starts, the app asks whether to record it
-(macOS 14.2+), and stops that recording when the call ends. Scribe must be running, but its window can be closed. Calls in a
+(macOS 14.2+), and stops that recording when the call ends. **Record** starts at
+once and leaves the meeting unassigned; pick a project first to file it there. Scribe must be running, but its window can be closed. Calls in a
 browser tab aren't detected. Turn it off under Settings > Calls. See
 [ADR 0012](adr/0012-call-detection.md).
 
