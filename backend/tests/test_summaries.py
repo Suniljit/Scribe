@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import (
+    library,
     llm,
     local_model,
     storage,
@@ -329,6 +330,73 @@ def test_waits_while_another_meeting_is_recorded(client, monkeypatch):
     summarization.summarize_automatically(ID)
 
     assert "Another recording" in wait_for_job(client)["error"]
+
+
+def record_requests(monkeypatch) -> list[tuple[str, str]]:
+    """The system prompt and prompt of each request to the model."""
+    sent: list[tuple[str, str]] = []
+
+    def answer(provider, model, api_key, system, prompt, schema):
+        sent.append((system, prompt))
+        return ANSWER
+
+    monkeypatch.setattr(summarization, "generate_json", answer)
+    return sent
+
+
+def test_the_local_model_is_told_to_keep_work_nobody_took(client, monkeypatch):
+    monkeypatch.setattr(summarization, "_LOCAL_TRANSCRIPT_TOKENS", 40)
+    write_transcript(*[f"Point number {i} is about budgets." for i in range(12)])
+    sent = record_requests(monkeypatch)
+    summarize(client)
+
+    # Every part, and the request that combines them.
+    assert len(sent) > 2
+    for system, prompt in sent:
+        assert system.endswith(summarization._LOCAL_TODO_RULES)
+        assert summarization._LOCAL_TODO_GUIDANCE in prompt
+
+
+def test_hosted_models_are_asked_as_before(client, monkeypatch):
+    client.patch(
+        "/api/summary/settings", json={"provider": "openai", "api_key": "sk-test"}
+    )
+    sent = record_requests(monkeypatch)
+    summarize(client)
+
+    [(system, prompt)] = sent
+    assert system == summarization._SYSTEM
+    assert summarization._LOCAL_TODO_GUIDANCE not in prompt
+
+
+def test_rewritten_todo_guidance_is_left_as_written(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(library, "DATA_DIR", tmp_path)
+    general = TEMPLATES[0]
+    sections = [
+        s.model_dump() | ({"guidance": "Only mine."} if s.kind == "todos" else {})
+        for s in general.sections
+    ]
+    response = client.put(
+        "/api/summary/templates/general",
+        json={"name": general.name, "sections": sections},
+    )
+    assert response.status_code == 200
+    sent = record_requests(monkeypatch)
+    summarize(client)
+
+    [(system, prompt)] = sent
+    assert system == summarization._SYSTEM
+    assert "Only mine." in prompt
+    assert summarization._LOCAL_TODO_GUIDANCE not in prompt
+
+
+@pytest.mark.parametrize("owner", ["Nobody", "No one", "Unassigned"])
+def test_a_todo_nobody_took_has_no_owner(client, monkeypatch, owner):
+    write_transcript(f"{owner} has picked that up.")
+    todo = {"task": "Redo the screenshots", "owner": owner, "due": ""}
+    monkeypatch.setitem(ANSWER, "todos", [todo])
+
+    assert section(summarize(client), "To-dos")["todos"][0]["owner"] is None
 
 
 def test_hosted_models_need_a_key_but_no_memory(client, monkeypatch):
