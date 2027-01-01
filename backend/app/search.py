@@ -26,6 +26,48 @@ _SNIPPET_CHARS = 220
 _SNIPPET_LEAD = 60
 
 _WORD = re.compile(r"\w+(?:'\w+)*")
+# Words of a question that a meeting needn't contain. English only, like transcripts.
+_FILLER = frozenset(
+    (
+        "a",
+        "about",
+        "an",
+        "and",
+        "are",
+        "at",
+        "be",
+        "did",
+        "do",
+        "does",
+        "for",
+        "from",
+        "how",
+        "i",
+        "in",
+        "is",
+        "it",
+        "of",
+        "on",
+        "or",
+        "our",
+        "that",
+        "the",
+        "this",
+        "to",
+        "us",
+        "was",
+        "we",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "why",
+        "with",
+        "you",
+    )
+)
 # Labels Scribe gives by itself. Matching them would find every meeting.
 _NUMBERED_SPEAKER = re.compile(r"Speaker \d+")
 
@@ -83,7 +125,7 @@ class _Passage:
 
 
 def search(query: str) -> list[MeetingMatches]:
-    """Meetings that contain every word of the query, best matches first. The
+    """Meetings that contain every word of the query, filler words aside, best matches first. The
     last letters of a word can be left out, so results can show as you type."""
     terms = _terms(query)
     if not terms:
@@ -199,7 +241,9 @@ def _parts(text: str, folded: str, terms: list[_Term]) -> list[TextPart]:
 
 def _terms(query: str) -> list[_Term]:
     words = dict.fromkeys(_WORD.findall(_fold(_normalize(query))))
-    return [_term(word) for word in words]
+    # Unless there is nothing else to go by.
+    telling = [word for word in words if word not in _FILLER]
+    return [_term(word) for word in telling or words]
 
 
 def _term(word: str) -> _Term:

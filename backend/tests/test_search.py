@@ -132,7 +132,7 @@ def test_every_word_must_be_in_the_meeting(data):
 
 def test_shows_only_lines_with_all_words_when_there_are_any(data):
     add_meeting(data, "a", said=["The page.", "The launch.", "Launch soon."])
-    assert shown("the launch") == ["[The] [launch]."]
+    assert shown("soon launch") == ["[Launch] [soon]."]
 
 
 def test_a_word_in_the_name_counts_for_the_whole_meeting(data):
@@ -210,3 +210,9 @@ def test_api(data):
     app.include_router(search_router.router)
     response = TestClient(app).get("/api/search", params={"q": "budget"})
     assert response.json()[0]["recording_id"] == "a"
+
+
+def test_filler_words_need_not_be_in_the_meeting(data):
+    assert [t.word for t in search._terms("What did we decide?")] == ["decide"]
+    # With nothing else to go by, they are searched for.
+    assert [t.word for t in search._terms("the who")] == ["the", "who"]

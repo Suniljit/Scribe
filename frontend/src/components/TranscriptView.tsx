@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { ListChecks, Search } from "lucide-react";
 import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
-import { DownloadMenu } from "@/components/DownloadMenu";
 import { FindBar } from "@/components/FindBar";
 import { MoveLinesBar } from "@/components/MoveLinesBar";
 import { SpeakerNames } from "@/components/SpeakerNames";
 import { TranscriptLine } from "@/components/TranscriptLine";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { transcriptExports } from "@/lib/exports";
 import { useLineSelection } from "@/lib/lineSelection";
 import { findMatches, type LineMatch } from "@/lib/transcriptFind";
 import type { RecordingMeta, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
@@ -170,14 +168,13 @@ export function TranscriptView({
             <ListChecks className="size-4" />
             Select lines
           </Button>
-          <DownloadMenu size="sm" options={transcriptExports(recording.id, recording.name)} />
           {recording.audio_path && (
             <Button variant="outline" size="sm" onClick={retranscribe} disabled={isBusy}>
               {isBusy ? job?.progress || "Transcribing…" : "Retranscribe"}
             </Button>
           )}
         </div>
-        <div ref={linesRef} className="flex flex-col gap-2">
+        <div ref={linesRef} className="flex flex-col">
           {result.segments.map((seg, i) => {
             const isPlaying = playingClip?.start === seg.start && playingClip.end === seg.end;
             return (
@@ -185,6 +182,7 @@ export function TranscriptView({
                 key={`${recording.id}-${i}`}
                 segment={seg}
                 speakers={speakers}
+                showSpeaker={i === 0 || result.segments[i - 1].speaker !== seg.speaker}
                 isCurrent={playingClip ? isPlaying : currentLine?.index === i}
                 isPlaying={isPlaying}
                 isMarked={markedLines.has(i)}

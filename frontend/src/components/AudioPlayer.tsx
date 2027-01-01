@@ -27,10 +27,9 @@ interface Props {
   onClipChange?: (clip: Clip | null) => void;
   /** Called as playback moves on, and when the user jumps to another time. */
   onTimeChange?: (time: number, jumped: boolean) => void;
-  onDelete?: () => void;
 }
 
-export function AudioPlayer({ src, ref, startAt = 0, onClipChange, onTimeChange, onDelete }: Props) {
+export function AudioPlayer({ src, ref, startAt = 0, onClipChange, onTimeChange }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const clipTimerRef = useRef<number | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -163,19 +162,6 @@ export function AudioPlayer({ src, ref, startAt = 0, onClipChange, onTimeChange,
       <span className="shrink-0 text-right text-xs tabular-nums text-muted-foreground">
         {formatTime(currentTime)} / {formatTime(duration)}
       </span>
-      {onDelete && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="shrink-0 text-muted-foreground"
-          onClick={() => {
-            audioRef.current?.pause();
-            onDelete();
-          }}
-        >
-          Delete audio
-        </Button>
-      )}
     </div>
   );
 }

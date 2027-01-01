@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ChevronDown, Flag, Pause, Pencil, Play } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, Flag, Pause, Pencil, Play, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,6 +18,8 @@ interface Props {
   segment: TranscriptSegment;
   /** Everyone in the transcript, to move the line to one of them. */
   speakers: string[];
+  /** The first of a run of lines by one speaker, which carries their name. */
+  showSpeaker: boolean;
   isCurrent: boolean;
   isPlaying: boolean;
   isMarked: boolean;
@@ -32,7 +34,7 @@ interface Props {
   onEdit: (expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
 }
 
-export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMarked, find, onTogglePlay, disabled, selection, onEdit }: Props) {
+export function TranscriptLine({ segment, speakers, showSpeaker, isCurrent, isPlaying, isMarked, find, onTogglePlay, disabled, selection, onEdit }: Props) {
   // `from` is the line when editing began, so a change meanwhile isn't overwritten.
   const [edit, setEdit] = useState<{ from: TranscriptSegment; draft: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,12 +57,50 @@ export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMark
     setEdit(null);
   };
 
+  const speakerMenu = (trigger: ReactNode, className: string) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        aria-label={`${name}. Move this line to another speaker`}
+        title="Move this line to another speaker"
+        className={`flex items-center gap-0.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+      >
+        {trigger}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-auto min-w-44">
+        {speakers
+          .filter((speaker) => speaker !== segment.speaker)
+          .map((speaker) => (
+            <DropdownMenuItem key={speaker} onClick={() => void onEdit(segment, { speaker })}>
+              <span className={`size-2 rounded-full ${speakerDotColor(speaker)}`} />
+              {speaker}
+            </DropdownMenuItem>
+          ))}
+        {speakers.some((speaker) => speaker !== segment.speaker) && <DropdownMenuSeparator />}
+        <DropdownMenuItem onClick={() => void onEdit(segment, { speaker: nextSpeakerLabel(speakers) })}>
+          New speaker
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
     <div
       aria-current={isCurrent || undefined}
-      className={`group -mx-2 flex scroll-mt-24 scroll-mb-12 flex-col gap-0.5 rounded-lg px-2 py-1 transition-colors ${isCurrent ? "bg-muted" : ""}`}
+      className={`group -mx-2 flex scroll-mt-24 scroll-mb-12 flex-col rounded-lg px-2 py-0.5 transition-colors ${showSpeaker ? "mt-2 first:mt-0" : ""} ${isCurrent ? "bg-muted" : "hover:bg-muted/50"}`}
     >
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      {showSpeaker && (
+        <div className="flex pl-14 text-xs font-semibold">
+          {speakerMenu(
+            <>
+              {name}
+              <ChevronDown className="size-3 opacity-50" />
+            </>,
+            `hover:underline disabled:hover:no-underline ${speakerColor(segment.speaker)}`,
+          )}
+        </div>
+      )}
+      <div className="flex items-start gap-2">
         {selection && (
           <input
             type="checkbox"
@@ -69,69 +109,32 @@ export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMark
             disabled={disabled}
             // Shift-click takes every line since the last one clicked.
             onChange={(e) => selection.onSelect((e.nativeEvent as MouseEvent).shiftKey)}
-            className="size-4 shrink-0 cursor-pointer accent-brand"
+            className="mt-1 size-4 shrink-0 cursor-pointer accent-brand"
           />
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            disabled={disabled}
-            aria-label={`${name}. Move this line to another speaker`}
-            title="Move this line to another speaker"
-            className={`flex items-center gap-0.5 rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:hover:no-underline ${speakerColor(segment.speaker)}`}
-          >
-            {name}
-            <ChevronDown className="size-3 opacity-50" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-auto min-w-44">
-            {speakers
-              .filter((speaker) => speaker !== segment.speaker)
-              .map((speaker) => (
-                <DropdownMenuItem key={speaker} onClick={() => void onEdit(segment, { speaker })}>
-                  <span className={`size-2 rounded-full ${speakerDotColor(speaker)}`} />
-                  {speaker}
-                </DropdownMenuItem>
-              ))}
-            {speakers.some((speaker) => speaker !== segment.speaker) && <DropdownMenuSeparator />}
-            <DropdownMenuItem onClick={() => void onEdit(segment, { speaker: nextSpeakerLabel(speakers) })}>
-              New speaker
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {onTogglePlay ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="tabular-nums"
-            aria-label={`${isPlaying ? "Pause" : "Play"} line at ${formatTime(segment.start)}`}
-            onClick={onTogglePlay}
-          >
-            {isPlaying ? <Pause /> : <Play />}
-            {formatTime(segment.start)}
-          </Button>
-        ) : (
-          <span>{formatTime(segment.start)}</span>
-        )}
-        {isMarked && (
-          <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400">
-            <Flag className="size-3" />
-            Marked
-          </span>
-        )}
-        {!edit && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-            aria-label={`Edit words at ${formatTime(segment.start)}`}
-            title="Edit words"
-            disabled={disabled}
-            onClick={startEditing}
-          >
-            <Pencil />
-          </Button>
-        )}
-      </div>
-      {edit ? (
+        <div className="flex w-12 shrink-0 flex-col items-end text-xs text-muted-foreground">
+          {onTogglePlay ? (
+            <button
+              type="button"
+              className="flex h-6 items-center gap-1 rounded tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`${isPlaying ? "Pause" : "Play"} line at ${formatTime(segment.start)}`}
+              onClick={onTogglePlay}
+            >
+              {isPlaying ? <Pause className="size-3" /> : <Play className="size-3 opacity-0 group-hover:opacity-100" />}
+              {formatTime(segment.start)}
+            </button>
+          ) : (
+            <span className="flex h-6 items-center tabular-nums">{formatTime(segment.start)}</span>
+          )}
+          {isMarked && (
+            <span title="Marked" className="flex items-center text-amber-700 dark:text-amber-400">
+              <Flag className="size-3" />
+              <span className="sr-only">Marked</span>
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          {edit ? (
         <div className="flex flex-col gap-1.5">
           <Textarea
             autoFocus
@@ -157,11 +160,31 @@ export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMark
             </Button>
           </div>
         </div>
-      ) : (
-        <p className="text-sm leading-relaxed" onDoubleClick={startEditing}>
-          {find ? <Highlighted text={segment.text} {...find} /> : segment.text}
-        </p>
-      )}
+          ) : (
+            <p className="text-sm leading-6" onDoubleClick={startEditing}>
+              {find ? <Highlighted text={segment.text} {...find} /> : segment.text}
+            </p>
+          )}
+        </div>
+        {!edit && (
+          <div className="flex shrink-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={`Edit words at ${formatTime(segment.start)}`}
+              title="Edit words"
+              disabled={disabled}
+              onClick={startEditing}
+            >
+              <Pencil />
+            </Button>
+            {/* The first line of a run has the menu on the speaker's name. */}
+            <span className={showSpeaker ? "invisible" : undefined}>
+              {speakerMenu(<UserRound className="size-3" />, "size-6 justify-center hover:bg-muted")}
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
