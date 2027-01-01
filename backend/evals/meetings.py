@@ -131,7 +131,15 @@ OFFSITE = Meeting(
     ],
     decisions=[[["lake"]], [["thursday"]]],
     decision_traps=[
-        [["farm"], ["book", "chose", "go with"]],
+        [
+            [
+                "book the farm",
+                "farm venue will be booked",
+                "farm will be booked",
+                "chose the farm",
+                "go with the farm",
+            ]
+        ],
         [
             ["invite"],
             ["contractors will", "to invite contractors", "contractors are invited"],

@@ -19,6 +19,7 @@ os.environ["TRANSCRIBE_DATA_DIR"] = tempfile.mkdtemp()
 
 from app import local_model, summarization
 from app.config import LOCAL_SUMMARY_MODEL
+from app.errors import LLMError
 from app.llm import generate_json
 from app.models import SummarySection, TranscriptSegment
 from app.summary_templates import (
@@ -86,7 +87,122 @@ def second_pass(text: str) -> dict[str, Any]:
     return answer
 
 
+def _asked(
+    text: str, template: SummaryTemplate, system: str = summarization._SYSTEM
+) -> dict[str, Any]:
+    return ask(system, summarization._prompt(template, text, ""), template)
+
+
+def _with_todo_guidance(guidance: str) -> SummaryTemplate:
+    sections = [
+        s.model_copy(update={"guidance": guidance}) if s.key == "todos" else s
+        for s in GENERAL.sections
+    ]
+    return GENERAL.model_copy(update={"sections": sections})
+
+
+def _todos_last() -> SummaryTemplate:
+    sections = sorted(GENERAL.sections, key=lambda s: s.key == "todos")
+    return GENERAL.model_copy(update={"sections": sections})
+
+
+UNOWNED_GUIDANCE = (
+    GENERAL.sections[2].guidance
+    + ' Work that nobody took is still a to-do: list it here with "" as owner, '
+    "not only under risks or open questions."
+)
+
+UNOWNED_RULE = (
+    "\n- Work that someone says has to be done is a to-do even when nobody takes "
+    'it on. List it with the to-dos with "" as owner, not as a risk or an open '
+    "question."
+)
+
+
+def unowned(text: str) -> dict[str, Any]:
+    return _asked(text, _with_todo_guidance(UNOWNED_GUIDANCE))
+
+
+def rule(text: str) -> dict[str, Any]:
+    return _asked(text, GENERAL, summarization._SYSTEM + UNOWNED_RULE)
+
+
+def last(text: str) -> dict[str, Any]:
+    return _asked(text, _todos_last())
+
+
+def last_unowned(text: str) -> dict[str, Any]:
+    sections = _todos_last().sections[:-1]
+    todos = _with_todo_guidance(UNOWNED_GUIDANCE).sections[2]
+    return _asked(text, GENERAL.model_copy(update={"sections": [*sections, todos]}))
+
+
+MISSING = (
+    "These to-dos were already noted from the transcript:\n{noted}\n\n"
+    'Return JSON with one field, "todos": only the actions the transcript has '
+    "that are missing from that list. Look for work someone offered or was asked "
+    "to do, and work said to be needed that nobody took. Leave out anything "
+    "turned down, put off, already done, or already noted in other words. Use an "
+    'empty list when nothing is missing. "owner" is the speaker label of the '
+    'person who will do it, or "" when nobody took it.'
+)
+
+
+def check(text: str) -> dict[str, Any]:
+    """The app's answer, then asked what its to-dos leave out."""
+    answer = _asked(text, _with_todo_guidance(UNOWNED_GUIDANCE))
+    only = GENERAL.model_copy(
+        update={"sections": [s for s in GENERAL.sections if s.key == "todos"]}
+    )
+    noted = "\n".join(f"- {t['task']} (owner: {t['owner']})" for t in answer["todos"])
+    prompt = (
+        f"Meeting transcript:\n<transcript>\n{text}\n</transcript>\n\n"
+        + MISSING.format(noted=noted or "- none")
+    )
+    answer["todos"] += ask(summarization._SYSTEM, prompt, only)["todos"]
+    return answer
+
+
+R1 = (
+    "\n- Work that someone says has to be done is a to-do even when nobody takes "
+    'it on. List it with the to-dos and leave its owner as "", not as a risk or an '
+    "open question. Raising it, or putting off the choice of who does it, doesn't "
+    "make someone its owner."
+)
+R2 = (
+    '\n- An "I\'ll ..." is a to-do even when it is small or follows a decision, '
+    "such as writing something down or telling someone."
+)
+R3 = "\n- Agreeing not to do something, or not yet, is a decision."
+
+
+def r1(text: str) -> dict[str, Any]:
+    return _asked(text, GENERAL, summarization._SYSTEM + R1)
+
+
+def r12(text: str) -> dict[str, Any]:
+    return _asked(text, GENERAL, summarization._SYSTEM + R1 + R2)
+
+
+def r123(text: str) -> dict[str, Any]:
+    return _asked(text, GENERAL, summarization._SYSTEM + R1 + R2 + R3)
+
+
+def r123_unowned(text: str) -> dict[str, Any]:
+    template = _with_todo_guidance(UNOWNED_GUIDANCE)
+    return _asked(text, template, summarization._SYSTEM + R1 + R2 + R3)
+
+
 VARIANTS: dict[str, Callable[[str], dict[str, Any]]] = {
+    "r1": r1,
+    "r12": r12,
+    "r123": r123,
+    "r123_unowned": r123_unowned,
+    "unowned": unowned,
+    "rule": rule,
+    "last": last,
+    "last_unowned": last_unowned,
+    "check": check,
     "app": app,
     "guidance": guidance,
     "second_pass": second_pass,
@@ -164,7 +280,10 @@ def main() -> None:
                 text = clean_transcript(segments(meeting))
                 for run in range(args.runs):
                     started = time.monotonic()
-                    answer = VARIANTS[name](text)
+                    try:
+                        answer, error = VARIANTS[name](text), None
+                    except LLMError as exc:
+                        answer, error = {}, str(exc)
                     seconds = round(time.monotonic() - started, 1)
                     sections = summarization._sections(GENERAL, answer, text.lower())
                     row: dict[str, Any] = {
@@ -172,6 +291,7 @@ def main() -> None:
                         "meeting": meeting.id,
                         "run": run,
                         "seconds": seconds,
+                        "error": error,
                         **score(meeting, sections),
                         "sections": [s.model_dump() for s in sections],
                     }
@@ -181,7 +301,8 @@ def main() -> None:
                         f"to-dos {row['todos_found']}/{row['todos_expected']} "
                         f"owners {row['owners_right']} "
                         f"decisions {row['decisions_found']}/{row['decisions_expected']} "
-                        f"extra {len(row['extra_todos'])} traps {len(row['traps'])}",
+                        f"extra {len(row['extra_todos'])} traps {len(row['traps'])}"
+                        + (f"  FAILED: {error}" if error else ""),
                         flush=True,
                     )
                     with open(args.out, "w") as file:
@@ -199,6 +320,7 @@ def main() -> None:
             f"owners {total('owners_right')}, "
             f"decisions {total('decisions_found')}/{total('decisions_expected')}, "
             f"extra {total('extra_todos')}, traps {total('traps')}, "
+            f"failed {sum(bool(r['error']) for r in mine)}, "
             f"average {sum(r['seconds'] for r in mine) / len(mine):.0f}s"
         )
 
