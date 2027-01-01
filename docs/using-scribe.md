@@ -69,6 +69,9 @@ A project can have its own summary template, chosen when you create or edit it.
 Automatic summaries use it for meetings that are in the project before the
 transcript is ready.
 
+The model on your Mac reads the meeting a second time for the to-dos, which finds
+more of them and adds some time to each summary. Cloud models are asked once.
+
 On the Summary tab you can edit any line, add to-dos and check them off. Click a
 decision or to-do to see and play the closest lines of the transcript. Moments
 you marked during the call are covered in the summary.

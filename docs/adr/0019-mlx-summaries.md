@@ -85,3 +85,22 @@ prompt:
 - A request asking only for missing to-dos ran on until stopped every time. Its
   prompt asked for one field while the schema required two.
 - "Nobody" is no longer shown as a to-do's owner.
+
+### The candidate's to-dos from a second request (adopted)
+The app's request, then the candidate's, keeping only the second answer's to-dos.
+Tried on 2027-01-01 on five meetings written beforehand (`new` in the evals),
+three runs each, on an M3 Pro:
+
+| | One request | Two |
+|---|---|---|
+| To-dos found, of 120 | 91 | 108 |
+| Right owner | 85 | 103 |
+| Decisions found, of 48 | 32 | 32 |
+| Extra to-dos | 0 | 3, one put-off idea in every run |
+| Average time | 32 s | 52 s |
+| Peak memory of the model process | 8.0 GB | 8.3 GB |
+
+Adopted for the local model only; cloud models are asked once. Not tried: a
+meeting long enough to be summarized in parts, where every part is asked about
+twice, and notes, marked moments or other templates. If the second request
+fails, the first answer's to-dos are kept.

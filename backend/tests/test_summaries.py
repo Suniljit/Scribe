@@ -248,13 +248,68 @@ def test_model_errors_reach_the_user(client, monkeypatch):
     assert (job["status"], job["error"]) == ("failed", "The local model stopped.")
 
 
+def answer_in_turn(monkeypatch, *answers) -> list[str]:
+    """Gives each request the next answer. Returns the system prompts sent."""
+    systems: list[str] = []
+
+    def answer(provider, model, api_key, system, prompt, schema):
+        systems.append(system)
+        reply = answers[len(systems) - 1]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(summarization, "generate_json", answer)
+    return systems
+
+
+SECOND = ANSWER | {
+    "decisions": [],
+    "todos": [{"task": "Order the cake", "owner": "Anyone", "due": ""}],
+}
+
+
+def todos_of(summary: dict) -> list[tuple[str, str | None]]:
+    return [(t["task"], t["owner"]) for s in summary["sections"] for t in s["todos"]]
+
+
+def test_the_local_model_is_asked_again_for_the_todos_only(client, monkeypatch):
+    systems = answer_in_turn(monkeypatch, ANSWER, SECOND)
+    summary = summarize(client)
+
+    assert len(systems) == 2
+    assert summarization.UNCLAIMED_RULES not in systems[0]
+    assert summarization.UNCLAIMED_RULES in systems[1]
+    assert todos_of(summary) == [("Order the cake", None)]
+    decisions = next(s for s in summary["sections"] if s["title"] == "Decisions")
+    assert decisions["items"]
+
+
+def test_the_first_todos_are_kept_if_asking_again_fails(client, monkeypatch):
+    answer_in_turn(monkeypatch, ANSWER, LLMError("ran on"))
+
+    assert ("Email partners", "Speaker 2") in todos_of(summarize(client))
+
+
+def test_a_cloud_model_is_asked_once(client, monkeypatch):
+    client.patch("/api/summary/settings", json={"provider": "openai"})
+    client.patch("/api/summary/settings", json={"api_key": "sk-test"})
+    systems = answer_in_turn(monkeypatch, ANSWER)
+    summarize(client)
+
+    assert len(systems) == 1
+
+
 def test_long_meetings_are_summarized_in_parts_locally(client, prompts, monkeypatch):
     monkeypatch.setattr(summarization, "_LOCAL_TRANSCRIPT_TOKENS", 40)
     write_transcript(*[f"Point number {i} is about budgets." for i in range(12)])
     storage.save_note(ID, "my note")
     summarize(client)
 
-    *parts, merge = prompts
+    # The parts and their merge, then all of it again for the to-dos.
+    first, again = prompts[: len(prompts) // 2], prompts[len(prompts) // 2 :]
+    assert len(first) == len(again)
+    *parts, merge = first
     assert len(parts) > 1
     joined = "".join(parts)
     assert all(f"Point number {i} " in joined for i in range(12))
