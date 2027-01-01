@@ -196,6 +196,17 @@ class SpeakerRenameRequest(BaseModel):
     new_name: str
 
 
+class MovedLine(BaseModel):
+    index: int
+    # The line as the user saw it.
+    expected: TranscriptSegment
+
+
+class LinesMoveRequest(BaseModel):
+    lines: list[MovedLine] = Field(min_length=1)
+    speaker: str = Field(min_length=1)
+
+
 class LineEditRequest(BaseModel):
     """A correction to one line. What isn't given stays as it is."""
 

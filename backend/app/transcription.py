@@ -131,6 +131,37 @@ def edit_line(
         return result
 
 
+def move_lines(
+    recording_id: str,
+    lines: list[tuple[int, TranscriptSegment]],
+    speaker: str,
+) -> TranscriptResult | None:
+    """Gives several lines to one speaker. Nothing moves if any of them changed."""
+    with _transcript_lock:
+        result = get_result(recording_id)
+        if result is None:
+            return None
+        moved = False
+        for index, expected in lines:
+            if not 0 <= index < len(result.segments):
+                raise LineChanged
+            line = result.segments[index]
+            if (line.start, line.text, line.speaker) != (
+                expected.start,
+                expected.text,
+                expected.speaker,
+            ):
+                raise LineChanged
+        for index, _ in lines:
+            if result.segments[index].speaker != speaker:
+                result.segments[index].speaker = speaker
+                moved = True
+        if moved:
+            result.edited = True
+            _write_transcript(result)
+        return result
+
+
 def _write_transcript(result: TranscriptResult) -> None:
     storage.replace_text(
         _transcript_path(result.recording_id), result.model_dump_json(indent=2)

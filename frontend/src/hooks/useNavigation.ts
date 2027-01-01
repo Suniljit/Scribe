@@ -15,7 +15,6 @@ export function useNavigation(assignments: Assignments, showNotes: (meetingId: s
   // Results cover the current screen, which comes back when the search is cleared.
   const [resultsOpen, setResultsOpen] = useState(false);
   const [openAtLine, setOpenAtLine] = useState<number | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
 
   const selectedMeetingIdRef = useRef(selectedMeetingId);
   useEffect(() => {
@@ -25,44 +24,36 @@ export function useNavigation(assignments: Assignments, showNotes: (meetingId: s
   const searching = resultsOpen && query.trim() !== "";
   const showResults = () => {
     setResultsOpen(true);
-    setChatOpen(false);
   };
 
   const goHome = () => {
     setScreen("home");
-    setChatOpen(false);
     setQuery("");
   };
   const goAll = () => {
     setScreen("all");
-    setChatOpen(false);
     setQuery("");
   };
   const goRecap = () => {
     setScreen("recap");
-    setChatOpen(false);
     setQuery("");
   };
   const goTodos = () => {
     setScreen("todos");
-    setChatOpen(false);
     setQuery("");
   };
   const goTemplates = () => {
     setScreen("templates");
-    setChatOpen(false);
     setQuery("");
   };
   const goUnassigned = () => {
     setScreen("project");
     setSelectedProjectId(null);
-    setChatOpen(false);
     setQuery("");
   };
   const goProject = (id: string) => {
     setScreen("project");
     setSelectedProjectId(id);
-    setChatOpen(false);
     setQuery("");
   };
   const goToList = () => {
@@ -76,12 +67,10 @@ export function useNavigation(assignments: Assignments, showNotes: (meetingId: s
     setTab(match?.source === "transcript" ? "transcript" : "summary");
     if (match?.source === "notes") showNotes(id);
     setOpenAtLine(match?.line ?? null);
-    setChatOpen(false);
     setResultsOpen(false);
   };
   const goSettings = () => {
     setScreen("settings");
-    setChatOpen(false);
     setQuery("");
   };
 
@@ -93,7 +82,6 @@ export function useNavigation(assignments: Assignments, showNotes: (meetingId: s
     tab, setTab,
     query, setQuery,
     openAtLine, setOpenAtLine,
-    chatOpen, setChatOpen,
     searching, showResults,
     goHome, goAll, goRecap, goTodos, goTemplates, goUnassigned, goProject, goToList, goSettings,
     openMeeting,

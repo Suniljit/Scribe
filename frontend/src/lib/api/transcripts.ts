@@ -71,6 +71,12 @@ export const transcriptsApi = {
       body: JSON.stringify({ expected, ...changes }),
     }),
 
+  moveLines: (id: string, lines: { index: number; expected: TranscriptSegment }[], speaker: string) =>
+    request<TranscriptResult>(`/api/recordings/${id}/transcript/lines`, {
+      method: "PATCH",
+      body: JSON.stringify({ lines, speaker }),
+    }),
+
   renameSpeaker: (id: string, oldLabel: string, newName: string) =>
     request<TranscriptResult>(`/api/recordings/${id}/transcript/speakers`, {
       method: "PATCH",

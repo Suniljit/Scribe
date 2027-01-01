@@ -22,7 +22,7 @@ from app.config import (
 )
 from app.model_lists import LOCAL_MODELS
 from app.models import RecordingStatus
-from app.summary_settings import load_settings
+from app.summary_settings import RETIRED_LOCAL_MODEL, load_settings
 
 _log = logging.getLogger(__name__)
 
@@ -84,7 +84,11 @@ def models() -> list[Item]:
             "earlier-summary",
             "Earlier summary models",
             "Not the model chosen for summaries now.",
-            [repo for repo in (model.id for model in LOCAL_MODELS) if repo != summary],
+            [
+                repo
+                for repo in (*(m.id for m in LOCAL_MODELS), RETIRED_LOCAL_MODEL)
+                if repo != summary
+            ],
         ),
         _hub_item(
             "whisper",

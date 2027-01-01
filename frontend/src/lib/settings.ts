@@ -2,13 +2,8 @@ import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
 import { getLibrary, save } from "@/lib/library";
 
-export type ModelLocation = "local" | "cloud";
-
 export interface Settings {
-  chatModel: ModelLocation;
   liveTranscription: boolean;
-  defaultMicIndex: number | null;
-  defaultSpeakerIndex: number | null;
   callPrompt: boolean;
   /** Minutes of silence before "Still recording?" is asked. 0 never asks. */
   quietReminderMinutes: number;
@@ -57,10 +52,7 @@ export const AUDIO_RETENTION_OPTIONS: Record<number, string> = {
 };
 
 const DEFAULTS: Settings = {
-  chatModel: "cloud",
   liveTranscription: true,
-  defaultMicIndex: null,
-  defaultSpeakerIndex: null,
   callPrompt: true,
   quietReminderMinutes: 10,
   markShortcut: "Control+Alt+M",

@@ -13,6 +13,7 @@ import psutil
 from app import local_model, storage
 from app.config import SUMMARIES_DIR
 from app.errors import LLMError
+from app.library import project_template
 from app.llm import (
     LOCAL_CONTEXT_TOKENS,
     MAX_OUTPUT_TOKENS,
@@ -347,8 +348,11 @@ def summarize_automatically(recording_id: str) -> None:
     try:
         settings = load_settings()
         transcript = get_result(recording_id)
-        template = get_template(settings.template_id) or get_template(
-            DEFAULT_TEMPLATE_ID
+        # A project's own template may have been deleted since it was chosen.
+        template = (
+            get_template(project_template(recording_id) or settings.template_id)
+            or get_template(settings.template_id)
+            or get_template(DEFAULT_TEMPLATE_ID)
         )
         if not settings.auto or transcript is None or template is None:
             return

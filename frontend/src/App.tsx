@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
 import { AppNotices } from "@/components/layout/AppNotices";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
@@ -9,7 +8,6 @@ import { SkippedSummaryNotice } from "@/components/layout/SkippedSummaryNotice";
 import { NewRecordingModal } from "@/components/NewRecordingModal";
 import { ProjectDialog, type ProjectDraft } from "@/components/ProjectDialog";
 import { SetupGuide } from "@/components/SetupGuide";
-import { ChatPanel } from "@/components/ChatPanel";
 import { ManualNotesPanel } from "@/components/ManualNotesPanel";
 import { LastTimeCard } from "@/components/LastTimeCard";
 import { HomeScreen } from "@/components/screens/HomeScreen";
@@ -36,7 +34,6 @@ import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { useNotesChoices, useNotesOpen } from "@/lib/notesPanel";
 import { useSwitchToSummary } from "@/lib/summarySwitch";
 import { findLastTime } from "@/lib/lastTime";
-import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import type { RecordingListItem } from "@/lib/api";
 
 function App() {
@@ -46,10 +43,9 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
   const [projectDialogDraft, setProjectDialogDraft] = useState<ProjectDraft | null>(null);
-  const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>({});
   const [dismissedNotices, setDismissedNotices] = useState<Set<string>>(new Set());
 
-  const { projects, assignments, createProject, renameProject, deleteProject, assignMeeting, meetingCount } =
+  const { projects, assignments, createProject, editProject, deleteProject, assignMeeting, meetingCount } =
     useProjects();
   const { jobs: summaryJobs, start: startSummary, refresh: refreshSummaryJobs } = useSummaryJobs();
   const { todos, openCount: openTodoCount, refresh: refreshTodos, setStatus: setTodoStatus } = useTodos(summaryJobs);
@@ -65,7 +61,7 @@ function App() {
 
   const {
     screen, setScreen, selectedProjectId, selectedMeetingId, setSelectedMeetingId, selectedMeetingIdRef,
-    highlightedTodoId, tab, setTab, query, setQuery, openAtLine, setOpenAtLine, chatOpen, setChatOpen,
+    highlightedTodoId, tab, setTab, query, setQuery, openAtLine, setOpenAtLine,
     searching, showResults, goHome, goAll, goRecap, goTodos, goTemplates,
     goUnassigned, goProject, goToList, goSettings, openMeeting,
   } = useNavigation(assignments, (id) => notes.setOpen(id, true));
@@ -123,7 +119,7 @@ function App() {
 
   const {
     job, transcript, setTranscript, liveTranscript, showStopped,
-    handleTranscribe, handleRenameSpeaker, handleEditLine, handleNameSpeakers,
+    handleTranscribe, handleRenameSpeaker, handleEditLine, handleMoveLines, handleNameSpeakers,
   } = useTranscript({
     selectedMeetingId,
     selectedMeetingIdRef,
@@ -200,14 +196,6 @@ function App() {
     onRename: handleRename,
     onDelete: handleDelete,
     onAssign: assignMeeting,
-  };
-
-  const chatScopeKey = screen === "meeting" && selectedMeetingId ? `meeting:${selectedMeetingId}` : `project:${selectedProjectId}`;
-  const sendChatMessage = (text: string) => {
-    setChatMessages((prev) => {
-      const existing = prev[chatScopeKey] ?? [];
-      return { ...prev, [chatScopeKey]: [...existing, { role: "user", text }, placeholderReply()] };
-    });
   };
 
   const dismissNotice = (startedAt: string) => setDismissedNotices((prev) => new Set(prev).add(startedAt));
@@ -471,7 +459,7 @@ function App() {
                   : () => {
                       const p = projects.find((p) => p.id === selectedProjectId);
                       if (!p) return;
-                      setProjectDialogDraft({ id: p.id, name: p.name, description: p.description });
+                      setProjectDialogDraft({ id: p.id, name: p.name, description: p.description, templateId: p.templateId });
                       setProjectDialogOpen(true);
                     }
               }
@@ -497,6 +485,7 @@ function App() {
               onSummaryEdited={() => void refreshTodos()}
               onRenameSpeaker={handleRenameSpeaker}
               onEditLine={handleEditLine}
+              onMoveLines={handleMoveLines}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
               onDeleteAudio={() => void handleDeleteAudio(selectedRecording.id)}
               onTrim={(plan) => handleTrim(selectedRecording.id, plan)}
@@ -510,7 +499,6 @@ function App() {
               openAtLine={openAtLine}
               breadcrumb={query.trim() ? "Search results" : assignments[selectedRecording.id] ? (projects.find((p) => p.id === assignments[selectedRecording.id])?.name ?? "Project") : "Unassigned"}
               onBreadcrumbClick={query.trim() ? showResults : goToList}
-              onOpenChat={() => setChatOpen(true)}
               notesOpen={notesOpen}
               onToggleNotes={toggleNotes}
               lastTime={lastTimeCard(assignments[selectedRecording.id], selectedRecording)}
@@ -522,31 +510,12 @@ function App() {
               settings={settings}
               onUpdate={updateSettings}
               captureMode={captureMode}
-              devices={devices}
               onOpenSetupGuide={() => setSetupGuideOpen(true)}
               onAudioDeleted={() => void refreshRecordings().catch(() => {})}
             />
           )}
-
-          {CHAT_ENABLED && chatOpen && (
-            <ChatPanel
-              title={screen === "meeting" ? `Chat · ${selectedRecording?.name ?? ""}` : `Chat · ${title}`}
-              messages={chatMessages[chatScopeKey] ?? []}
-              onSend={sendChatMessage}
-              onClose={() => setChatOpen(false)}
-            />
-          )}
         </div>
 
-        {!searching && screen === "project" && selectedProjectId !== null && CHAT_ENABLED && !chatOpen && (
-          <button
-            title="Chat about this project"
-            onClick={() => setChatOpen(true)}
-            className="absolute bottom-6 right-6 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30"
-          >
-            <MessageCircle className="size-5" />
-          </button>
-        )}
       </div>
 
       {!searching && screen === "meeting" && selectedRecording && notesOpen && (
@@ -585,9 +554,9 @@ function App() {
         open={projectDialogOpen}
         onOpenChange={setProjectDialogOpen}
         draft={projectDialogDraft}
-        onSave={(name, description) => {
-          if (projectDialogDraft?.id) renameProject(projectDialogDraft.id, name, description);
-          else createProject(name, description);
+        onSave={(name, description, templateId) => {
+          if (projectDialogDraft?.id) editProject(projectDialogDraft.id, name, description, templateId);
+          else createProject(name, description, templateId);
         }}
       />
     </div>

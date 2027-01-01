@@ -26,11 +26,13 @@ interface Props {
   /** Missing when the recording has no audio. */
   onTogglePlay?: () => void;
   disabled: boolean;
+  /** Set while lines are being selected, to move several at once. */
+  selection?: { selected: boolean; onSelect: (range: boolean) => void };
   /** Resolves to false if the change couldn't be saved. */
   onEdit: (expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
 }
 
-export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMarked, find, onTogglePlay, disabled, onEdit }: Props) {
+export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMarked, find, onTogglePlay, disabled, selection, onEdit }: Props) {
   // `from` is the line when editing began, so a change meanwhile isn't overwritten.
   const [edit, setEdit] = useState<{ from: TranscriptSegment; draft: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -59,6 +61,17 @@ export function TranscriptLine({ segment, speakers, isCurrent, isPlaying, isMark
       className={`group -mx-2 flex scroll-mt-24 scroll-mb-12 flex-col gap-0.5 rounded-lg px-2 py-1 transition-colors ${isCurrent ? "bg-muted" : ""}`}
     >
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        {selection && (
+          <input
+            type="checkbox"
+            aria-label={`Select line at ${formatTime(segment.start)}`}
+            checked={selection.selected}
+            disabled={disabled}
+            // Shift-click takes every line since the last one clicked.
+            onChange={(e) => selection.onSelect((e.nativeEvent as MouseEvent).shiftKey)}
+            className="size-4 shrink-0 cursor-pointer accent-brand"
+          />
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={disabled}

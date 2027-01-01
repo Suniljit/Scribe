@@ -36,3 +36,5 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] Model lists from OpenAI, Anthropic and OpenRouter
 - [ ] Transcription and speaker labels without PyTorch
 - [ ] The packaged `.dmg`
+- [ ] Open at login in the installed app: after logging in again, Scribe is in
+      the menu bar with no window, and the Settings switch turns it off

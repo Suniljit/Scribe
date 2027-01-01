@@ -7,6 +7,8 @@ export interface Project {
   name: string;
   description: string;
   createdAt: string;
+  /** The summary template for its meetings, if not the usual one. */
+  templateId?: string;
 }
 
 /** Meeting id -> project id. Absent entry means unassigned. */
@@ -23,19 +25,20 @@ export function useProjects() {
     save(() => api.saveProjects(projects, assignments));
   }, [projects, assignments]);
 
-  const createProject = useCallback((name: string, description: string) => {
+  const createProject = useCallback((name: string, description: string, templateId?: string) => {
     const project: Project = {
       id: crypto.randomUUID(),
       name,
       description,
       createdAt: new Date().toISOString(),
+      templateId,
     };
     setProjects((prev) => [project, ...prev]);
     return project;
   }, []);
 
-  const renameProject = useCallback((id: string, name: string, description: string) => {
-    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, name, description } : p)));
+  const editProject = useCallback((id: string, name: string, description: string, templateId?: string) => {
+    setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, name, description, templateId } : p)));
   }, []);
 
   const deleteProject = useCallback((id: string) => {
@@ -63,5 +66,5 @@ export function useProjects() {
     [assignments],
   );
 
-  return { projects, assignments, createProject, renameProject, deleteProject, assignMeeting, meetingCount };
+  return { projects, assignments, createProject, editProject, deleteProject, assignMeeting, meetingCount };
 }

@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeVar
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.config import DATA_DIR
 from app.storage import replace_text
@@ -28,6 +28,8 @@ class Project(BaseModel):
     name: str
     description: str = ""
     createdAt: str
+    # The template automatic summaries use for its meetings, if not the usual one.
+    templateId: str | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class Projects(BaseModel):
@@ -106,6 +108,12 @@ def add_preferences(other: dict[str, Any]) -> None:
     with _lock:
         values = other | load_file("preferences.json", Preferences).values
         save_file("preferences.json", Preferences(values=values))
+
+
+def project_template(meeting_id: str) -> str | None:
+    saved = load_projects()
+    project_id = saved.assignments.get(meeting_id)
+    return next((p.templateId for p in saved.projects if p.id == project_id), None)
 
 
 def load_preferences() -> dict[str, Any]:

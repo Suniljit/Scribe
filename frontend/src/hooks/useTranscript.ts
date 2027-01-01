@@ -137,6 +137,21 @@ export function useTranscript({
     }
   };
 
+  const handleMoveLines = async (lines: { index: number; expected: TranscriptSegment }[], speaker: string) => {
+    const meetingId = selectedMeetingId;
+    if (!meetingId) return false;
+    setError(null);
+    try {
+      const result = await api.moveLines(meetingId, lines, speaker);
+      if (selectedMeetingIdRef.current === meetingId) setTranscript(result);
+      void refreshTodos();
+      return true;
+    } catch (e) {
+      setError(String(e));
+      return false;
+    }
+  };
+
   const handleNameSpeakers = async (names: Record<string, string>) => {
     if (!selectedMeetingId) return;
     let result: TranscriptResult | null = null;
@@ -155,6 +170,6 @@ export function useTranscript({
 
   return {
     job, transcript, setTranscript, liveTranscript, showStopped,
-    handleTranscribe, handleRenameSpeaker, handleEditLine, handleNameSpeakers,
+    handleTranscribe, handleRenameSpeaker, handleEditLine, handleMoveLines, handleNameSpeakers,
   };
 }

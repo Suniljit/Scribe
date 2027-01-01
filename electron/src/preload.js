@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld("scribeNative", {
   setQuietReminder: (minutes) => ipcRenderer.send("recording:quiet", minutes),
   // "microphone" or "systemAudio", for the first launch guide.
   openPrivacySettings: (permission) => ipcRenderer.send("privacy:open", permission),
+  // Whether Scribe opens when the user logs in (login-item.js).
+  getOpenAtLogin: () => ipcRenderer.invoke("login:state"),
+  setOpenAtLogin: (on) => ipcRenderer.invoke("login:set", on),
   // Brings the window forward to show why.
   recordingFailed: () => ipcRenderer.send("recording:failed"),
   // Shows a notification that opens the meeting, unless the window is in front.

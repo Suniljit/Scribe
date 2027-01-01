@@ -104,3 +104,40 @@ def test_a_correction_leaves_a_summary_of_an_older_transcript_alone(client):
 
     assert path.read_bytes() == before
     assert client.get(URL).json()["outdated"] is True
+
+
+def move(client, speaker: str, *indexes: int):
+    lines = [{"index": i, "expected": line(i)} for i in indexes]
+    return client.patch(LINES, json={"lines": lines, "speaker": speaker})
+
+
+def test_several_lines_move_to_one_speaker(client):
+    summarize(client)
+    transcription.rename_speaker(ID, "Speaker 2", "Priya")
+
+    response = move(client, "Sam", 0, 1)
+
+    assert response.status_code == 200
+    assert response.json()["edited"] is True
+    assert (line(0)["speaker"], line(1)["speaker"]) == ("Sam", "Sam")
+    assert client.get(URL).json()["outdated"] is True
+    assert owner(client) == "Priya"
+
+
+def test_no_line_moves_if_one_of_them_changed(client):
+    first, second = line(0), line(1)
+    edit(client, 1, text="Changed meanwhile.")
+
+    response = client.patch(
+        LINES,
+        json={
+            "lines": [
+                {"index": 0, "expected": first},
+                {"index": 1, "expected": second},
+            ],
+            "speaker": "Sam",
+        },
+    )
+
+    assert response.status_code == 409
+    assert line(0)["speaker"] == first["speaker"]

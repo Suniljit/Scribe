@@ -5,6 +5,7 @@ from app import audio_files, storage, todos, voice_memory
 from app.exports import MEDIA_TYPES, TranscriptFormat, export_transcript
 from app.models import (
     LineEditRequest,
+    LinesMoveRequest,
     SpeakerRenameRequest,
     TranscriptionStatus,
     TranscriptJob,
@@ -16,6 +17,7 @@ from app.transcription import (
     edit_line,
     get_job,
     get_result,
+    move_lines,
     rename_speaker,
     start_transcription,
 )
@@ -82,14 +84,7 @@ def rename_transcript_speaker(
 def edit_transcript_line(
     recording_id: str, index: int, body: LineEditRequest
 ) -> TranscriptResult:
-    # A transcription saves over the transcript when it finishes.
-    if get_job(recording_id).status in (
-        TranscriptionStatus.QUEUED,
-        TranscriptionStatus.RUNNING,
-    ):
-        raise HTTPException(
-            status_code=409, detail="Wait for the transcript to finish first."
-        )
+    _refuse_while_transcribing(recording_id)
     try:
         with keeping_names(recording_id):
             result = edit_line(
@@ -103,7 +98,46 @@ def edit_transcript_line(
     if result is None:
         raise HTTPException(status_code=404, detail="Transcript not found")
     if body.speaker is not None and body.speaker != body.expected.speaker:
-        # The voices heard in this meeting changed, maybe to a newly typed name.
-        voice_memory.refresh(recording_id)
-        voice_memory.remember(recording_id, [body.speaker])
+        _voices_moved(recording_id, body.speaker)
     return result
+
+
+@router.patch("/lines", response_model=TranscriptResult)
+def move_transcript_lines(
+    recording_id: str, body: LinesMoveRequest
+) -> TranscriptResult:
+    _refuse_while_transcribing(recording_id)
+    try:
+        with keeping_names(recording_id):
+            result = move_lines(
+                recording_id,
+                [(line.index, line.expected) for line in body.lines],
+                body.speaker,
+            )
+    except LineChanged as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="A line changed since you selected it. Reopen the meeting.",
+        ) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Transcript not found")
+    if any(line.expected.speaker != body.speaker for line in body.lines):
+        _voices_moved(recording_id, body.speaker)
+    return result
+
+
+def _refuse_while_transcribing(recording_id: str) -> None:
+    # A transcription saves over the transcript when it finishes.
+    if get_job(recording_id).status in (
+        TranscriptionStatus.QUEUED,
+        TranscriptionStatus.RUNNING,
+    ):
+        raise HTTPException(
+            status_code=409, detail="Wait for the transcript to finish first."
+        )
+
+
+def _voices_moved(recording_id: str, speaker: str) -> None:
+    # The voices heard in this meeting changed, maybe to a newly typed name.
+    voice_memory.refresh(recording_id)
+    voice_memory.remember(recording_id, [speaker])

@@ -75,11 +75,8 @@ export function useRecorder({ settings, setError, assignMeeting, onNoMeetings, o
         .listDevices()
         .then((list) => {
           setDevices(list);
-          const mic = settings.defaultMicIndex !== null ? list.find((d) => d.index === settings.defaultMicIndex) : undefined;
-          const speaker =
-            settings.defaultSpeakerIndex !== null ? list.find((d) => d.index === settings.defaultSpeakerIndex) : undefined;
-          setMicIndex(mic ? mic.index : (list.find((d) => !d.is_likely_loopback)?.index ?? null));
-          setSpeakerIndex(speaker ? speaker.index : (list.find((d) => d.is_likely_loopback)?.index ?? null));
+          setMicIndex(list.find((d) => !d.is_likely_loopback)?.index ?? null);
+          setSpeakerIndex(list.find((d) => d.is_likely_loopback)?.index ?? null);
         })
         .catch((e) => setError(String(e)));
     }
