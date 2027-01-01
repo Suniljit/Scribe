@@ -9,6 +9,9 @@ the [README](../README.md).
 Recording** in the menu bar. When a summary is ready and Scribe isn't in front, a
 notification opens the meeting. Closing the window keeps Scribe running.
 
+**All meetings** in the sidebar lists every meeting, newest first. **My notes**
+opens beside a meeting while you record and when it has notes.
+
 | Shortcut | What it does |
 | --- | --- |
 | Command + N | New recording |

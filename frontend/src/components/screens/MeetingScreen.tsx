@@ -186,8 +186,23 @@ export function MeetingScreen({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showTabs, onTabChange]);
 
+  const markedMoments = recording.status === "stopped" && recording.marks.length > 0 && (
+        <MarkedMoments
+          marks={recording.marks}
+          onPlay={
+            recording.audio_path
+              ? (time) => {
+                  playerRef.current?.playFrom(time);
+                  if (showTabs) onTabChange("transcript");
+                }
+              : undefined
+          }
+          onDelete={onDeleteMark}
+        />
+  );
+
   return (
-    <div className={cn("relative flex flex-col gap-3", CHAT_ENABLED && "pb-16")}>
+    <div data-meeting className={cn("relative flex flex-col gap-3", CHAT_ENABLED && "pb-16")}>
       <button onClick={onBreadcrumbClick} className="w-fit text-xs text-muted-foreground hover:text-foreground">
         {breadcrumb} /
       </button>
@@ -268,7 +283,8 @@ export function MeetingScreen({
         />
       )}
 
-      {lastTime}
+      {/* While recording it is what to catch up on. Afterwards the meeting itself comes first. */}
+      {recording.status === "recording" && lastTime}
 
       {recording.status === "stopped" && recording.interrupted && (
         <p className="text-sm text-muted-foreground">
@@ -309,20 +325,7 @@ export function MeetingScreen({
         </p>
       )}
 
-      {recording.status === "stopped" && recording.marks.length > 0 && (
-        <MarkedMoments
-          marks={recording.marks}
-          onPlay={
-            recording.audio_path
-              ? (time) => {
-                  playerRef.current?.playFrom(time);
-                  if (showTabs) onTabChange("transcript");
-                }
-              : undefined
-          }
-          onDelete={onDeleteMark}
-        />
-      )}
+      {!showTabs && markedMoments}
 
       {!showTabs ? (
         <div className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
@@ -362,10 +365,13 @@ export function MeetingScreen({
         </div>
       ) : (
         <Tabs value={tab} onValueChange={(v) => onTabChange(v as "summary" | "transcript")}>
-          <TabsList>
-            <TabsTrigger value="summary">Summary</TabsTrigger>
-            <TabsTrigger value="transcript">Transcript</TabsTrigger>
-          </TabsList>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <TabsList>
+              <TabsTrigger value="summary">Summary</TabsTrigger>
+              <TabsTrigger value="transcript">Transcript</TabsTrigger>
+            </TabsList>
+            {markedMoments}
+          </div>
 
           <TabsContent value="summary">
             <SummaryView
@@ -426,6 +432,8 @@ export function MeetingScreen({
           }}
         />
       )}
+
+      {recording.status !== "recording" && lastTime}
 
       {naming && (
         <NameSpeakersDialog
