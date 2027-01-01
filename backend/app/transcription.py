@@ -16,14 +16,9 @@ import soundfile as sf
 from app import library, storage, vocabulary
 from app.audio import load_audio
 from app.config import (
-    AUX_DEVICE,
     HAS_MLX,
-    NEMOTRON,
-    NEMOTRON_MAX_SPEAKERS,
     PARAKEET_REPO,
     SAMPLE_RATE,
-    SPEAKER_MODEL,
-    SPEAKER_MODEL_DIR,
     TRANSCRIPTS_DIR,
 )
 from app.live import LiveTranscriber
@@ -568,6 +563,7 @@ def _run_pipeline(
     drift_offsets: list[tuple[float, float]] | None,
     relabel: Callable[[list[TranscriptSegment]], list[TranscriptSegment]] | None = None,
 ) -> None:
+    speaker_errors: list[str] = []
     try:
         if mic_audio_path and speaker_audio_path:
             segments = _run_dual_track_pipeline(
@@ -575,10 +571,11 @@ def _run_pipeline(
                 mic_audio_path,
                 speaker_audio_path,
                 drift_offsets or [],
+                speaker_errors,
             )
         else:
             segments = _run_single_track_pipeline(
-                recording_id, audio_path, track=None
+                recording_id, audio_path, None, speaker_errors
             )
 
         if relabel is not None:
@@ -590,6 +587,9 @@ def _run_pipeline(
                 recording_id=recording_id,
                 status=TranscriptionStatus.DONE,
                 progress="done",
+                error=f"Couldn't identify speakers: {speaker_errors[0]}"
+                if speaker_errors
+                else None,
             )
         )
         _summarize(recording_id)
@@ -608,20 +608,26 @@ def _run_dual_track_pipeline(
     mic_audio_path: str,
     speaker_audio_path: str,
     drift_offsets: list[tuple[float, float]],
+    speaker_errors: list[str],
 ) -> list[TranscriptSegment]:
     mic_segments = _run_single_track_pipeline(
-        recording_id, mic_audio_path, track="mic"
+        recording_id, mic_audio_path, "mic", speaker_errors
     )
     speaker_segments = _run_single_track_pipeline(
-        recording_id, speaker_audio_path, track="speaker"
+        recording_id, speaker_audio_path, "speaker", speaker_errors
     )
     speaker_segments = _apply_drift_correction(speaker_segments, drift_offsets)
     return _merge_tracks(mic_segments, speaker_segments)
 
 
 def _run_single_track_pipeline(
-    recording_id: str, audio_path: str, track: str | None
+    recording_id: str,
+    audio_path: str,
+    track: str | None,
+    speaker_errors: list[str],
 ) -> list[TranscriptSegment]:
+    """Speakers that can't be told apart are noted in `speaker_errors`, and the
+    lines are kept without them."""
     progress_prefix = f"{track} track: " if track else ""
 
     def report(step: str) -> None:
@@ -638,20 +644,23 @@ def _run_single_track_pipeline(
     report("transcribing")
     segments = _transcribe_parakeet(audio_path)
     report("identifying speakers")
-    return _to_segments(_assign_speakers(audio, segments), track)
-
-
-# Who spoke when: start and end in seconds, then a raw label like SPEAKER_00.
-Turns = list[tuple[float, float, str]]
+    try:
+        segments = _assign_speakers(audio, segments)
+    except Exception as exc:  # noqa: BLE001
+        # For example, no internet connection the first time, when the model downloads.
+        _log.exception("Could not identify speakers")
+        speaker_errors.append(str(exc))
+    return _to_segments(segments, track)
 
 
 def _assign_speakers(audio: np.ndarray, segments: list[dict]) -> list[dict]:
     """Labels each segment with whoever speaks for the most of it. A segment
     that no turn overlaps gets no label."""
-    turns = _find_speakers_nemotron(audio) if SPEAKER_MODEL == NEMOTRON else None
-    if turns is None:
-        turns = _find_speakers_community(audio)
-    turns = sorted(turns, key=lambda turn: turn[0])
+    found = _mlx_executor.submit(_run_nemotron, audio).result()
+    turns = sorted(
+        ((start, end, f"SPEAKER_{speaker:02d}") for start, end, speaker in found),
+        key=lambda turn: turn[0],
+    )
 
     for seg in segments:
         seconds: dict[str, float] = {}
@@ -664,20 +673,6 @@ def _assign_speakers(audio: np.ndarray, segments: list[dict]) -> list[dict]:
     return segments
 
 
-def _find_speakers_nemotron(audio: np.ndarray) -> Turns | None:
-    """Who spoke when, or None if another model has to work it out."""
-    try:
-        turns = _mlx_executor.submit(_run_nemotron, audio).result()
-    except Exception:  # noqa: BLE001
-        # For example, no internet connection the first time, when it downloads.
-        _log.exception("Nemotron failed, so community-1 will identify the speakers")
-        return None
-    if len({speaker for _, _, speaker in turns}) >= NEMOTRON_MAX_SPEAKERS:
-        _log.info("Nemotron may have run out of speakers, so community-1 takes over")
-        return None
-    return [(start, end, f"SPEAKER_{speaker:02d}") for start, end, speaker in turns]
-
-
 def _run_nemotron(audio: np.ndarray) -> list[tuple[float, float, int]]:
     import mlx.core as mx
 
@@ -688,25 +683,6 @@ def _run_nemotron(audio: np.ndarray) -> list[tuple[float, float, int]]:
     finally:
         gc.collect()
         mx.clear_cache()
-
-
-def _find_speakers_community(audio: np.ndarray) -> Turns:
-    import torch
-    from pyannote.audio import Pipeline
-
-    pipeline = Pipeline.from_pretrained(SPEAKER_MODEL_DIR)
-    if pipeline is None:
-        raise RuntimeError(f"Could not load the speaker model in {SPEAKER_MODEL_DIR}")
-    pipeline.to(torch.device(AUX_DEVICE))
-    waveform = torch.from_numpy(audio[None])
-    output = pipeline({"waveform": waveform, "sample_rate": SAMPLE_RATE})
-    turns = [
-        (turn.start, turn.end, speaker)
-        for turn, _, speaker in output.speaker_diarization.itertracks(yield_label=True)  # ty: ignore[unresolved-attribute]
-    ]
-    del pipeline
-    gc.collect()
-    return turns
 
 
 def _to_segments(segments: list[dict], track: str | None) -> list[TranscriptSegment]:

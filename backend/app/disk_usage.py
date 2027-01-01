@@ -11,7 +11,6 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-import torch
 from huggingface_hub import constants
 
 from app import local_model, model_downloads, storage, transcription
@@ -92,17 +91,23 @@ def models() -> list[Item]:
             "Old Whisper transcription models",
             "Scribe no longer uses them.",
             _WHISPER_MODELS,
-            [Path(torch.hub.get_dir(), "checkpoints", _WHISPER_ALIGN_FILE)],
+            [_torch_cache() / "hub" / "checkpoints" / _WHISPER_ALIGN_FILE],
         ),
         _hub_item(
             "pyannote",
             "Old speaker models",
-            "Scribe now comes with its own copy.",
+            "Scribe no longer uses them.",
             _PYANNOTE_MODELS,
         ),
         _ollama_item(),
     ]
     return [item for item in items if item.paths]
+
+
+def _torch_cache() -> Path:
+    """Where PyTorch, which Scribe no longer installs, kept its downloads."""
+    cache = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(os.environ.get("TORCH_HOME") or Path(cache) / "torch")
 
 
 def remove_model(model_id: str) -> None:

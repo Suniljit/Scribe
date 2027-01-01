@@ -9,13 +9,7 @@ def speakers(monkeypatch):
     """Labels one segment, with `nemotron` standing in for the model."""
 
     def run(nemotron) -> str | None:
-        monkeypatch.setattr(transcription, "SPEAKER_MODEL", "nemotron")
         monkeypatch.setattr(transcription, "_run_nemotron", nemotron)
-        monkeypatch.setattr(
-            transcription,
-            "_find_speakers_community",
-            lambda audio: [(0.0, 9.0, "community-1")],
-        )
         result = transcription._assign_speakers(
             np.zeros(16000, np.float32),
             [{"start": 2.0, "end": 4.0, "text": "hello"}],
@@ -39,16 +33,28 @@ def test_silence_gets_no_label(speakers):
     assert speakers(lambda audio: []) is None
 
 
-def test_community_1_takes_over_when_nemotron_fails(speakers):
+def test_text_is_kept_when_speakers_cant_be_identified(monkeypatch):
     def fail(audio):
         raise OSError("no internet")
 
-    assert speakers(fail) == "community-1"
+    monkeypatch.setattr(transcription, "_run_nemotron", fail)
+    monkeypatch.setattr(transcription, "load_audio", lambda _: np.zeros(16000))
+    monkeypatch.setattr(
+        transcription,
+        "_transcribe_parakeet",
+        lambda _: [{"start": 0.0, "end": 1.0, "text": "hello"}],
+    )
+    errors: list[str] = []
+
+    segments = transcription._run_single_track_pipeline("id", "x", None, errors)
+
+    assert [(seg.text, seg.speaker) for seg in segments] == [("hello", None)]
+    assert errors == ["no internet"]
 
 
-def test_community_1_takes_over_when_there_may_be_too_many_people(speakers):
+def test_all_eight_speakers_are_kept(speakers):
     turns = [(float(i), i + 1.0, i) for i in range(8)]
-    assert speakers(lambda audio: turns) == "community-1"
+    assert speakers(lambda audio: turns) == "SPEAKER_02"
 
 
 def test_segments_are_in_seconds_and_can_overlap():

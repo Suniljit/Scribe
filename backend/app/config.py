@@ -8,10 +8,10 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 # The packaged app keeps its settings outside the app bundle (ADR 0003).
 load_dotenv(os.environ.get("SCRIBE_ENV_FILE", BACKEND_DIR / ".env"))
-# pyannote reports usage to its maker by default, but nothing should leave the machine.
-os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "0")
-# pyannote's community-1. Loaded from disk, so it needs no Hugging Face account
-# (ADR 0015).
+# Nothing should leave the machine. The ONNX Runtime version installed has no usage
+# reports, and this keeps them off if a newer one gets in.
+os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
+# The voice model, shipped with Scribe so it needs no download (ADR 0028).
 SPEAKER_MODEL_DIR = BACKEND_DIR / "speaker-model"
 DATA_DIR = Path(os.environ.get("TRANSCRIBE_DATA_DIR", BACKEND_DIR / "data")).resolve()
 RECORDINGS_DIR = DATA_DIR / "recordings"
@@ -42,27 +42,11 @@ def _has_mlx() -> bool:
 # Transcription only works where this is true (ADR 0021).
 HAS_MLX = _has_mlx()
 
-NEMOTRON = "nemotron"
+# Tells speakers apart after a recording, on the Mac's GPU (ADR 0016).
 NEMOTRON_REPO = "mlx-community/Nemotron-3-Diarization"
 # Pinned, because app/nemotron.py is written for these exact files.
 NEMOTRON_REVISION = "59ed2dbfc1346dcea9d423c71306a3a2499c568f"
 NEMOTRON_MAX_SPEAKERS = 8
-
-# Tells speakers apart after a recording: "nemotron" or "community-1" (ADR 0016).
-SPEAKER_MODEL = os.environ.get("TRANSCRIBE_SPEAKER_MODEL") or (
-    NEMOTRON if HAS_MLX else "community-1"
-)
-
-def _default_aux_device() -> str:
-    import torch
-
-    return "mps" if torch.backends.mps.is_available() else "cpu"
-
-
-# Device for the community-1 speaker model (pyannote.audio), which runs on plain
-# PyTorch. Defaults to MPS when available, else CPU; override to force a specific
-# device (e.g. "cpu" to work around an MPS op gap).
-AUX_DEVICE = os.environ.get("TRANSCRIBE_AUX_DEVICE") or _default_aux_device()
 
 # Earlier versions of .env.example set this placeholder. The Hugging Face library
 # reads HF_TOKEN by itself and would send it, failing downloads that need no token.
