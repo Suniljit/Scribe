@@ -1,35 +1,32 @@
 import hashlib
+import json
 import re
 from pathlib import Path
 
-import huggingface_hub.constants
 import numpy as np
 
-from app import transcription, voices
+from app import voices
 from app.config import SAMPLE_RATE, SPEAKER_MODEL_DIR
 
 
-def test_files_match_the_ones_pyannote_published():
+def test_the_file_is_the_one_described():
     readme = (SPEAKER_MODEL_DIR / "README.md").read_text()
-    published = dict(re.findall(r"`(\S+)` \| `([0-9a-f]{64})`", readme))
-    assert len(published) == 4
-    for name, digest in published.items():
-        content = Path(SPEAKER_MODEL_DIR / name).read_bytes()
-        assert hashlib.sha256(content).hexdigest() == digest, name
+    listed = dict(re.findall(r"\| `(\S+)` \| `([0-9a-f]{64})`", readme))
+    assert list(listed) == ["voiceprint.onnx"]
+    content = (SPEAKER_MODEL_DIR / "voiceprint.onnx").read_bytes()
+    assert hashlib.sha256(content).hexdigest() == listed["voiceprint.onnx"]
 
 
-def test_speakers_are_labelled_without_a_token_or_network(monkeypatch):
-    monkeypatch.delenv("HF_TOKEN", raising=False)
-    monkeypatch.setattr(huggingface_hub.constants, "HF_HUB_OFFLINE", True)
-    monkeypatch.setattr(transcription, "AUX_DEVICE", "cpu")
-    noise = np.random.default_rng(0).normal(0, 0.01, 3 * SAMPLE_RATE)
-    segment = {"start": 0.0, "end": 3.0, "text": "hello"}
-    result = transcription._assign_speakers(noise.astype(np.float32), [segment])
-    assert result[0]["text"] == "hello"
+def test_voiceprints_match_the_ones_pytorch_made():
+    """So that voices saved by earlier versions are still recognized. The reference
+    is what pyannote.audio gave for this sound."""
+    time = np.arange(2 * SAMPLE_RATE) / SAMPLE_RATE
+    sound = 0.1 * np.sin(2 * np.pi * (150 + 40 * time) * time)
+    sound += np.random.default_rng(0).normal(0, 0.02, len(time))
+    reference = np.array(
+        json.loads((Path(__file__).parent / "voiceprint_reference.json").read_text())
+    )
 
+    voiceprint = voices.load_embedder()(sound.astype(np.float32))
 
-def test_live_labels_use_the_bundled_model_without_a_network(monkeypatch):
-    monkeypatch.setattr(huggingface_hub.constants, "HF_HUB_OFFLINE", True)
-    embed = voices.load_embedder()
-    noise = np.random.default_rng(0).normal(0, 0.01, SAMPLE_RATE)
-    assert embed(noise).shape == (256,)
+    np.testing.assert_allclose(voiceprint, reference, atol=1e-3)
