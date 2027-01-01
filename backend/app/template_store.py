@@ -30,7 +30,7 @@ _RESERVED_KEYS = {"title", "marked", "todos"}
 _RESERVED_TITLES = {"todos", "markedmoments"}
 
 
-class _Saved(BaseModel):
+class Saved(BaseModel):
     templates: list[SummaryTemplate] = []
 
 
@@ -58,11 +58,11 @@ class InvalidTemplate(ValueError):
 
 
 def _saved() -> dict[str, SummaryTemplate]:
-    return {t.id: t for t in load_file(_FILE, _Saved).templates}
+    return {t.id: t for t in load_file(_FILE, Saved).templates}
 
 
 def _write(saved: dict[str, SummaryTemplate]) -> None:
-    save_file(_FILE, _Saved(templates=list(saved.values())))
+    save_file(_FILE, Saved(templates=list(saved.values())))
 
 
 def _all(saved: dict[str, SummaryTemplate]) -> list[SummaryTemplate]:
@@ -121,6 +121,21 @@ def delete_template(template_id: str) -> None:
             _write(saved)
         elif template_id not in _BUILTIN:
             raise KeyError(template_id)
+
+
+def add_templates(others: list[SummaryTemplate]) -> None:
+    """Adds templates from a backup. One changed here stays as it is."""
+    with _lock:
+        saved = _saved()
+        for template in others:
+            if template.id in saved:
+                continue
+            taken = {t.name.lower() for t in _all(saved) if t.id != template.id}
+            name, number = template.name, 2
+            while name.lower() in taken:
+                name, number = f"{template.name} ({number})", number + 1
+            saved[template.id] = template.model_copy(update={"name": name})
+        _write(saved)
 
 
 def _line(text: str) -> str:

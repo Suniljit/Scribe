@@ -97,6 +97,11 @@ class RecordingMeta(BaseModel):
     marks: list[float] = []
     # When the audio was deleted to save space. The rest of the meeting is kept.
     audio_deleted_at: str | None = None
+    # Restored from a backup that was made without the audio, so a backup with it
+    # can still fill it in. `audio_deleted_at` is set too.
+    audio_left_out: bool = False
+    # Set for a meeting brought in from a backup.
+    restored_at: str | None = None
     # Set for a meeting made from a file, whose `created_at` can be long before.
     imported_at: str | None = None
     # Set when a meeting ends or is imported, until the user closes its
