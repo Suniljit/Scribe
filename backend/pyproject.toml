@@ -9,9 +9,11 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "sounddevice>=0.5",
     "numpy>=2.1",
+    "scipy>=1.14",
     "soundfile>=0.12",
-    "pyannote.audio>=4.0",
-    "torch>=2.8",
+    # Runs the voice model (app/voices.py). Held at 1.28: later versions send usage
+    # reports to Microsoft unless told not to (ADR 0028).
+    "onnxruntime==1.28.0",
     "huggingface-hub>=0.25",
     "parakeet-mlx>=0.8.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
     # The local summary model (app/summary_worker.py).

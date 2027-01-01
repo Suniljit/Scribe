@@ -19,11 +19,9 @@ from huggingface_hub import (
 
 from app.config import (
     HAS_MLX,
-    NEMOTRON,
     NEMOTRON_REPO,
     NEMOTRON_REVISION,
     PARAKEET_REPO,
-    SPEAKER_MODEL,
 )
 
 _log = logging.getLogger(__name__)
@@ -51,7 +49,6 @@ def _models() -> list[_Model]:
                 ("config.json", "model.safetensors"),
             )
         )
-    if SPEAKER_MODEL == NEMOTRON:
         models.append(
             _Model(
                 "Speaker labels",

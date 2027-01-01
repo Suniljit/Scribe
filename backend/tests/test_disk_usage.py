@@ -12,7 +12,7 @@ def caches(tmp_path, monkeypatch):
     ollama = tmp_path / "ollama"
     monkeypatch.setattr(constants, "HF_HUB_CACHE", str(hub))
     monkeypatch.setenv("OLLAMA_MODELS", str(ollama))
-    monkeypatch.setattr(disk_usage.torch.hub, "get_dir", lambda: str(tmp_path / "th"))
+    monkeypatch.setenv("TORCH_HOME", str(tmp_path / "th"))
     monkeypatch.setattr(
         disk_usage, "load_settings", lambda: summary_settings.SummarySettings()
     )

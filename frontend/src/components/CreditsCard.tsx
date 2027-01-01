@@ -3,10 +3,10 @@ const CC_BY = { licence: "CC BY 4.0", licenceUrl: "https://creativecommons.org/l
 // The models Scribe uses. Keep in step with Credits in the README.
 const CREDITS = [
   {
-    name: "pyannote speaker diarization community-1",
-    url: "https://huggingface.co/pyannote/speaker-diarization-community-1",
-    by: "pyannoteAI",
-    use: "Speaker labels. Comes with Scribe, unchanged. Includes a WeSpeaker voice model and BUT Speech@FIT's VBx clustering.",
+    name: "WeSpeaker ResNet34 voice model",
+    url: "https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM",
+    by: "WeSpeaker, packaged by pyannoteAI",
+    use: "Telling voices apart while you record, and remembering named voices. Comes with Scribe, converted to ONNX.",
     ...CC_BY,
   },
   {

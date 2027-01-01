@@ -1,7 +1,8 @@
 # ADR 0016: NVIDIA Nemotron for speaker labels on Apple Silicon
 
 ## Status
-Accepted. Amends [ADR 0015](0015-bundled-speaker-model.md).
+Accepted. Amends [ADR 0015](0015-bundled-speaker-model.md). The community-1 backup was
+removed by [ADR 0028](0028-voice-model-on-onnx-runtime.md).
 
 ## Context
 In the tests of ADR 0015, NVIDIA's Nemotron 3 Diarization put more of each transcript

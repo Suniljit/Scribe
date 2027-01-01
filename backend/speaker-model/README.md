@@ -1,18 +1,52 @@
-# Speaker model
+# Voice model
 
-[`pyannote/speaker-diarization-community-1`](https://huggingface.co/pyannote/speaker-diarization-community-1)
-(revision `3533c8cf8e369892e6b79ff1bf80f7b0286a54ee`) by pyannoteAI, licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The files are unchanged.
-Its `embedding` model also labels speakers while you record
-([ADR 0013](../../docs/adr/0013-live-speaker-labels.md)).
-Scribe carries them because Hugging Face only gives them to signed-in users
-([ADR 0015](../../docs/adr/0015-bundled-speaker-model.md)).
+`voiceprint.onnx` tells voices apart while you record and remembers the ones you
+name ([ADR 0013](../../docs/adr/0013-live-speaker-labels.md),
+[ADR 0017](../../docs/adr/0017-voice-memory.md)). It is
+[`pyannote/wespeaker-voxceleb-resnet34-LM`](https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM),
+pyannoteAI's packaging of a [WeSpeaker](https://github.com/wenet-e2e/wespeaker)
+model, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-SHA-256 of pyannote's own files, which `tests/test_speaker_model.py` checks:
+**Changed from the original:** the weights were converted from PyTorch to ONNX.
+The features it takes are computed by `app/fbank.py`
+([ADR 0028](../../docs/adr/0028-voice-model-on-onnx-runtime.md)).
+
+SHA-256, which `tests/test_speaker_model.py` checks:
 
 | File | SHA-256 |
 |---|---|
-| `segmentation/pytorch_model.bin` | `7ad24338d844fb95985486eb1a464e32d229f6d7a03c9abe60f978bacf3f816e` |
-| `embedding/pytorch_model.bin` | `6f10ff60898a1d185fa22e1d11e0bfa8a92efec811f11bca48cb8cafebefd929` |
-| `plda/plda.npz` | `9b77bcd840692710dd3496f62ecfeed8d8e5f002fd991b785079b244eab7d255` |
-| `plda/xvec_transform.npz` | `325f1ce8e48f7e55e9c8aa47e05d2766b7c48c4b25b8de8dd751e7a4cc5fbe8f` |
+| `voiceprint.onnx` | `e41f884a9d50470380aca2b941879cc492394d18dd5a0f1ae5e1313e32a16861` |
+
+## Converting it again
+
+The original weights have SHA-256
+`6f10ff60898a1d185fa22e1d11e0bfa8a92efec811f11bca48cb8cafebefd929`. In an
+environment with `pyannote.audio` 4.0 and `onnx`:
+
+```python
+import torch
+from pyannote.audio import Model
+
+resnet = Model.from_pretrained("pyannote/wespeaker-voxceleb-resnet34-LM").eval().resnet
+
+
+class Embedding(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.resnet = resnet
+
+    def forward(self, fbank):
+        return self.resnet(fbank)[1]
+
+
+torch.onnx.export(
+    Embedding().eval(),
+    torch.randn(1, 200, 80),
+    "voiceprint.onnx",
+    input_names=["fbank"],
+    output_names=["embedding"],
+    dynamic_axes={"fbank": {1: "frames"}},
+    opset_version=17,
+    dynamo=False,
+)
+```

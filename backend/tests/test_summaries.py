@@ -342,6 +342,22 @@ def test_hosted_models_need_a_key_but_no_memory(client, monkeypatch):
     assert wait_for_job(client)["status"] == "done"
 
 
+def test_speakers_named_while_a_summary_is_written_show_in_it(client, monkeypatch):
+    """A summary doesn't wait for names, so they often arrive while it runs."""
+
+    def answer(*args, **kwargs):
+        transcription.rename_speaker(ID, "Speaker 1", "Priya")
+        return {"overview": "Speaker 1 will send the report."}
+
+    monkeypatch.setattr(summarization, "generate_json", answer)
+    summarization.summarize_automatically(ID)
+    assert wait_for_job(client)["status"] == "done"
+
+    summary = client.get(URL).json()
+    assert "Priya will send the report." in [s["text"] for s in summary["sections"]]
+    assert not summary["outdated"]
+
+
 # --- Settings ---
 
 

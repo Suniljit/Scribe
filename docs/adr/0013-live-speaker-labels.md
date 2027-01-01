@@ -1,7 +1,8 @@
 # ADR 0013: Live speaker labels from voiceprints
 
 ## Status
-Accepted. Amends [ADR 0010](0010-live-transcription.md).
+Accepted. Amends [ADR 0010](0010-live-transcription.md). The voice model now runs on ONNX
+Runtime: see [ADR 0028](0028-voice-model-on-onnx-runtime.md).
 
 ## Context
 Live transcripts had no speakers until the recording stopped, because the

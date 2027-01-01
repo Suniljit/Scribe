@@ -102,9 +102,7 @@ export function MeetingScreen({
   const [playingClip, setPlayingClip] = useState<Clip | null>(null);
   const [currentLine, setCurrentLine] = useState<CurrentLine | null>(null);
 
-  // The template of a summary that waits for the speakers to be named.
-  const [pendingTemplate, setPendingTemplate] = useState<string | null>(null);
-  // Naming them from the "Finish up" strip, with no summary to follow.
+  // Asked for from the "Finish up" strip. A summary never waits for names.
   const [naming, setNaming] = useState(false);
   const [trimming, setTrimming] = useState(false);
   const [showTodos, setShowTodos] = useState(false);
@@ -115,7 +113,6 @@ export function MeetingScreen({
   const suggestions = useSpeakerSuggestions(transcript, job?.status === "queued" || job?.status === "running");
 
   const closeNaming = () => {
-    setPendingTemplate(null);
     setNaming(false);
     if (playingClip) playerRef.current?.pause();
   };
@@ -381,7 +378,7 @@ export function MeetingScreen({
                 onPauseClip: () => playerRef.current?.pause(),
                 onShowLine: showLine,
               }}
-              onGenerate={(templateId) => (unnamed.length > 0 ? setPendingTemplate(templateId) : onGenerate(templateId))}
+              onGenerate={onGenerate}
             />
           </TabsContent>
 
@@ -424,7 +421,7 @@ export function MeetingScreen({
         />
       )}
 
-      {(pendingTemplate !== null || naming) && (
+      {naming && (
         <NameSpeakersDialog
           speakers={unnamed}
           hasAudio={!!recording.audio_path}
@@ -433,14 +430,6 @@ export function MeetingScreen({
           onPlayClip={(clip) => playerRef.current?.playClip(clip)}
           onPauseClip={() => playerRef.current?.pause()}
           onSave={onNameSpeakers}
-          onSummarize={
-            pendingTemplate === null
-              ? undefined
-              : () => {
-                  closeNaming();
-                  onGenerate(pendingTemplate);
-                }
-          }
           onClose={closeNaming}
         />
       )}
