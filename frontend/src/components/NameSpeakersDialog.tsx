@@ -17,12 +17,10 @@ interface Props {
   onPauseClip: () => void;
   /** Saves the names, by current label. Rejects if they couldn't be saved. */
   onSave: (names: Record<string, string>) => Promise<void>;
-  /** Missing when the names are all that's wanted, with no summary to follow. */
-  onSummarize?: () => void;
   onClose: () => void;
 }
 
-/** Asks who the speakers are, for example before a summary is written. Mounted while open. */
+/** Asks who the speakers are. Mounted while open. */
 export function NameSpeakersDialog({
   speakers,
   hasAudio,
@@ -31,7 +29,6 @@ export function NameSpeakersDialog({
   onPlayClip,
   onPauseClip,
   onSave,
-  onSummarize,
   onClose,
 }: Props) {
   const [names, setNames] = useState<Record<string, string>>({});
@@ -50,7 +47,7 @@ export function NameSpeakersDialog({
     setError(null);
     try {
       await onSave(entered);
-      (onSummarize ?? onClose)();
+      onClose();
     } catch {
       setError("Couldn't save the names. Try again.");
       setSaving(false);
@@ -64,7 +61,7 @@ export function NameSpeakersDialog({
           <DialogHeader>
             <DialogTitle>Who was speaking?</DialogTitle>
             <DialogDescription>
-              {onSummarize && "The summary will use the names you add. "}Leave a name blank to keep its label.
+              A summary picks up the names you add. Leave a name blank to keep its label.
             </DialogDescription>
           </DialogHeader>
           <ul className="-mx-4 flex max-h-[55vh] flex-col divide-y divide-hairline overflow-y-auto px-4">
@@ -124,15 +121,15 @@ export function NameSpeakersDialog({
             </p>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={saving} onClick={onSummarize ?? onClose}>
-              {onSummarize ? "Skip and summarize" : "Cancel"}
+            <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+              Cancel
             </Button>
             <Button
               type="submit"
               disabled={!hasNames || saving}
               className="bg-brand text-brand-foreground hover:bg-brand/90"
             >
-              {onSummarize ? "Save names and summarize" : "Save names"}
+              Save names
             </Button>
           </DialogFooter>
         </form>
