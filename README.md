@@ -105,6 +105,9 @@ share ports. `make` on its own lists every command.
 Recording** in the menu bar. When a summary is ready and Scribe isn't in front, a
 notification opens the meeting. Closing the window keeps Scribe running.
 
+The installed app opens at login, in the menu bar with no window, so that it
+notices calls. Turn this off under Settings > Recording.
+
 | Shortcut | What it does |
 | --- | --- |
 | Command + N | New recording |
@@ -134,13 +137,18 @@ seconds and about 7 GB of memory while it writes. See
 [ADR 0023](docs/adr/0023-catch-me-up.md).
 
 To correct a transcript, double-click a line to edit its words, or click the
-speaker's name on a line to move it to someone else. An existing summary is then
+speaker's name on a line to move it to someone else. **Select lines** moves
+several at once: tick them, or Shift-click to tick a run. An existing summary is then
 marked out of date. Transcribing again discards the corrections.
 
 To remove private chat from before or after a meeting, choose **Cut start or
 end…** in its menu and pick the first and last lines to keep. The rest is cut
 from the audio and transcript for good, and the meeting's summary and to-dos are
 deleted with it. See [ADR 0027](docs/adr/0027-cutting-the-start-or-end.md).
+
+A project can have its own summary template, chosen when you create or edit it.
+Automatic summaries use it for meetings that are in the project before the
+transcript is ready.
 
 On the Summary tab you can edit any line, add to-dos and check them off. Click a
 decision or to-do to see and play the closest lines of the transcript. Moments

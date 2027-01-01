@@ -3,6 +3,7 @@ const path = require("node:path");
 const { setAppMenu } = require("./app-menu");
 const { keepBackendRunning, waitForBackend } = require("./backend");
 const { createCallPrompt } = require("./call-prompt");
+const { createLoginItem, AT_LOGIN } = require("./login-item");
 const { createMarkMoment } = require("./mark-moment");
 const { createMenuBar } = require("./menu-bar");
 const { createNoteWindow } = require("./note-window");
@@ -81,8 +82,9 @@ function stopRecording() {
   sendToPage("stop-recording");
 }
 
-async function createWindow() {
+async function createWindow({ show = true } = {}) {
   mainWindow = new BrowserWindow({
+    show,
     width: 1200,
     height: 800,
     webPreferences: {
@@ -184,6 +186,15 @@ function addAppMenu() {
   });
 }
 
+let loginItem = null;
+const isMainPage = (event) => event.sender === mainWindow?.webContents;
+
+ipcMain.handle("login:state", (event) => (isMainPage(event) ? loginItem.state() : null));
+ipcMain.handle("login:set", (event, on) => {
+  if (isMainPage(event)) loginItem.set(on === true);
+  return loginItem.state();
+});
+
 // Kept here, as a notification that is garbage collected stops answering clicks.
 const notifications = new Set();
 
@@ -275,11 +286,25 @@ app.whenReady().then(async () => {
     );
   }
 
+  loginItem = createLoginItem({
+    platform: process.platform,
+    packaged: app.isPackaged,
+    exePath: app.getPath("exe"),
+    agentsDir: path.join(app.getPath("home"), "Library", "LaunchAgents"),
+    chosenPath: path.join(app.getPath("userData"), "open-at-login-chosen"),
+  });
+  try {
+    loginItem.apply();
+  } catch (error) {
+    console.error("Couldn't set Scribe to open at login", error);
+  }
+
   enableSystemAudioCapture();
   clearCachedAudio();
   addAppMenu();
   menuBar.show();
-  await createWindow();
+  // At login only the menu bar item appears. The hidden page still hears calls.
+  await createWindow({ show: !process.argv.includes(AT_LOGIN) });
   setup?.closeWindow();
 
   app.on("activate", showMainWindow);

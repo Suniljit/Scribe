@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { MessageCircle, NotebookPen } from "lucide-react";
+import { NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Spinner } from "@/components/common";
@@ -17,10 +17,8 @@ import { deriveMeetingState, meetingStatusLabel } from "@/lib/meetingStatus";
 import { unnamedSpeakers } from "@/lib/unnamedSpeakers";
 import { useSpeakerSuggestions } from "@/lib/speakerSuggestions";
 import { api } from "@/lib/api";
-import { CHAT_ENABLED } from "@/lib/chat";
 import type { LiveTranscript, RecordingMeta, SummaryJob, Todo, TranscriptJob, TranscriptResult, TranscriptSegment, TrimPlan } from "@/lib/api";
 import type { Project } from "@/lib/projects";
-import { cn } from "@/lib/utils";
 
 interface Props {
   recording: RecordingMeta;
@@ -39,6 +37,7 @@ interface Props {
   onSummaryEdited: () => void;
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
   onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
+  onMoveLines: React.ComponentProps<typeof TranscriptView>["onMoveLines"];
   /** Rejects if the names, by current label, couldn't be saved. */
   onNameSpeakers: (names: Record<string, string>) => Promise<void>;
   onRename: (name: string) => void;
@@ -55,7 +54,6 @@ interface Props {
   openAtLine: number | null;
   breadcrumb: string;
   onBreadcrumbClick: () => void;
-  onOpenChat: () => void;
   notesOpen: boolean;
   onToggleNotes: () => void;
   /** The project's previous meeting. */
@@ -78,6 +76,7 @@ export function MeetingScreen({
   onSummaryEdited,
   onRenameSpeaker,
   onEditLine,
+  onMoveLines,
   onNameSpeakers,
   onRename,
   onDeleteMark,
@@ -91,7 +90,6 @@ export function MeetingScreen({
   openAtLine,
   breadcrumb,
   onBreadcrumbClick,
-  onOpenChat,
   notesOpen,
   onToggleNotes,
   lastTime,
@@ -155,7 +153,6 @@ export function MeetingScreen({
         : "transcript-only"
       : jobState;
   const showTabs = state === "transcript-only" || state === "summarizing" || state === "ready";
-  const chatDisabled = !showTabs;
   const transcribing = jobState === "transcribing";
   const hasSpeakers = !!transcript?.segments.some((seg) => seg.speaker);
 
@@ -187,7 +184,7 @@ export function MeetingScreen({
   }, [showTabs, onTabChange]);
 
   return (
-    <div className={cn("relative flex flex-col gap-3", CHAT_ENABLED && "pb-16")}>
+    <div className="flex flex-col gap-3">
       <button onClick={onBreadcrumbClick} className="w-fit text-xs text-muted-foreground hover:text-foreground">
         {breadcrumb} /
       </button>
@@ -373,6 +370,7 @@ export function MeetingScreen({
               recordingId={recording.id}
               title={recording.name}
               job={summaryJob}
+              projectTemplateId={projects.find((p) => p.id === currentProjectId)?.templateId}
               todos={todos}
               highlightedTodoId={highlightedTodoId}
               transcribing={transcribing}
@@ -398,6 +396,7 @@ export function MeetingScreen({
                 onRenameSpeaker={onRenameSpeaker}
                 speakerSuggestions={suggestions}
                 onEditLine={onEditLine}
+                onMoveLines={onMoveLines}
                 currentLine={currentLine}
                 marks={recording.marks}
                 playingClip={playingClip}
@@ -440,16 +439,6 @@ export function MeetingScreen({
         />
       )}
 
-      {CHAT_ENABLED && (
-        <button
-          title={chatDisabled ? "Needs a transcript first" : "Chat about this meeting"}
-          disabled={chatDisabled}
-          onClick={onOpenChat}
-          className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30 disabled:cursor-default disabled:bg-hairline disabled:text-muted-foreground disabled:shadow-none"
-        >
-          <MessageCircle className="size-5" />
-        </button>
-      )}
     </div>
   );
 }

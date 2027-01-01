@@ -23,10 +23,6 @@ class ModelChoice(BaseModel):
 LOCAL_MODELS = (
     ModelChoice(id=LOCAL_SUMMARY_MODEL, name="Gemma 4 E4B (default, 7 GB)"),
     ModelChoice(
-        id="mlx-community/gemma-4-e4b-it-4bit",
-        name="Gemma 4 E4B, less accurate (5 GB)",
-    ),
-    ModelChoice(
         id="mlx-community/gemma-4-E2B-it-qat-4bit",
         name="Gemma 4 E2B, untested (4 GB)",
     ),

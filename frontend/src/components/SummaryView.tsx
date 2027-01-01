@@ -14,6 +14,8 @@ interface Props {
   recordingId: string;
   title: string;
   job: SummaryJob | undefined;
+  /** The template chosen for the meeting's project, if any. */
+  projectTemplateId?: string;
   /** This meeting's to-dos, for what the user did to each. */
   todos: Todo[];
   highlightedTodoId: string | null;
@@ -36,7 +38,7 @@ function inReadingOrder(sections: SummarySection[]) {
 
 const NO_TODOS: SummarySection = { title: "To-dos", kind: "todos", always_show: true, text: "", items: [], todos: [] };
 
-export function SummaryView({ recordingId, title, job, todos, highlightedTodoId, transcribing, onGenerate, sources, onSetTodoStatus, onEdited }: Props) {
+export function SummaryView({ recordingId, title, job, projectTemplateId, todos, highlightedTodoId, transcribing, onGenerate, sources, onSetTodoStatus, onEdited }: Props) {
   const [summary, setSummary] = useState<SummaryResult | null>(null);
   const [templates, setTemplates] = useState<SummaryTemplate[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -80,7 +82,7 @@ export function SummaryView({ recordingId, title, job, todos, highlightedTodoId,
 
   // A summary can be from a template that has since been deleted.
   const templateId =
-    [chosen, summary?.template_id, defaultTemplate].find((id) => templates.some((t) => t.id === id)) ?? "general";
+    [chosen, summary?.template_id, projectTemplateId, defaultTemplate].find((id) => templates.some((t) => t.id === id)) ?? "general";
   const template = templates.find((t) => t.id === templateId);
 
   if (running) {

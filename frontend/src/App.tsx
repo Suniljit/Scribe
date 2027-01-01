@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
 import { AppNotices } from "@/components/layout/AppNotices";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { AppTopbar } from "@/components/layout/AppTopbar";
@@ -9,7 +8,6 @@ import { SkippedSummaryNotice } from "@/components/layout/SkippedSummaryNotice";
 import { NewRecordingModal } from "@/components/NewRecordingModal";
 import { ProjectDialog, type ProjectDraft } from "@/components/ProjectDialog";
 import { SetupGuide } from "@/components/SetupGuide";
-import { ChatPanel } from "@/components/ChatPanel";
 import { ManualNotesPanel } from "@/components/ManualNotesPanel";
 import { LastTimeCard } from "@/components/LastTimeCard";
 import { HomeScreen } from "@/components/screens/HomeScreen";
@@ -30,7 +28,6 @@ import { useQuietReminder } from "@/lib/quietReminder";
 import { discardManualNote } from "@/lib/manualNotes";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
 import { findLastTime } from "@/lib/lastTime";
-import { CHAT_ENABLED, placeholderReply, type ChatMessage } from "@/lib/chat";
 import { detectCaptureMode, startBrowserCapture } from "@/lib/capture";
 import type { BrowserCapture, TrackLevels } from "@/lib/capture";
 import type { AudioDevice, LiveTranscript, RecordingListItem, SearchMatch, TranscriptJob, TranscriptResult, TranscriptSegment, TrimPlan } from "@/lib/api";
@@ -77,12 +74,10 @@ function App() {
   const [newRecordingOpen, setNewRecordingOpen] = useState(false);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
   const [projectDialogDraft, setProjectDialogDraft] = useState<ProjectDraft | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(true);
-  const [chatMessages, setChatMessages] = useState<Record<string, ChatMessage[]>>({});
   const [dismissedNotices, setDismissedNotices] = useState<Set<string>>(new Set());
 
-  const { projects, assignments, createProject, renameProject, deleteProject, assignMeeting, meetingCount } =
+  const { projects, assignments, createProject, editProject, deleteProject, assignMeeting, meetingCount } =
     useProjects();
   const { jobs: summaryJobs, start: startSummary, refresh: refreshSummaryJobs } = useSummaryJobs();
   const { todos, openCount: openTodoCount, refresh: refreshTodos, setStatus: setTodoStatus } = useTodos(summaryJobs);
@@ -134,11 +129,8 @@ function App() {
         .listDevices()
         .then((list) => {
           setDevices(list);
-          const mic = settings.defaultMicIndex !== null ? list.find((d) => d.index === settings.defaultMicIndex) : undefined;
-          const speaker =
-            settings.defaultSpeakerIndex !== null ? list.find((d) => d.index === settings.defaultSpeakerIndex) : undefined;
-          setMicIndex(mic ? mic.index : (list.find((d) => !d.is_likely_loopback)?.index ?? null));
-          setSpeakerIndex(speaker ? speaker.index : (list.find((d) => d.is_likely_loopback)?.index ?? null));
+          setMicIndex(list.find((d) => !d.is_likely_loopback)?.index ?? null);
+          setSpeakerIndex(list.find((d) => d.is_likely_loopback)?.index ?? null);
         })
         .catch((e) => setError(String(e)));
     }
@@ -511,6 +503,21 @@ function App() {
     }
   };
 
+  const handleMoveLines = async (lines: { index: number; expected: TranscriptSegment }[], speaker: string) => {
+    const meetingId = selectedMeetingId;
+    if (!meetingId) return false;
+    setError(null);
+    try {
+      const result = await api.moveLines(meetingId, lines, speaker);
+      if (selectedMeetingIdRef.current === meetingId) setTranscript(result);
+      void refreshTodos();
+      return true;
+    } catch (e) {
+      setError(String(e));
+      return false;
+    }
+  };
+
   const handleNameSpeakers = async (names: Record<string, string>) => {
     if (!selectedMeetingId) return;
     let result: TranscriptResult | null = null;
@@ -542,39 +549,32 @@ function App() {
   const searching = resultsOpen && query.trim() !== "";
   const showResults = () => {
     setResultsOpen(true);
-    setChatOpen(false);
   };
 
   const goHome = () => {
     setScreen("home");
-    setChatOpen(false);
     setQuery("");
   };
   const goRecap = () => {
     setScreen("recap");
-    setChatOpen(false);
     setQuery("");
   };
   const goTodos = () => {
     setScreen("todos");
-    setChatOpen(false);
     setQuery("");
   };
   const goTemplates = () => {
     setScreen("templates");
-    setChatOpen(false);
     setQuery("");
   };
   const goUnassigned = () => {
     setScreen("project");
     setSelectedProjectId(null);
-    setChatOpen(false);
     setQuery("");
   };
   const goProject = (id: string) => {
     setScreen("project");
     setSelectedProjectId(id);
-    setChatOpen(false);
     setQuery("");
   };
   const goToList = () => {
@@ -588,12 +588,10 @@ function App() {
     setTab(match?.source === "transcript" ? "transcript" : "summary");
     if (match?.source === "notes") setNotesOpen(true);
     setOpenAtLine(match?.line ?? null);
-    setChatOpen(false);
     setResultsOpen(false);
   };
   const goSettings = () => {
     setScreen("settings");
-    setChatOpen(false);
     setQuery("");
   };
 
@@ -663,14 +661,6 @@ function App() {
     onRename: handleRename,
     onDelete: handleDelete,
     onAssign: assignMeeting,
-  };
-
-  const chatScopeKey = screen === "meeting" && selectedMeetingId ? `meeting:${selectedMeetingId}` : `project:${selectedProjectId}`;
-  const sendChatMessage = (text: string) => {
-    setChatMessages((prev) => {
-      const existing = prev[chatScopeKey] ?? [];
-      return { ...prev, [chatScopeKey]: [...existing, { role: "user", text }, placeholderReply()] };
-    });
   };
 
   const currentProjectMeetings = recordings.filter((r) =>
@@ -903,7 +893,7 @@ function App() {
                   : () => {
                       const p = projects.find((p) => p.id === selectedProjectId);
                       if (!p) return;
-                      setProjectDialogDraft({ id: p.id, name: p.name, description: p.description });
+                      setProjectDialogDraft({ id: p.id, name: p.name, description: p.description, templateId: p.templateId });
                       setProjectDialogOpen(true);
                     }
               }
@@ -929,6 +919,7 @@ function App() {
               onSummaryEdited={() => void refreshTodos()}
               onRenameSpeaker={handleRenameSpeaker}
               onEditLine={handleEditLine}
+              onMoveLines={handleMoveLines}
               onDeleteMark={(at) => handleDeleteMark(selectedRecording.id, at)}
               onDeleteAudio={() => void handleDeleteAudio(selectedRecording.id)}
               onTrim={(plan) => handleTrim(selectedRecording.id, plan)}
@@ -942,7 +933,6 @@ function App() {
               openAtLine={openAtLine}
               breadcrumb={query.trim() ? "Search results" : assignments[selectedRecording.id] ? (projects.find((p) => p.id === assignments[selectedRecording.id])?.name ?? "Project") : "Unassigned"}
               onBreadcrumbClick={query.trim() ? showResults : goToList}
-              onOpenChat={() => setChatOpen(true)}
               notesOpen={notesOpen}
               onToggleNotes={() => setNotesOpen((v) => !v)}
               lastTime={lastTimeCard(assignments[selectedRecording.id], selectedRecording)}
@@ -954,31 +944,12 @@ function App() {
               settings={settings}
               onUpdate={updateSettings}
               captureMode={captureMode}
-              devices={devices}
               onOpenSetupGuide={() => setSetupGuideOpen(true)}
               onAudioDeleted={() => void refreshRecordings().catch(() => {})}
             />
           )}
-
-          {CHAT_ENABLED && chatOpen && (
-            <ChatPanel
-              title={screen === "meeting" ? `Chat · ${selectedRecording?.name ?? ""}` : `Chat · ${title}`}
-              messages={chatMessages[chatScopeKey] ?? []}
-              onSend={sendChatMessage}
-              onClose={() => setChatOpen(false)}
-            />
-          )}
         </div>
 
-        {!searching && screen === "project" && selectedProjectId !== null && CHAT_ENABLED && !chatOpen && (
-          <button
-            title="Chat about this project"
-            onClick={() => setChatOpen(true)}
-            className="absolute bottom-6 right-6 flex size-11 items-center justify-center rounded-full bg-brand text-brand-foreground shadow-lg shadow-brand/30"
-          >
-            <MessageCircle className="size-5" />
-          </button>
-        )}
       </div>
 
       {!searching && screen === "meeting" && selectedRecording && notesOpen && (
@@ -1017,9 +988,9 @@ function App() {
         open={projectDialogOpen}
         onOpenChange={setProjectDialogOpen}
         draft={projectDialogDraft}
-        onSave={(name, description) => {
-          if (projectDialogDraft?.id) renameProject(projectDialogDraft.id, name, description);
-          else createProject(name, description);
+        onSave={(name, description, templateId) => {
+          if (projectDialogDraft?.id) editProject(projectDialogDraft.id, name, description, templateId);
+          else createProject(name, description, templateId);
         }}
       />
     </div>

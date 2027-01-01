@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { ListChecks, Search } from "lucide-react";
 import type { Clip } from "@/components/AudioPlayer";
 import { Button } from "@/components/ui/button";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { FindBar } from "@/components/FindBar";
+import { MoveLinesBar } from "@/components/MoveLinesBar";
 import { SpeakerNames } from "@/components/SpeakerNames";
 import { TranscriptLine } from "@/components/TranscriptLine";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { transcriptExports } from "@/lib/exports";
+import { useLineSelection } from "@/lib/lineSelection";
 import { findMatches, type LineMatch } from "@/lib/transcriptFind";
 import type { RecordingMeta, TranscriptJob, TranscriptResult, TranscriptSegment } from "@/lib/api";
 
@@ -25,6 +27,8 @@ interface Props {
   onRenameSpeaker: (oldLabel: string, newName: string) => void;
   speakerSuggestions: Record<string, string>;
   onEditLine: (index: number, expected: TranscriptSegment, changes: { text?: string; speaker?: string }) => Promise<boolean>;
+  /** Resolves to false if the lines couldn't be moved. */
+  onMoveLines: (lines: { index: number; expected: TranscriptSegment }[], speaker: string) => Promise<boolean>;
   currentLine: CurrentLine | null;
   marks: number[];
   playingClip: Clip | null;
@@ -43,6 +47,7 @@ export function TranscriptView({
   onRenameSpeaker,
   speakerSuggestions,
   onEditLine,
+  onMoveLines,
   currentLine,
   marks,
   playingClip,
@@ -57,6 +62,7 @@ export function TranscriptView({
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const findRef = useRef<HTMLInputElement>(null);
+  const selection = useLineSelection(result?.segments ?? []);
   const matches: LineMatch[] = findMatches(result?.segments ?? [], query ?? "");
   // Corrections can leave fewer matches than there were.
   const current = matches.length > 0 ? Math.min(active, matches.length - 1) : 0;
@@ -160,6 +166,10 @@ export function TranscriptView({
             <Search className="size-4" />
             Find
           </Button>
+          <Button variant="outline" size="sm" aria-pressed={selection.active} onClick={selection.toggle} disabled={isBusy}>
+            <ListChecks className="size-4" />
+            Select lines
+          </Button>
           <DownloadMenu size="sm" options={transcriptExports(recording.id, recording.name)} />
           {recording.audio_path && (
             <Button variant="outline" size="sm" onClick={retranscribe} disabled={isBusy}>
@@ -185,6 +195,11 @@ export function TranscriptView({
                     : undefined
                 }
                 disabled={isBusy}
+                selection={
+                  selection.active
+                    ? { selected: selection.selected.has(i), onSelect: (range) => selection.select(i, range) }
+                    : undefined
+                }
                 onEdit={(expected, changes) => onEditLine(i, expected, changes)}
               />
             );
@@ -192,6 +207,18 @@ export function TranscriptView({
         </div>
       </div>
     </ScrollArea>
+    {selection.active && (
+      <MoveLinesBar
+        count={selection.selected.size}
+        speakers={speakers}
+        disabled={isBusy}
+        onMove={async (speaker) => {
+          const lines = [...selection.selected].map(([index, expected]) => ({ index, expected }));
+          if (await onMoveLines(lines, speaker)) selection.stop();
+        }}
+        onCancel={selection.stop}
+      />
+    )}
     </>
   );
 }
