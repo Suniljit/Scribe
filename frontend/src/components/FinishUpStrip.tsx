@@ -27,7 +27,7 @@ interface Props {
 
 function Step({ done, label, children }: { done: boolean; label: string; children?: ReactNode }) {
   return (
-    <li className="flex items-center gap-2 text-sm">
+    <li className="flex items-center gap-1.5 text-xs">
       <span
         aria-hidden
         className={
@@ -64,9 +64,9 @@ export function FinishUpStrip({
   const open = todos.filter((t) => t.status === "open" && t.position !== null).length;
 
   return (
-    <section aria-label="Finish up" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-brand-soft px-4 py-3">
-      <h2 className="text-sm font-bold">Finish up</h2>
-      <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-2">
+    <section aria-label="Finish up" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-brand-soft px-3 py-1.5">
+      <h2 className="text-xs font-bold">Finish up</h2>
+      <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
         {unnamedCount !== null && (
           <Step
             done={unnamedCount === 0}
@@ -120,7 +120,7 @@ export function FinishUpStrip({
           </Step>
         )}
       </ul>
-      <Button size="sm" variant="ghost" title="Close this strip for this meeting" onClick={onDone}>
+      <Button size="xs" variant="ghost" title="Close this strip for this meeting" onClick={onDone}>
         Done
       </Button>
     </section>

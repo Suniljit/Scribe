@@ -20,6 +20,7 @@ interface Props extends MeetingRowActions {
   meetingCount: (projectId: string) => number;
   unassignedCount: number;
   onOpenProject: (id: string) => void;
+  onOpenAll?: () => void;
   onOpenUnassigned: () => void;
   onNewProject: () => void;
   /** Every to-do, of any status. */
@@ -38,6 +39,7 @@ export function HomeScreen({
   meetingCount,
   unassignedCount,
   onOpenProject,
+  onOpenAll,
   onOpenUnassigned,
   onNewProject,
   todos,
@@ -67,6 +69,24 @@ export function HomeScreen({
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">Recent meetings</h1>
+        {onOpenAll && meetings.length > 0 && (
+          <Button variant="outline" size="sm" onClick={onOpenAll}>
+            All meetings ({meetings.length})
+          </Button>
+        )}
+      </div>
+      {meetings.length === 0 ? (
+        <EmptyState title="No meetings yet" description="Use New Recording to capture your first one." />
+      ) : (
+        <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">
+          {meetings.slice(0, RECENT_COUNT).map((m) => (
+            <MeetingRow key={m.id} meeting={m} details={detailsOf(m)} {...rowActions} />
+          ))}
+        </div>
+      )}
+
       <AttentionList
         items={attention.filter((item) => !dismissed.includes(item.key))}
         onOpen={onOpenAttention}
@@ -95,17 +115,6 @@ export function HomeScreen({
             />
           </div>
         </section>
-      )}
-
-      <h1 className="text-xl font-bold">Recent meetings</h1>
-      {meetings.length === 0 ? (
-        <EmptyState title="No meetings yet" description="Use New Recording to capture your first one." />
-      ) : (
-        <div className="flex flex-col rounded-2xl bg-card ring-1 ring-foreground/10">
-          {meetings.slice(0, RECENT_COUNT).map((m) => (
-            <MeetingRow key={m.id} meeting={m} details={detailsOf(m)} {...rowActions} />
-          ))}
-        </div>
       )}
 
       <div className="mt-2 flex items-center justify-between">

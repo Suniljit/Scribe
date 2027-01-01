@@ -17,6 +17,8 @@ interface Options {
   openMeeting: (id: string) => void;
   goToList: () => void;
   setTab: (tab: "summary" | "transcript") => void;
+  /** A meeting was made from a file, and will be summarized once transcribed. */
+  onImported: (id: string) => void;
   setError: (error: string | null) => void;
 }
 
@@ -35,6 +37,7 @@ export function useMeetingActions({
   openMeeting,
   goToList,
   setTab,
+  onImported,
   setError,
 }: Options) {
   const [importingName, setImportingName] = useState<string | null>(null);
@@ -47,6 +50,7 @@ export function useMeetingActions({
       await refreshRecordings();
       openMeeting(meta.id);
       setTab("transcript");
+      onImported(meta.id);
     } catch (e) {
       setError(`Couldn't import ${file.name}. ${e instanceof Error ? e.message : e}`);
     } finally {

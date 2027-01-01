@@ -1,0 +1,40 @@
+# To try on a Mac
+
+Merged work that has not been tried on a real Mac, or not with real input, as
+noted on 1 January 2027. Tick a line, or delete it, once it works.
+
+## Recording
+
+- [ ] Pause and resume
+- [ ] Menu bar icons, timer and Stop
+- [ ] Floating notes box over a full-screen Teams call, including pasting
+- [ ] Starting a recording while the window is hidden
+- [ ] Mark a moment during a Teams or Slack call
+- [ ] "Still recording?" with a real microphone
+- [ ] Call prompt for a Slack huddle, and over a full-screen call
+
+## After a meeting
+
+- [ ] "Summary ready" notification
+- [ ] Suggested speaker names from a real call
+- [ ] Catch me up during a real call
+- [ ] Cut start or end (try it on a copy, it can't be undone)
+- [ ] Import a long audio or video file
+- [ ] Import a summary from a real ChatGPT or Copilot answer
+
+- [ ] After Stop, the Summary tab opens once the summary is written
+- [ ] My notes opens while recording and for meetings with notes, including
+      notes typed in the floating box
+
+## Settings and setup
+
+- [ ] First launch guide: permission prompts, System Settings links, call audio
+      level and download progress
+- [ ] "Open Settings" on the "wasn't summarized" notice
+- [ ] Storage: sizes shown and removing a model
+- [ ] Back up on one Mac and restore on another
+- [ ] Model lists from OpenAI, Anthropic and OpenRouter
+- [ ] Transcription and speaker labels without PyTorch
+- [ ] The packaged `.dmg`
+- [ ] Open at login in the installed app: after logging in again, Scribe is in
+      the menu bar with no window, and the Settings switch turns it off

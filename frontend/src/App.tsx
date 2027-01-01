@@ -31,6 +31,8 @@ import { OwnerContext, type OwnerActions } from "@/lib/owners";
 import { useSettings } from "@/lib/settings";
 import { useQuietReminder } from "@/lib/quietReminder";
 import { useMeetingStatuses } from "@/lib/meetingStatus";
+import { useNotesChoices, useNotesOpen } from "@/lib/notesPanel";
+import { useSwitchToSummary } from "@/lib/summarySwitch";
 import { findLastTime } from "@/lib/lastTime";
 import type { RecordingListItem } from "@/lib/api";
 
@@ -55,12 +57,19 @@ function App() {
     if (!setupGuideDoneRef.current) setSetupGuideOpen(true);
   }, []);
 
+  const notes = useNotesChoices();
+
   const {
     screen, setScreen, selectedProjectId, selectedMeetingId, setSelectedMeetingId, selectedMeetingIdRef,
     highlightedTodoId, tab, setTab, query, setQuery, openAtLine, setOpenAtLine,
-    notesOpen, setNotesOpen, searching, showResults, goHome, goRecap, goTodos, goTemplates,
+    searching, showResults, goHome, goAll, goRecap, goTodos, goTemplates,
     goUnassigned, goProject, goToList, goSettings, openMeeting,
-  } = useNavigation(assignments);
+  } = useNavigation(assignments, (id) => notes.setOpen(id, true));
+  const expectSummary = useSwitchToSummary(
+    selectedMeetingId,
+    selectedMeetingId ? summaryJobs[selectedMeetingId]?.status : undefined,
+    () => setTab("summary"),
+  );
 
   const {
     captureMode, devices, micIndex, setMicIndex, speakerIndex, setSpeakerIndex, speakerCaptureNote,
@@ -75,13 +84,15 @@ function App() {
     onStarting: () => {
       setQuery("");
       setOpenAtLine(null);
-      setNotesOpen(true);
     },
     onStarted: (id) => {
       setSelectedMeetingId(id);
       setScreen("meeting");
     },
-    onStopped: (stopped, live) => showStopped(stopped, live),
+    onStopped: (stopped, live) => {
+      expectSummary(stopped.id);
+      return showStopped(stopped, live);
+    },
   });
   const jobs = useMeetingStatuses(recordings);
   const { quietMinutes, keepRecording } = useQuietReminder(
@@ -101,6 +112,10 @@ function App() {
   }, [finishedSummaries, screen, refreshRecordings]);
 
   const selectedRecording = recordings.find((r) => r.id === selectedMeetingId) ?? null;
+  const notesOpen = useNotesOpen(notes, selectedMeetingId, selectedRecording?.status === "recording");
+  const toggleNotes = () => {
+    if (selectedMeetingId) notes.setOpen(selectedMeetingId, !notesOpen);
+  };
 
   const {
     job, transcript, setTranscript, liveTranscript, showStopped,
@@ -132,6 +147,7 @@ function App() {
     openMeeting,
     goToList,
     setTab,
+    onImported: expectSummary,
     setError,
   });
 
@@ -165,7 +181,7 @@ function App() {
       // After the sidebar is back, if it was hidden.
       setTimeout(() => document.getElementById("meeting-search")?.focus());
     },
-    toggleNotes: () => setNotesOpen((v) => !v),
+    toggleNotes,
     openMeeting: (id) => {
       setQuery("");
       openMeeting(id);
@@ -181,6 +197,8 @@ function App() {
     onDelete: handleDelete,
     onAssign: assignMeeting,
   };
+
+  const dismissNotice = (startedAt: string) => setDismissedNotices((prev) => new Set(prev).add(startedAt));
 
   const currentProjectMeetings = recordings.filter((r) =>
     screen === "project" ? (selectedProjectId === null ? !assignments[r.id] : assignments[r.id] === selectedProjectId) : false,
@@ -205,13 +223,21 @@ function App() {
     );
   };
 
+  const openSummarySettings = () => {
+    goSettings();
+    // Once the page is there.
+    setTimeout(() => document.getElementById("settings-summaries")?.scrollIntoView());
+  };
+
   // The meeting's own Summary tab already says this.
   const viewingSummaryOf = !searching && screen === "meeting" && tab === "summary" ? selectedMeetingId : null;
   // Recordings are newest first, so this is the latest one skipped.
   const skippedMeeting = recordings.find((r) => {
     const summaryJob = summaryJobs[r.id];
     return (
-      summaryJob?.status === "skipped" && r.id !== viewingSummaryOf && !dismissedNotices.has(summaryJob.started_at)
+      summaryJob?.status === "skipped" &&
+      // Where the fix is in Settings, the notice is also the way there.
+      (r.id !== viewingSummaryOf || !!summaryJob.error?.includes("Settings")) && !dismissedNotices.has(summaryJob.started_at)
     );
   });
 
@@ -219,6 +245,8 @@ function App() {
     ? "Search"
     : screen === "home"
       ? "Home"
+      : screen === "all"
+        ? "All meetings"
       : screen === "recap"
         ? "Weekly recap"
       : screen === "todos"
@@ -255,6 +283,7 @@ function App() {
           }}
           onSearch={showResults}
           onHome={goHome}
+          onAllMeetings={goAll}
           onTodos={goTodos}
           onRecap={goRecap}
           onTemplates={goTemplates}
@@ -298,10 +327,17 @@ function App() {
           <SkippedSummaryNotice
             meetingName={skippedMeeting.name}
             reason={summaryJobs[skippedMeeting.id].error ?? ""}
-            onOpen={() => openMeeting(skippedMeeting.id)}
-            onDismiss={() =>
-              setDismissedNotices((prev) => new Set(prev).add(summaryJobs[skippedMeeting.id].started_at))
+            onOpen={
+              !searching && screen === "meeting" && selectedMeetingId === skippedMeeting.id
+                ? undefined
+                : () => openMeeting(skippedMeeting.id)
             }
+            onOpenSettings={() => {
+              // What it says stops being true once the model is downloaded.
+              dismissNotice(summaryJobs[skippedMeeting.id].started_at);
+              openSummarySettings();
+            }}
+            onDismiss={() => dismissNotice(summaryJobs[skippedMeeting.id].started_at)}
           />
         )}
 
@@ -330,6 +366,7 @@ function App() {
               meetingCount={meetingCount}
               unassignedCount={recordings.filter((r) => !assignments[r.id]).length}
               onOpenProject={goProject}
+              onOpenAll={goAll}
               onOpenUnassigned={goUnassigned}
               todos={todos ?? []}
               onSetTodoStatus={setTodoStatus}
@@ -345,6 +382,16 @@ function App() {
                 setProjectDialogDraft(null);
                 setProjectDialogOpen(true);
               }}
+            />
+          )}
+
+          {!searching && screen === "all" && (
+            <MeetingListScreen
+              title="All meetings"
+              description="Every meeting, newest first"
+              meetings={recordings}
+              assignments={assignments}
+              {...rowActions}
             />
           )}
 
@@ -453,7 +500,7 @@ function App() {
               breadcrumb={query.trim() ? "Search results" : assignments[selectedRecording.id] ? (projects.find((p) => p.id === assignments[selectedRecording.id])?.name ?? "Project") : "Unassigned"}
               onBreadcrumbClick={query.trim() ? showResults : goToList}
               notesOpen={notesOpen}
-              onToggleNotes={() => setNotesOpen((v) => !v)}
+              onToggleNotes={toggleNotes}
               lastTime={lastTimeCard(assignments[selectedRecording.id], selectedRecording)}
             />
           )}
@@ -476,7 +523,7 @@ function App() {
           key={selectedRecording.id}
           recordingId={selectedRecording.id}
           autoFocus={selectedRecording.status === "recording"}
-          onClose={() => setNotesOpen(false)}
+          onClose={() => notes.setOpen(selectedRecording.id, false)}
         />
       )}
 
