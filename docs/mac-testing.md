@@ -21,10 +21,20 @@ noted on 1 January 2027. Tick a line, or delete it, once it works.
 - [ ] Cut start or end (try it on a copy, it can't be undone)
 - [ ] Import a long audio or video file
 - [ ] Import a summary from a real ChatGPT or Copilot answer
-
 - [ ] After Stop, the Summary tab opens once the summary is written
 - [ ] My notes opens while recording and for meetings with notes, including
       notes typed in the floating box
+- [ ] Edit a summary, click a point to play its source lines, and check that
+      marked moments show up in it
+- [ ] A real summary written from a template you made or edited
+- [ ] Regenerate a summary after naming speakers and changing a to-do's owner
+- [ ] Finish up strip, meeting menu, find in transcript and moving several lines
+
+## Finding things
+
+- [ ] All meetings list, Home, and the "Last time" recap in a project
+- [ ] Weekly recap with real meetings
+- [ ] A project's own summary template, and deleting a project
 
 ## Settings and setup
 

@@ -346,6 +346,17 @@ def test_waits_while_another_meeting_is_recorded(client, monkeypatch):
     assert "Another recording" in wait_for_job(client)["error"]
 
 
+@pytest.mark.parametrize("owner", ["Nobody", "No one", "Unassigned"])
+def test_a_todo_nobody_took_has_no_owner(client, monkeypatch, owner):
+    write_transcript(f"{owner} has picked that up.")
+    todo = {"task": "Redo the screenshots", "owner": owner, "due": ""}
+    monkeypatch.setitem(ANSWER, "todos", [todo])
+
+    todos_section = section(summarize(client), "To-dos")
+
+    assert todos_section["todos"][0]["owner"] is None
+
+
 def test_hosted_models_need_a_key_but_no_memory(client, monkeypatch):
     set_free_memory(monkeypatch, 0)
     client.patch("/api/summary/settings", json={"provider": "openai"})

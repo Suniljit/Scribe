@@ -65,7 +65,10 @@ Rules:
 
 
 # What models write instead of the "" they were asked for.
-_PLACEHOLDERS = {"n/a", "na", "none", "null", "unknown", "not said", "not specified"}
+_PLACEHOLDERS = {
+    *("n/a", "na", "none", "null", "unknown", "not said", "not specified"),
+    *("nobody", "no one", "unassigned"),
+}
 
 
 def _path(recording_id: str) -> Path:
