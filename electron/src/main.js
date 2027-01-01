@@ -6,6 +6,7 @@ const { createCallPrompt } = require("./call-prompt");
 const { createMarkMoment } = require("./mark-moment");
 const { createMenuBar } = require("./menu-bar");
 const { createNoteWindow } = require("./note-window");
+const { createQuietReminder } = require("./quiet-reminder");
 const { PAGE_URL, registerPageScheme, servePage } = require("./page");
 const { setUpBackend } = require("./setup");
 
@@ -38,6 +39,7 @@ function setRecordingState(recordingId, startedAt, pausedAt = null) {
   markMoment.setRecording(recording);
   noteWindow.setRecording(recording ? recordingId : null);
   menuBar.setTime(startedAt, pausedAt);
+  if (!recording) quietReminder.update(null);
 }
 
 function resetPageState() {
@@ -154,6 +156,11 @@ const noteWindow = createNoteWindow({
   onShortcut: (shortcut) => menuBar.setNoteShortcut(shortcut),
 });
 
+const quietReminder = createQuietReminder({
+  keepRecording: () => sendToPage("keep-recording"),
+  stopRecording,
+});
+
 function addAppMenu() {
   setAppMenu({
     newRecording() {
@@ -211,6 +218,11 @@ const PRIVACY_PANES = { microphone: "Privacy_Microphone", systemAudio: "Privacy_
 ipcMain.on("privacy:open", (event, permission) => {
   if (event.sender !== mainWindow?.webContents || !Object.hasOwn(PRIVACY_PANES, permission)) return;
   shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?${PRIVACY_PANES[permission]}`);
+});
+
+ipcMain.on("recording:quiet", (event, minutes) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  quietReminder.update(recording ? minutes : null);
 });
 
 ipcMain.on("recording:marked", (event, at) => {

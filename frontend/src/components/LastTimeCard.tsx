@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OpenTodoList } from "@/components/OpenTodoList";
 import { api, type SummaryResult, type SummarySection, type Todo } from "@/lib/api";
-import { formatDay, formatTimeOfDay } from "@/lib/dates";
+import { formatDayTime } from "@/lib/dates";
 import { isUnnamed } from "@/lib/owners";
 import type { LastTime } from "@/lib/lastTime";
 
@@ -71,7 +71,7 @@ export function LastTimeCard({ lastTime, hasSummary, defaultOpen, onSetStatus, o
         <History className="size-4 shrink-0 text-brand" />
         <span className="font-bold whitespace-nowrap">Last time</span>
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {meeting.name} · {formatDay(meeting.created_at)}, {formatTimeOfDay(meeting.created_at)}
+          {meeting.name} · {formatDayTime(meeting.created_at)}
         </span>
         {todos.length > 0 && (
           <span className="text-xs whitespace-nowrap text-muted-foreground">

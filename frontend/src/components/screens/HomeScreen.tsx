@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/common";
 import { AttentionList } from "@/components/AttentionList";
 import { OpenTodoList } from "@/components/OpenTodoList";
 import { MeetingRow, type MeetingRowActions } from "@/components/MeetingRow";
-import { formatDay, formatDuration, formatTimeOfDay } from "@/lib/dates";
+import { formatDayTime, formatDuration } from "@/lib/dates";
 import { useAttention, type Attention } from "@/lib/attention";
 import type { RecordingListItem, Todo } from "@/lib/api";
 
@@ -59,7 +59,7 @@ export function HomeScreen({
   const detailsOf = (m: RecordingListItem) => {
     const project = projects.find((p) => p.id === assignments[m.id]);
     return [
-      `${formatDay(m.created_at)}, ${formatTimeOfDay(m.created_at)}`,
+      formatDayTime(m.created_at),
       ...(m.duration_seconds === null ? [] : [formatDuration(m.duration_seconds)]),
       ...(project ? [project.name] : []),
     ];
