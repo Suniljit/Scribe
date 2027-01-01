@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { FileUp, Home, Inbox, LayoutTemplate, ListTodo, Plus, Search, Settings } from "lucide-react";
+import { CalendarDays, FileUp, Home, Inbox, LayoutTemplate, ListTodo, Plus, Search, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ interface Props {
   projects: Project[];
   unassignedCount: number;
   openTodoCount: number;
-  screen: "home" | "todos" | "templates" | "project" | "meeting" | "settings" | "search";
+  screen: "home" | "recap" | "todos" | "templates" | "project" | "meeting" | "settings" | "search";
   activeProjectId: string | null | undefined;
   query: string;
   onQueryChange: (q: string) => void;
@@ -17,6 +17,7 @@ interface Props {
   onSearch: () => void;
   onHome: () => void;
   onTodos: () => void;
+  onRecap: () => void;
   onTemplates: () => void;
   onUnassigned: () => void;
   onProject: (id: string) => void;
@@ -71,6 +72,7 @@ export function AppSidebar({
   onSearch,
   onHome,
   onTodos,
+  onRecap,
   onTemplates,
   onUnassigned,
   onProject,
@@ -137,6 +139,9 @@ export function AppSidebar({
 
       <NavItem active={screen === "home"} onClick={onHome} icon={<Home className="size-4" />}>
         Home
+      </NavItem>
+      <NavItem active={screen === "recap"} onClick={onRecap} icon={<CalendarDays className="size-4" />}>
+        Weekly recap
       </NavItem>
       <NavItem
         active={screen === "todos"}

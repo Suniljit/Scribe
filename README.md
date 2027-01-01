@@ -137,6 +137,9 @@ On the Summary tab you can edit any line, add to-dos and check them off. Click a
 decision or to-do to see and play the closest lines of the transcript. Moments
 you marked during the call are covered in the summary.
 
+**Weekly recap** in the sidebar shows a week's decisions and open to-dos by
+project, read from the meeting summaries, with anything still open from earlier.
+
 To transcribe a meeting recorded elsewhere, click **Import File** and pick an audio
 or video file. Scribe keeps only the sound, not the file itself.
 
